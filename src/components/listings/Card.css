@@ -1,0 +1,41 @@
+.card {
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+    transition: transform 0.2s ease-in-out;
+    display: flex;
+    flex-direction: column;
+}
+.card:hover {
+    transform: translateY(-5px);
+}
+.card-image-placeholder {
+    height: 180px;
+    background-color: #eee;
+    /* TODO: Add actual image here */
+}
+.card-body {
+    padding: 20px;
+    flex-grow: 1;
+}
+.card-body h3 {
+    margin-top: 0;
+    font-size: 1.25rem;
+}
+.card-body .rent {
+    font-size: 1.1rem;
+    font-weight: bold;
+    color: rgb(4, 125, 149);
+}
+.btn-card {
+    background-color: rgb(4, 125, 149);
+    color: white;
+    border: none;
+    padding: 10px 15px;
+    border-radius: 5px;
+    cursor: pointer;
+    width: 100%;
+    margin-top: 15px;
+    font-weight: bold;
+}
