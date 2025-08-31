@@ -19,3 +19,18 @@
     border-radius: 5px;
     cursor: pointer;
 }
+/* ... admin-table css ... */
+.actions-cell {
+    display: flex;
+    gap: 10px;
+}
+.btn-approve, .btn-reject {
+    color: white;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 5px;
+    cursor: pointer;
+}
+.btn-approve { background-color: #28a745; } /* Green */
+.btn-reject { background-color: #dc3545; } /* Red */
+.success-message { color: #28a745; font-weight: bold; }

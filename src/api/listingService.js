@@ -1,4 +1,4 @@
-import { get, post } from 'aws-amplify/api';
+import { get, post, put } from 'aws-amplify/api';
 import { fetchAuthSession } from 'aws-amplify/auth';
 
 const API_NAME = 'StudentAccommodationAPI';
@@ -14,94 +14,110 @@ async function getAuthToken() {
     }
 }
 
+// Universal Helper to parse Lambda Proxy response
+async function parseLambdaResponse(restOperation) {
+    try {
+        const response = await restOperation.response;
+        const lambdaOutput = await response.body.json();
+
+        // Check if the body from Lambda exists and is a string
+        if (lambdaOutput.body && typeof lambdaOutput.body === 'string') {
+            // Parse the stringified body to get the actual data
+            return JSON.parse(lambdaOutput.body);
+        }
+
+        // If body is not a string (e.g., from createRoom which might not stringify the body), return it as is
+        // This also handles the case where body might be missing.
+        return lambdaOutput;
+
+    } catch (error) {
+        console.error('API Response Parse Error:', error);
+        // Try to parse the error response as well
+        if (error.response) {
+            const errorBody = await error.response.body.json();
+            throw new Error(errorBody.message || 'An API error occurred.');
+        }
+        throw error;
+    }
+}
+
+
 // --- API Functions ---
 
 export const getRooms = async () => {
-    try {
-        const authToken = await getAuthToken();
-        const restOperation = get({
-            apiName: API_NAME,
-            path: '/rooms',
-            options: { headers: { Authorization: authToken } }
-        });
-        
-        const response = await restOperation.response;
-        const lambdaOutput = await response.body.json(); // Step 1: Purna object parse kara
-
-        // Step 2: Tyatlya 'body' property la parat JSON.parse karun actual array milva
-        if (lambdaOutput.body) {
-            return JSON.parse(lambdaOutput.body); 
-        }
-        
-        return []; // Jar body nasel tar empty array pathva
-
-    } catch (error) {
-        console.error('Error fetching rooms:', error);
-        throw error;
-    }
+    const authToken = await getAuthToken();
+    const restOperation = get({
+        apiName: API_NAME,
+        path: '/rooms',
+        options: { headers: { Authorization: authToken } }
+    });
+    return parseLambdaResponse(restOperation);
 };
 
 export const createRoom = async (roomData) => {
+    const authToken = await getAuthToken();
+    const restOperation = post({
+        apiName: API_NAME,
+        path: '/rooms',
+        options: {
+            body: roomData,
+            headers: { Authorization: authToken }
+        }
+    });
+    // For createRoom, we get the direct JSON object from Lambda, not a stringified body inside a body
+    const response = await restOperation.response;
+    return response.body.json();
+};
+
+export const getMess = async () => {
+    const authToken = await getAuthToken();
+    const restOperation = get({
+        apiName: API_NAME,
+        path: '/mess',
+        options: { headers: { Authorization: authToken } }
+    });
+    return parseLambdaResponse(restOperation);
+};
+
+export const getAllUsers = async () => {
+    const authToken = await getAuthToken();
+    const restOperation = get({
+        apiName: API_NAME,
+        path: '/admin/users',
+        options: { headers: { Authorization: authToken } }
+    });
+    return parseLambdaResponse(restOperation);
+};
+
+export const getPendingListings = async () => {
+    const authToken = await getAuthToken();
+    const restOperation = get({
+        apiName: API_NAME,
+        path: '/admin/listings',
+        options: { headers: { Authorization: authToken } }
+    });
+    return parseLambdaResponse(restOperation);
+};
+
+export const updateListingStatus = async (listingId, newStatus, itemType) => {
     try {
         const authToken = await getAuthToken();
-        const restOperation = post({
+        const restOperation = put({ // Use 'put' method
             apiName: API_NAME,
-            path: '/rooms',
+            path: '/admin/listings',
             options: {
-                body: roomData,
-                headers: { Authorization: authToken }
+                headers: { Authorization: authToken },
+                body: { // Body madhe ha data pathva
+                    listingId: listingId,
+                    newStatus: newStatus,
+                    itemType: itemType // 'room' or 'mess'
+                }
             }
         });
         const response = await restOperation.response;
         return response.body.json();
     } catch (error) {
-        if (error.response) {
-            const errorBody = await error.response.body.json();
-            console.error('Error creating room:', errorBody);
-            throw new Error(errorBody.message || 'An error occurred.');
-        }
-        console.error('Error creating room (Network):', error);
-        throw error;
-    }
-};
-
-export const getMess = async () => {
-    try {
-        const authToken = await getAuthToken();
-        const restOperation = get({
-            apiName: API_NAME,
-            path: '/mess',
-            options: { headers: { Authorization: authToken } }
-        });
-
-        const response = await restOperation.response;
-        const lambdaOutput = await response.body.json(); // Step 1: Purna object parse kara
-
-        // Step 2: Tyatlya 'body' property la parat JSON.parse karun actual array milva
-        if (lambdaOutput.body) {
-            return JSON.parse(lambdaOutput.body);
-        }
-        
-        return []; // Jar body nasel tar empty array pathva
-
-    } catch (error) {
-        console.error('Error fetching mess services:', error);
-        throw error;
-    }
-};
-
-export const getAllUsers = async () => {
-    try {
-        const authToken = await getAuthToken();
-        const restOperation = get({
-            apiName: API_NAME,
-            path: '/admin/users', // Navin endpoint
-            options: { headers: { Authorization: authToken } }
-        });
-        const response = await restOperation.response;
-        return response.body.json();
-    } catch (error) {
-        console.error('Error fetching all users:', error);
+        console.error('Error updating listing status:', error);
         throw error;
     }
 };
