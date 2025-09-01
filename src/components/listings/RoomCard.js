@@ -1,5 +1,7 @@
 import React from 'react';
-import './Card.css'; // Apan hi common CSS file banavnar ahot
+// Step 1: react-router-dom madhun 'Link' la import kara
+import { Link } from 'react-router-dom'; 
+import './Card.css';
 
 const RoomCard = ({ room }) => {
     return (
@@ -8,8 +10,13 @@ const RoomCard = ({ room }) => {
             <div className="card-body">
                 <h3>{room.title}</h3>
                 <p className="rent">₹{room.rent} / month</p>
-                <p className="facilities">Facilities: {room.facilities.join(', ')}</p>
-                <button className="btn-card">View Details</button>
+                {/* Step 2: Ensure facilities is an array before joining */}
+                <p className="facilities">Facilities: {Array.isArray(room.facilities) ? room.facilities.join(', ') : ''}</p>
+                
+                {/* Step 3: <button> la <Link> tag chya aat aana */}
+                <Link to={`/room/${room.room_id}`}>
+                    <button className="btn-card">View Details</button>
+                </Link>
             </div>
         </div>
     );

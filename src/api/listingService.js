@@ -69,6 +69,30 @@ export const createRoom = async (roomData) => {
     return response.body.json();
 };
 
+export const createMess = async (messData) => {
+    try {
+        const authToken = await getAuthToken();
+        const restOperation = post({
+            apiName: API_NAME,
+            path: '/mess', // Path la /mess kara
+            options: {
+                body: messData,
+                headers: { Authorization: authToken }
+            }
+        });
+        const response = await restOperation.response;
+        return response.body.json();
+    } catch (error) {
+        if (error.response) {
+            const errorBody = await error.response.body.json();
+            console.error('Error creating mess:', errorBody);
+            throw new Error(errorBody.message || 'An error occurred.');
+        }
+        console.error('Error creating mess (Network):', error);
+        throw error;
+    }
+};
+
 export const getMess = async () => {
     const authToken = await getAuthToken();
     const restOperation = get({
@@ -118,6 +142,34 @@ export const updateListingStatus = async (listingId, newStatus, itemType) => {
         return response.body.json();
     } catch (error) {
         console.error('Error updating listing status:', error);
+        throw error;
+    }
+};
+
+export const getItemById = async (itemType, itemId) => {
+    try {
+        const authToken = await getAuthToken();
+        // Path la dynamically banva: 'rooms/some-id' kiwa 'mess/some-id'
+        const path = `/${itemType}/${itemId}`; 
+
+        const restOperation = get({
+            apiName: API_NAME,
+            path: path,
+            options: { headers: { Authorization: authToken } }
+        });
+
+        const response = await restOperation.response;
+        const lambdaOutput = await response.body.json();
+        
+        // Lambda Proxy Integration mule, aplyala body la parat parse karave lagel
+        if (typeof lambdaOutput.body === 'string') {
+            return JSON.parse(lambdaOutput.body);
+        }
+        
+        return lambdaOutput; // Jar adhipasun object asel tar
+
+    } catch (error) {
+        console.error(`Error fetching item by id (${itemId}):`, error);
         throw error;
     }
 };

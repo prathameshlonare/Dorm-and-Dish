@@ -9,6 +9,7 @@ import ProtectedRoute from './components/layout/ProtectedRoute'; // Import kara
 import './App.css';
 import SignUpPage from './pages/SignUpPage';
 import AdminPage from './pages/AdminPage';
+import DetailsPage from './pages/DetailsPage';
 
 function App() {
   return (
@@ -24,6 +25,8 @@ function App() {
             <Route path="/" element={<ProtectedRoute><HomePage /></ProtectedRoute>} />
             <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
             <Route path="/admin" element={<ProtectedRoute><AdminPage /></ProtectedRoute>} />
+            <Route path="/room/:itemId" element={<ProtectedRoute><DetailsPage itemType="room" /></ProtectedRoute>} />
+            <Route path="/mess/:itemId" element={<ProtectedRoute><DetailsPage itemType="mess" /></ProtectedRoute>} />
           </Routes>
         </main>
       </Router>
