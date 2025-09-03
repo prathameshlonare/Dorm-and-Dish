@@ -1,7 +1,8 @@
 import React from 'react';
 import { useAuth } from '../hooks/useAuth';
 import CreateRoomForm from '../components/listings/CreateRoomForm';
-import CreateMessForm from '../components/listings/CreateMessForm'; // Navin form import kara
+import CreateMessForm from '../components/listings/CreateMessForm'; 
+import OwnerBookings from '../components/listings/OwnerBookings';
 
 const DashboardPage = () => {
     const { user } = useAuth();
@@ -16,6 +17,7 @@ const DashboardPage = () => {
             {isOwner && (
                 <div>
                     <h2>Owner Controls</h2>
+                    <OwnerBookings />
                     <CreateRoomForm />
                     <CreateMessForm />
                 </div>

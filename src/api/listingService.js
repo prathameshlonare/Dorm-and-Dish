@@ -149,27 +149,84 @@ export const updateListingStatus = async (listingId, newStatus, itemType) => {
 export const getItemById = async (itemType, itemId) => {
     try {
         const authToken = await getAuthToken();
-        // Path la dynamically banva: 'rooms/some-id' kiwa 'mess/some-id'
-        const path = `/${itemType}/${itemId}`; 
+
+        // --- CORRECTED PATH LOGIC ---
+        // Dynamically create the plural path
+        let path = '';
+        if (itemType === 'mess') {
+            // 'mess' cha plural 'mess' ch thevu (mess + es = messes chukiche disel)
+            // API Gateway madhe apan endpoint '/mess/{messId}' banavla ahe
+            path = `/mess/${itemId}`;
+        } else {
+            // Baki saglyansathi 's' lava (e.g., room -> rooms)
+            path = `/${itemType}s/${itemId}`;
+        }
+        // -----------------------------
 
         const restOperation = get({
             apiName: API_NAME,
             path: path,
             options: { headers: { Authorization: authToken } }
         });
-
+        
+        // ... baki cha parsing logic tasaich theva ...
         const response = await restOperation.response;
         const lambdaOutput = await response.body.json();
-        
-        // Lambda Proxy Integration mule, aplyala body la parat parse karave lagel
         if (typeof lambdaOutput.body === 'string') {
             return JSON.parse(lambdaOutput.body);
         }
-        
-        return lambdaOutput; // Jar adhipasun object asel tar
+        return lambdaOutput;
 
     } catch (error) {
         console.error(`Error fetching item by id (${itemId}):`, error);
+        throw error;
+    }
+};
+
+export const createBooking = async (bookingData) => {
+    try {
+        const authToken = await getAuthToken();
+        const restOperation = post({ // Use 'post' method
+            apiName: API_NAME,
+            path: '/bookings',
+            options: {
+                headers: { Authorization: authToken },
+                body: bookingData // bookingData madhe itemId, itemType, etc. asel
+            }
+        });
+        // Use the same response parser as createRoom/createMess
+        const response = await restOperation.response;
+        return response.body.json();
+    } catch (error) {
+        if (error.response) {
+            const errorBody = await error.response.body.json();
+            console.error('Error creating booking:', errorBody);
+            throw new Error(errorBody.message || 'An error occurred.');
+        }
+        console.error('Error creating booking (Network):', error);
+        throw error;
+    }
+};
+
+export const getBookingsForOwner = async () => {
+    try { // Add try-catch block
+        const authToken = await getAuthToken();
+        const restOperation = get({
+            apiName: API_NAME,
+            path: '/bookings/owner',
+            options: { headers: { Authorization: authToken } }
+        });
+
+        // Add the parsing logic here directly
+        const response = await restOperation.response;
+        const lambdaOutput = await response.body.json();
+        if (lambdaOutput.body && typeof lambdaOutput.body === 'string') {
+            return JSON.parse(lambdaOutput.body);
+        }
+        return lambdaOutput;
+
+    } catch (error) { // Add error handling
+        console.error('Error fetching bookings for owner:', error);
         throw error;
     }
 };
