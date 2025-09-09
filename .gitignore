@@ -9,6 +9,9 @@
 # Production build
 /build
 
+### dotenv ###
+.env
+
 # Miscellaneous
 .DS_Store
 .env.local
