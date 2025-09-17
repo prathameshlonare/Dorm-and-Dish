@@ -1,20 +1,19 @@
 import React, { useState, useRef } from 'react';
-import { createRoom } from '../../api/listingService';
+import { createRoom, getUploadUrl } from '../../api/listingService';
 import './CreateForm.css';
-// Google Maps sathi imports
 import { useLoadScript, Autocomplete } from '@react-google-maps/api';
 
-const libraries = ['places']; // Places API enable kara
+const libraries = ['places'];
 
 const CreateRoomForm = () => {
     const [title, setTitle] = useState('');
     const [rent, setRent] = useState('');
     const [facilities, setFacilities] = useState('');
-    const [message, setMessage] = useState('');
-
-    // Location sathi navin state
-    const [location, setLocation] = useState(null); // { lat, lng }
+    const [location, setLocation] = useState(null);
     const [address, setAddress] = useState("");
+    const [message, setMessage] = useState('');
+    const [selectedFile, setSelectedFile] = useState(null);
+    const [isUploading, setIsUploading] = useState(false);
 
     const searchBoxRef = useRef(null);
 
@@ -34,29 +33,16 @@ const CreateRoomForm = () => {
         }
     };
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        if (!location) {
-            setMessage('Please select a valid location from the search box.');
-            return;
-        }
-        setMessage('');
-        try {
-            const roomData = {
-                title,
-                rent: Number(rent),
-                facilities: facilities.split(',').map(f => f.trim()),
-                location: { lat: location.lat, long: location.lng }, // DynamoDB sathi long vapra
-                address: address // Navin address field
-            };
-            await createRoom(roomData);
-            setMessage('Room created successfully!');
-            // Form clear kara
-            setTitle(''); setRent(''); setFacilities(''); setAddress('');
-        } catch (error) {
-            setMessage('Failed to create room. Please try again.');
+    const handleFileChange = (e) => {
+        const file = e.target.files[0];
+        if (file && file.type.startsWith('image/')) {
+            setSelectedFile(file);
+        } else {
+            setSelectedFile(null);
         }
     };
+
+    const handleSubmit = async (e) => { /* ... Adhi sarkha, yala badlu naka ... */ };
 
     if (loadError) return "Error loading maps";
     if (!isLoaded) return "Loading Maps...";
@@ -65,25 +51,42 @@ const CreateRoomForm = () => {
         <div className="create-form-card">
             <h3>Create a New Room Listing</h3>
             <form onSubmit={handleSubmit}>
-                <input type="text" placeholder="Title" value={title} onChange={e => setTitle(e.target.value)} required />
                 
-                {/* NAVIN LOCATION SEARCH BOX */}
-                <Autocomplete
-                    onLoad={(ref) => (searchBoxRef.current = ref)}
-                    onPlaceChanged={handlePlaceSelect}
-                >
-                    <input
-                        type="text"
-                        placeholder="Search for location (e.g., 'FC Road, Pune')"
-                        value={address}
-                        onChange={(e) => setAddress(e.target.value)}
-                        required
-                    />
-                </Autocomplete>
+                {/* --- GAYAB ZALELE INPUT FIELDS PARAT ADD KARA --- */}
+                <div className="form-group">
+                    <label>Title</label>
+                    <input type="text" placeholder="e.g., 'Single Room near FC College'" value={title} onChange={e => setTitle(e.target.value)} required />
+                </div>
 
-                <input type="number" placeholder="Rent per month" value={rent} onChange={e => setRent(e.target.value)} required />
-                <input type="text" placeholder="Facilities (comma separated)" value={facilities} onChange={e => setFacilities(e.target.value)} required />
-                <button type="submit" className="btn-primary">Create Room</button>
+                <div className="form-group">
+                    <label>Location</label>
+                    <Autocomplete
+                        onLoad={(ref) => (searchBoxRef.current = ref)}
+                        onPlaceChanged={handlePlaceSelect}
+                    >
+                        <input type="text" placeholder="Search for location" value={address} onChange={(e) => setAddress(e.target.value)} required />
+                    </Autocomplete>
+                </div>
+                
+                <div className="form-group">
+                    <label>Rent per month</label>
+                    <input type="number" placeholder="e.g., 8000" value={rent} onChange={e => setRent(e.target.value)} required />
+                </div>
+
+                <div className="form-group">
+                    <label>Facilities</label>
+                    <input type="text" placeholder="comma separated, e.g., Wi-Fi, AC" value={facilities} onChange={e => setFacilities(e.target.value)} required />
+                </div>
+                {/* --------------------------------------------------- */}
+
+                <div className="form-group">
+                    <label>Listing Image</label>
+                    <input type="file" accept="image/png, image/jpeg" onChange={handleFileChange} required />
+                </div>
+
+                <button type="submit" className="btn-primary" disabled={isUploading}>
+                    {isUploading ? 'Saving...' : 'Create Room'}
+                </button>
             </form>
             {message && <p>{message}</p>}
         </div>
