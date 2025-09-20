@@ -39,8 +39,3 @@
     margin-top: 15px;
     font-weight: bold;
 }
-.card-image {
-    width: 100%;
-    height: 180px; /* Yaala placeholder sarkhich height dya */
-    object-fit: cover; /* Ha ensure karto ki image stretch n hota barobar fit hoil */
-}
