@@ -34,3 +34,37 @@
 .bookings-table td .reject-btn {
     background-color: #dc3545; color: white;
 }
+.success-message {
+    color: #28a745;
+    font-weight: bold;
+    margin-bottom: 15px;
+}
+
+.error-message {
+    color: #dc3545;
+    font-weight: bold;
+    margin-bottom: 15px;
+}
+
+.status-pill {
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: bold;
+    text-transform: capitalize;
+}
+
+.status-pending {
+    background-color: #ffc107; /* Yellow */
+    color: #333;
+}
+
+.status-confirmed {
+    background-color: #28a745; /* Green */
+    color: white;
+}
+
+.status-cancelled {
+    background-color: #6c757d; /* Gray */
+    color: white;
+}

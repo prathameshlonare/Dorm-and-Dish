@@ -230,3 +230,51 @@ export const getBookingsForOwner = async () => {
         throw error;
     }
 };
+
+export const updateBookingStatus = async (bookingId, newStatus) => {
+    try {
+        const authToken = await getAuthToken();
+        const restOperation = put({
+            apiName: API_NAME,
+            path: `/bookings/${bookingId}`, // Use the dynamic path
+            options: {
+                headers: { Authorization: authToken },
+                body: { newStatus: newStatus } // Send the new status in the body
+            }
+        });
+        // Use a standard parser for mutation responses
+        const response = await restOperation.response;
+        return response.body.json();
+    } catch (error) {
+        if (error.response) {
+            const errorBody = await error.response.body.json();
+            console.error('Error updating booking status:', errorBody);
+            throw new Error(errorBody.message || 'An error occurred.');
+        }
+        console.error('Error updating booking status (Network):', error);
+        throw error;
+    }
+};
+
+export const getBookingsForStudent = async () => {
+    try {
+        const authToken = await getAuthToken();
+        const restOperation = get({
+            apiName: API_NAME,
+            path: '/bookings/student', // The new endpoint
+            options: { headers: { Authorization: authToken } }
+        });
+
+        // Use the same reliable parsing logic
+        const response = await restOperation.response;
+        const lambdaOutput = await response.body.json();
+        if (lambdaOutput.body && typeof lambdaOutput.body === 'string') {
+            return JSON.parse(lambdaOutput.body);
+        }
+        return lambdaOutput;
+
+    } catch (error) {
+        console.error('Error fetching bookings for student:', error);
+        throw error;
+    }
+};
