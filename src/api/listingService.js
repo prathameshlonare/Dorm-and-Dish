@@ -278,3 +278,16 @@ export const getBookingsForStudent = async () => {
         throw error;
     }
 };
+
+export const getUploadUrl = async (fileType, itemType) => {
+    const authToken = await getAuthToken();
+    const restOperation = post({
+        apiName: API_NAME,
+        path: '/uploads',
+        options: {
+            headers: { Authorization: authToken },
+            body: { fileType, itemType }
+        }
+    });
+    return parseLambdaResponse(restOperation);
+};
