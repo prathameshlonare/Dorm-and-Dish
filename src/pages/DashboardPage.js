@@ -1,37 +1,37 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
-import CreateRoomForm from '../components/listings/CreateRoomForm';
-import CreateMessForm from '../components/listings/CreateMessForm'; 
-import OwnerBookings from '../components/listings/OwnerBookings';
 import StudentBookings from '../components/listings/StudentBookings';
+import OwnerBookings from '../components/listings/OwnerBookings';
+import CreateRoomForm from '../components/listings/CreateRoomForm';
+import CreateMessForm from '../components/listings/CreateMessForm';
+import './DashboardPage.css';
 
-const DashboardPage = () => {
+const DashboardPage = ({ headerContent }) => {
     const { user } = useAuth();
-    
     const isOwner = user?.groups?.includes('owner');
-    const isStudent = user?.groups?.includes('student') || user?.customRole === 'student';
-    
-    return (
-        <div className="container">
-            <h1>Dashboard</h1>
-            
-            {isOwner && (
-                <div>
-                    <h2>Owner Controls</h2>
-                    <OwnerBookings />
-                    <CreateRoomForm />
-                    <CreateMessForm />
-                </div>
-            )}
+    const [activeTab, setActiveTab] = useState('bookings');
 
-            {isStudent && (
-                <div>
-                    <h2>My Bookings</h2>
-                    <StudentBookings />
-                </div>
-            )}
+    const renderOwnerDashboard = () => (
+        <div className="container">
+            <h1 className="section-title">Owner Dashboard</h1>
+            <div className="dashboard-tabs">
+                <button onClick={() => setActiveTab('bookings')} className={activeTab === 'bookings' ? 'active' : ''}>My Bookings</button>
+                <button onClick={() => setActiveTab('create-room')} className={activeTab === 'create-room' ? 'active' : ''}>Create Room</button>
+                <button onClick={() => setActiveTab('create-mess')} className={activeTab === 'create-mess' ? 'active' : ''}>Create Mess</button>
+            </div>
+            <div className="dashboard-content">
+                {activeTab === 'bookings' && <OwnerBookings />}
+                {activeTab === 'create-room' && <CreateRoomForm />}
+                {activeTab === 'create-mess' && <CreateMessForm />}
+            </div>
         </div>
     );
-};
 
+    return (
+        <div className="main-content">
+            {headerContent}
+            {isOwner ? renderOwnerDashboard() : <StudentBookings />}
+        </div>
+    );
+}
 export default DashboardPage;

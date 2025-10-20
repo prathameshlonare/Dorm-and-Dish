@@ -1,123 +1,195 @@
-:root {
-    --primary-color: rgb(4, 125, 149);
-    --background-color: #f4f7f6;
-    --card-background: #ffffff;
-    --text-color: #333;
-    --subtext-color: #777;
-    --border-color: #ddd;
+/* src/pages/LoginPage.css - FINAL CLEANED UP VERSION */
+
+body, html, #root {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    overflow-x: hidden; /* Hides horizontal scrollbar */
+    overflow-y: auto;
 }
 
-.login-page-container {
+:root {
+    --primary-color: rgb(4, 125, 149);
+    --secondary-color: #2c3e50;
+    --background-color: #0f1419;
+    --card-background: #ffffff;
+    --light-blue: #1e2533;
+    --input-placeholder: #b0c4de;
+}
+
+/* Background Animation Keyframes - Darker Theme */
+@keyframes background-pan {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+/* Full Screen Layout - Dark Background with Reduced Brightness */
+.full-screen-login-container {
     display: flex;
     justify-content: center;
     align-items: center;
     min-height: 100vh;
-    background-color: var(--background-color);
-    padding: 20px;
 }
 
-.login-card {
-    background: var(--card-background);
-    padding: 40px;
-    border-radius: 12px;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
-    width: 100%;
-    max-width: 450px;
-    text-align: center;
-}
-
-.login-logo {
-    margin-bottom: 20px;
-}
-
-.login-card h2 {
-    color: var(--text-color);
-    margin-bottom: 10px;
-    font-size: 28px;
-}
-
-.login-card .subtitle {
-    color: var(--subtext-color);
-    margin-bottom: 30px;
-}
-
-.form-group {
-    margin-bottom: 20px;
-    text-align: left;
-}
-
-.form-group label {
-    display: block;
-    margin-bottom: 8px;
-    font-weight: 600;
-    color: var(--text-color);
-}
-
-.form-group .label-row {
+/* Main Login/Signup Card Wrapper */
+.login-main-area {
     display: flex;
-    justify-content: space-between;
+    max-width: 900px;
+    width: 90%;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
+    border-radius: 15px;
+    overflow: hidden;
+    z-index: 10;
+}
+
+/* Left Side Image Panel - Darker Theme */
+.login-side-image {
+    flex: 1;
+    background-color: #1e2533;
+    display: flex;
+    justify-content: center;
     align-items: center;
 }
 
-.form-group .forgot-password {
-    font-size: 14px;
-    color: var(--primary-color);
-    text-decoration: none;
+/* Right Side Card Wrapper */
+.login-card-wrapper {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: var(--card-background);
 }
 
-.form-group input,
-.form-group select {
+/* Card Content Styling */
+.login-card {
+    background: transparent;
+    padding: 50px;
+    width: 100%;
+    max-width: none;
+    text-align: left;
+}
+
+/* Headings and Text */
+.login-logo { margin-bottom: 20px; text-align: center; }
+.welcome-heading { color: var(--secondary-color); margin-top: 0; margin-bottom: 5px; font-size: 32px; text-align: center; }
+.subtitle { color: #666; margin-bottom: 30px; text-align: center; }
+
+/* Role Selection Buttons (Login Page Specific) */
+.role-selection-group {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 20px;
+    margin-top: 10px;
+}
+
+.role-btn {
+    flex: 1;
+    padding: 10px 0;
+    border-radius: 25px;
+    border: 1px solid var(--primary-color);
+    background-color: white;
+    color: var(--primary-color);
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-size: 14px; /* Reduced font size to avoid crowding */
+}
+
+.role-btn.active {
+    background-color: var(--primary-color);
+    color: white;
+    box-shadow: 0 4px 10px rgba(4, 125, 149, 0.4);
+}
+
+/* Form Inputs */
+.form-group { margin-bottom: 20px; text-align: left; }
+.input-label { display: block; margin-bottom: 5px; font-weight: bold; color: #333; font-size: 14px; }
+
+.login-form input {
     width: 100%;
     padding: 12px 15px;
-    border: 1px solid var(--border-color);
+    border: 1px solid #ddd;
     border-radius: 8px;
     font-size: 16px;
+    box-sizing: border-box;
+    background-color: var(--card-background);
 }
+.login-form input::placeholder { color: var(--input-placeholder); }
 
-.btn {
+/* Login/Signup Button (Primary Action) */
+.btn-login-main {
     width: 100%;
     padding: 15px;
     border: none;
     border-radius: 8px;
-    font-size: 16px;
-    font-weight: 600;
-    cursor: pointer;
-    margin-bottom: 15px;
-}
-
-.btn-primary {
     background-color: var(--primary-color);
     color: white;
-    transition: background-color 0.3s ease;
+    font-size: 18px;
+    font-weight: bold;
+    cursor: pointer;
+    margin-top: 10px;
+    transition: background-color 0.3s;
 }
+.btn-login-main:hover { background-color: rgb(3, 100, 120); }
 
-.btn-primary:hover {
-    background-color: rgb(3, 100, 120);
-}
+/* Forgot and Signup Links/Text */
+.label-row { display: flex; justify-content: space-between; align-items: center; }
+.forgot-password { font-size: 14px; color: var(--primary-color); text-decoration: none; }
+.signup-link { color: #666; text-align: center; margin-top: 20px; }
+.signup-link a { color: var(--primary-color); font-weight: bold; text-decoration: none; }
 
-.btn-secondary {
-    background-color: var(--card-background);
-    color: var(--text-color);
-    border: 1px solid var(--border-color);
-    transition: background-color 0.3s ease;
-}
-
-.btn-secondary:hover {
-    background-color: var(--background-color);
-}
-
-.signup-link {
-    color: var(--subtext-color);
-}
-
-.signup-link a {
+/* Secondary Link Button (Used in Forgot Password) */
+.btn-link-secondary {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid var(--primary-color);
+    border-radius: 8px;
+    background-color: transparent;
     color: var(--primary-color);
-    font-weight: 600;
-    text-decoration: none;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    margin-top: 10px;
+    transition: all 0.3s;
+    text-align: center;
+    box-sizing: border-box;
+}
+.btn-link-secondary:hover {
+    background-color: var(--light-blue);
+    color: rgb(3, 100, 120);
 }
 
-.error-message {
-    color: #e74c3c;
-    margin-bottom: 15px;
-    font-size: 14px;
+
+/* Shared Message Styling */
+.success-message { color: #28a745; font-weight: bold; margin-bottom: 15px; text-align: center; }
+.error-message { color: #e74c3c; font-weight: bold; margin-bottom: 15px; text-align: center; }
+
+
+/* Mobile Responsiveness */
+@media (max-width: 800px) {
+    .login-main-area {
+        flex-direction: column;
+        max-width: 450px;
+        width: 90%;
+        margin: 20px auto; /* Center single column */
+    }
+    .login-side-image { display: none; }
+    .login-card {
+        padding: 40px 25px; /* Reduce padding on smaller screens */
+    }
+    .welcome-heading {
+        font-size: 28px; /* Adjust font size */
+    }
+}
+
+@media (max-width: 500px) {
+    .role-selection-group {
+        flex-direction: column;
+        gap: 15px;
+    }
+    .role-btn {
+        width: 100%;
+    }
 }

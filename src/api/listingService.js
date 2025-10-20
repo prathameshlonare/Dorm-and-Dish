@@ -14,6 +14,37 @@ async function getAuthToken() {
     }
 }
 
+export const createRoom = async (formData) => { // <<< Changed roomData to formData for clarity
+    const authToken = await getAuthToken();
+    
+    // NOTE: When sending FormData, Amplify's 'post' might automatically set the
+    // Content-Type header with the correct boundary. We will explicitly set it
+    // if needed, but often it's better to let the browser handle it with FormData.
+    // For now, let's remove explicit JSON stringification.
+    
+    const restOperation = post({
+        apiName: API_NAME,
+        path: '/rooms',
+        options: {
+            // <<< IMPORTANT: Send formData directly as the body >>>
+            body: formData, 
+            headers: {
+                Authorization: authToken,
+                // Do NOT set 'Content-Type': 'application/json' for FormData.
+                // The browser will automatically set 'Content-Type': 'multipart/form-data'
+                // with the correct boundary when the body is a FormData object.
+            }
+        }
+    });
+    
+    const response = await restOperation.response;
+    
+    // Response handling might need to be adjusted based on what your Lambda returns.
+    // Assuming it still returns a JSON object.
+    return response.body.json();
+};
+
+
 // Universal Helper to parse Lambda Proxy response
 async function parseLambdaResponse(restOperation) {
     try {
@@ -54,20 +85,6 @@ export const getRooms = async () => {
     return parseLambdaResponse(restOperation);
 };
 
-export const createRoom = async (roomData) => {
-    const authToken = await getAuthToken();
-    const restOperation = post({
-        apiName: API_NAME,
-        path: '/rooms',
-        options: {
-            body: roomData,
-            headers: { Authorization: authToken }
-        }
-    });
-    // For createRoom, we get the direct JSON object from Lambda, not a stringified body inside a body
-    const response = await restOperation.response;
-    return response.body.json();
-};
 
 export const createMess = async (messData) => {
     try {
@@ -172,10 +189,20 @@ export const getItemById = async (itemType, itemId) => {
         // ... baki cha parsing logic tasaich theva ...
         const response = await restOperation.response;
         const lambdaOutput = await response.body.json();
+        let data;
         if (typeof lambdaOutput.body === 'string') {
-            return JSON.parse(lambdaOutput.body);
+            data = JSON.parse(lambdaOutput.body);
+        } else {
+            data = lambdaOutput;
         }
-        return lambdaOutput;
+
+        // BUG FIX: If the API incorrectly returns an array, find the correct item.
+        if (Array.isArray(data)) {
+            const key = itemType === 'room' ? 'room_id' : 'mess_id';
+            return data.find(item => item[key] === itemId);
+        }
+        
+        return data;
 
     } catch (error) {
         console.error(`Error fetching item by id (${itemId}):`, error);
@@ -277,4 +304,36 @@ export const getBookingsForStudent = async () => {
         console.error('Error fetching bookings for student:', error);
         throw error;
     }
+};
+
+// --- Admin Dashboard Functions ---
+
+export const getAdminStats = async () => {
+    const authToken = await getAuthToken();
+    const restOperation = get({
+        apiName: API_NAME,
+        path: '/admin/stats',
+        options: { headers: { Authorization: authToken } }
+    });
+    return parseLambdaResponse(restOperation);
+};
+
+export const getUserGrowth = async () => {
+    const authToken = await getAuthToken();
+    const restOperation = get({
+        apiName: API_NAME,
+        path: '/admin/user-growth',
+        options: { headers: { Authorization: authToken } }
+    });
+    return parseLambdaResponse(restOperation);
+};
+
+export const getListingsBreakdown = async () => {
+    const authToken = await getAuthToken();
+    const restOperation = get({
+        apiName: API_NAME,
+        path: '/admin/listings-breakdown',
+        options: { headers: { Authorization: authToken } }
+    });
+    return parseLambdaResponse(restOperation);
 };

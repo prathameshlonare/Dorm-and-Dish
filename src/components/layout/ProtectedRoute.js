@@ -3,21 +3,26 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import Spinner from '../common/Spinner'; // Apan ha component banavu
 
-const ProtectedRoute = ({ children }) => {
+const ProtectedRoute = ({ children, roles }) => {
     const { user, loading } = useAuth();
     const location = useLocation();
 
     if (loading) {
-        // User state check hot asel tar loading dakhva
         return <Spinner />;
     }
 
     if (!user) {
-        // User logged in nasel tar login page var pathva
         return <Navigate to="/login" state={{ from: location }} replace />;
     }
 
-    // User logged in asel tar requested page dakhva
+    // If roles are required, check if the user has at least one of them.
+    const userHasRequiredRole = roles ? user.groups.some(role => roles.includes(role)) : true;
+
+    if (!userHasRequiredRole) {
+        // Redirect to a 'Not Found' or 'Unauthorized' page
+        return <Navigate to="/404" replace />;
+    }
+
     return children;
 };
 

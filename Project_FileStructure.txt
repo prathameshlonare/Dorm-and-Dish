@@ -1,0 +1,65 @@
+student-accommodation-ui/
+└── src/
+    ├── api/                  
+    |   ├── listingService.js // Sarva GET, POST, PUT API calls ithe ahet.
+    |   └── (Adhiche services ya file madhe merge zale ahet)
+    |
+    ├── assets/               
+    |   └── logo.png          // Simple logo kiwa icons
+    |
+    ├── components/           
+    |   ├── auth/             
+    |   |   └── (Authenticator.js apan kadhun takla)
+    |   ├── common/           
+    |   |   ├── Navbar.js       // Navigation bar with conditional links (Admin)
+    |   |   ├── Navbar.css      // Navbar styling
+    |   |   └── Spinner.js      // Loading indicator component
+    |   |   └── Spinner.css     // Loading indicator styling
+    |   ├── listings/         
+    |   |   ├── RoomCard.js       // Room display card
+    |   |   ├── MessCard.js       // Mess display card
+    |   |   ├── OwnerBookings.js  // Owner's incoming bookings list
+    |   |   ├── StudentBookings.js// Student's booking status list
+    |   |   ├── CreateRoomForm.js // Owner form for Room creation (with Image Upload logic)
+    |   |   ├── CreateMessForm.js // Owner form for Mess creation
+    |   |   ├── Card.css          // Card styling
+    |   |   └── CreateForm.css    // Form styling
+    |   |   └── OwnerBookings.css // Booking table styling (reused by student)
+    |   └── layout/
+    |       └── ProtectedRoute.js // Route guard for authenticated pages
+    |
+    ├── context/              
+    |   └── AuthContext.js    // Global state for user (login status, user role)
+    |
+    ├── hooks/                
+    |   └── useAuth.js        // Custom hook to access AuthContext
+    |
+    ├── pages/                
+    |   ├── HomePage.js           // Home screen: displays Room and Mess lists
+    |   ├── LoginPage.js          // Login screen (with Role selection buttons)
+    |   ├── SignUpPage.js         // Sign up screen
+    |   ├── ForgotPasswordPage.js // NEW: Dedicated page for password reset (Step 1 & 2)
+    |   ├── DashboardPage.js      // Owner (forms + bookings) or Student (bookings)
+    |   ├── AdminPage.js          // Admin screen (Listing Approvals)
+    |   ├── DetailsPage.js        // Room/Mess details with Map, Booking Form
+    |   └── NotFoundPage.js       // (Not yet used)
+    |   └── LoginPage.css         // Styling for Login/Signup/Forgot Password pages
+    |   └── DetailsPage.css       // Styling for DetailsPage
+    |
+    ├── App.js                // Main component, central routing setup
+    ├── App.css               // Global app styling
+    ├── index.js              // Entry point (Amplify Configuration)
+    └── .env                  // Environment variables (AWS Keys, Google Maps Key)
+
+
+
+
+
+      API: {
+    REST: {
+      'StudentAccommodationAPI': { // He nav tumhi kahihi thevu shakta, pan API chya navashi match asave
+        endpoint: 'https://z4o974ljo4.execute-api.eu-north-1.amazonaws.com/mvp', // Tumcha Deploy kelela API cha Invoke URL
+        region: 'eu-north-1' // Parat tumcha region
+      }
+    }
+  }

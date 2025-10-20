@@ -5,6 +5,7 @@
 /.pnp
 .pnp.js
 
+
 # Testing
 /coverage
 
@@ -24,3 +25,12 @@
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+#Temporary files
+.kilocodemodes
+prd.md 
+Project_FileStructure.txt
+README.md 
+# Lockfiles
+package-lock.json
+yarn.lock

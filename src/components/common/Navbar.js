@@ -7,7 +7,7 @@ import { signOut } from 'aws-amplify/auth';
 
 const Navbar = () => {
     // setUser chi ithe garaj nahi, AuthContext te handle karel
-    const { user } = useAuth(); 
+    const { user } = useAuth();
     const navigate = useNavigate();
 
     // NAVIN LOGIC: Check kara ki user 'admin' group madhe ahe ka
@@ -41,15 +41,6 @@ const Navbar = () => {
                                     Dashboard
                                 </Link>
                             </li>
-
-                            {/* NAVIN ADDITION: Admin Link */}
-                            {isAdmin && (
-                                <li className="nav-item">
-                                    <Link to="/admin" className="nav-links">
-                                        Admin
-                                    </Link>
-                                </li>
-                            )}
 
                             <li className="nav-item">
                                 <button onClick={handleLogout} className="nav-links-button">

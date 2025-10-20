@@ -1,18 +1,26 @@
 import React, { useState, useEffect } from 'react';
-import { getPendingListings, updateListingStatus } from '../api/listingService'; 
+import { updateListingStatus, getPendingListings } from '../api/listingService';
 import Spinner from '../components/common/Spinner';
-import './AdminPage.css';
+import AdminDashboard from '../components/admin/AdminDashboard';
+import './AdminPage.css'; 
 
-const AdminPage = () => {
+const AdminPage = ({ headerContent }) => {
     const [listings, setListings] = useState([]);
     const [loading, setLoading] = useState(true);
     const [message, setMessage] = useState('');
+    const [activeTab, setActiveTab] = useState('dashboard');
 
     const fetchPendingListings = async () => {
         try {
-            setLoading(true); // Set loading true before fetching
-            const pendingListingsData = await getPendingListings(); 
-            setListings(pendingListingsData);
+            setLoading(true);
+            const allPending = await getPendingListings(); 
+
+            const finalPendingList = allPending.map(item => ({
+                ...item,
+                itemType: item.room_id ? 'room' : 'mess'
+            }));
+
+            setListings(finalPendingList);
         } catch (error) {
             console.error(error);
         } finally {
@@ -21,59 +29,81 @@ const AdminPage = () => {
     };
 
     useEffect(() => {
-        fetchPendingListings();
-    }, []);
+        if (activeTab === 'listings') {
+            fetchPendingListings();
+        }
+    }, [activeTab]);
 
     const handleUpdateStatus = async (listingId, newStatus, itemType) => {
         try {
             await updateListingStatus(listingId, newStatus, itemType);
             setMessage(`Listing has been ${newStatus}.`);
-            // List la refresh kara
             fetchPendingListings(); 
         } catch (error) {
             setMessage('Failed to update status.');
         }
     };
 
-    if (loading) return <Spinner />;
+    if (loading && activeTab === 'listings') return <div className="main-content"><Spinner /></div>;
 
     return (
-        <div className="container">
-            <h1>Admin Panel: Approve Listings</h1>
-            {message && <p className="success-message">{message}</p>}
+        <div className="main-content">
+            {headerContent}
             
-            <table className="admin-table">
-                <thead>
-                    <tr>
-                        <th>Title / Name</th>
-                        <th>Type</th>
-                        <th>Rent / Price</th>
-                        <th>Status</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {listings.length > 0 ? listings.map(listing => (
-                        <tr key={listing.room_id || listing.mess_id}>
-                            {/* Display title for rooms, name for mess */}
-                            <td>{listing.title || listing.name}</td>
-                            <td>{listing.itemType}</td>
-                            {/* Display rent for rooms, price for mess */}
-                            <td>₹{listing.rent || listing.price_per_month}</td>
-                            <td>{listing.status}</td>
-                            <td className="actions-cell">
-                                {/* Pass the correct ID and itemType */}
-                                <button onClick={() => handleUpdateStatus(listing.room_id || listing.mess_id, 'approved', listing.itemType)} className="btn-approve">Approve</button>
-                                <button onClick={() => handleUpdateStatus(listing.room_id || listing.mess_id, 'rejected', listing.itemType)} className="btn-reject">Reject</button>
-                            </td>
-                        </tr>
-                    )) : (
-                        <tr>
-                            <td colSpan="5">No pending listings to review.</td>
-                        </tr>
-                    )}
-                </tbody>
-            </table>
+            <div className="container admin-page-content">
+                <div className="admin-tabs">
+                    <button 
+                        className={`tab-btn ${activeTab === 'dashboard' ? 'active' : ''}`}
+                        onClick={() => setActiveTab('dashboard')}
+                    >
+                        Dashboard
+                    </button>
+                    <button 
+                        className={`tab-btn ${activeTab === 'listings' ? 'active' : ''}`}
+                        onClick={() => setActiveTab('listings')}
+                    >
+                        Approve Listings
+                    </button>
+                </div>
+
+                {activeTab === 'dashboard' && <AdminDashboard />}
+
+                {activeTab === 'listings' && (
+                    <>
+                        <h1 className="section-title">Approve Listings</h1>
+                        {message && <p className="success-message">{message}</p>}
+                        <table className="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Title / Name</th>
+                                    <th>Type</th>
+                                    <th>Rent / Price</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {listings.length > 0 ? listings.map(listing => (
+                                    <tr key={listing.room_id || listing.mess_id}>
+                                        <td>{listing.title || listing.name}</td>
+                                        <td>{listing.itemType}</td>
+                                        <td>₹{listing.rent || listing.price_per_month}</td>
+                                        <td>{listing.status}</td>
+                                        <td className="actions-cell">
+                                            <button onClick={() => handleUpdateStatus(listing.room_id || listing.mess_id, 'approved', listing.itemType)} className="btn-approve">Approve</button>
+                                            <button onClick={() => handleUpdateStatus(listing.room_id || listing.mess_id, 'rejected', listing.itemType)} className="btn-reject">Reject</button>
+                                        </td>
+                                    </tr>
+                                )) : (
+                                    <tr>
+                                        <td colSpan="5">No pending listings to review.</td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </>
+                )}
+            </div>
         </div>
     );
 };
