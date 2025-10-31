@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { createRoom } from '../../api/listingService';
+import { createRoom, getUploadUrl } from '../../api/listingService';
 import toast from 'react-hot-toast';
 import './CreateForm.css';
 // Google Maps sathi imports
@@ -67,34 +67,53 @@ const CreateRoomForm = () => {
         setIsLoading(true);
 
         try {
-            const formData = new FormData();
+            // --- Step 1: Cover Photo la S3 var Upload Karne ---
+            toast.loading('Uploading cover photo...');
+            const { uploadUrl: coverUploadUrl, imageUrl: finalCoverUrl } = await getUploadUrl(coverPhoto.type, 'rooms');
 
-            // Append all text/number/boolean data as is
-            formData.append('title', title);
-            formData.append('rent', Number(rent));
-            formData.append('description', description);
-            formData.append('address', address);
-            
-            // <<< IMPORTANT: Stringify arrays and objects before appending >>>
-            formData.append('facilities', JSON.stringify(selectedFacilities));
-            formData.append('location', JSON.stringify({ lat: location.lat, long: location.lng }));
-            
-            // Append files
-            if (coverPhoto) {
-                formData.append('coverPhoto', coverPhoto);
-            }
-
-            otherPhotos.forEach(photo => {
-                formData.append('otherPhotos', photo);
+            await fetch(coverUploadUrl, {
+                method: 'PUT',
+                body: coverPhoto,
+                headers: { 'Content-Type': coverPhoto.type }
             });
 
-            // Pass the FormData object to the updated API service function
-            await createRoom(formData);
-            
+            // --- Step 2: Baki chya Photos na S3 var Upload Karne ---
+            let finalOtherUrls = [];
+            if (otherPhotos.length > 0) {
+                toast.loading(`Uploading ${otherPhotos.length} more photos...`);
+                finalOtherUrls = await Promise.all(
+                    otherPhotos.map(async (photo) => {
+                        const { uploadUrl, imageUrl } = await getUploadUrl(photo.type, 'rooms');
+                        await fetch(uploadUrl, { method: 'PUT', body: photo, headers: { 'Content-Type': photo.type } });
+                        return imageUrl; // Fakt final URL return kara
+                    })
+                );
+            }
+
+            // --- Step 3: Sarva URLs milalyavar, DynamoDB madhe entry Create Karne ---
+            toast.loading('Saving listing details...');
+            const roomData = {
+                title,
+                rent: Number(rent),
+                description,
+                address,
+                facilities: selectedFacilities,
+                location: { lat: location.lat, long: location.lng },
+                // Sarva final image URLs add kara
+                cover_photo_url: finalCoverUrl,
+                other_photos_urls: finalOtherUrls
+            };
+
+            await createRoom(roomData);
+
+            toast.dismiss(); // Sarva loading toasts band kara
             toast.success('Your listing has been submitted for approval.');
-            // ... (clear form) ...
+            // ... (form clear logic) ...
+            navigate('/dashboard');
+
         } catch (error) {
-            toast.error('Failed to create room. Please try again.');
+            toast.dismiss();
+            toast.error(error.message || 'Failed to create room. Please try again.');
         } finally {
             setIsLoading(false);
         }

@@ -156,7 +156,7 @@ const CreateMessForm = () => {
                         <input
                             id="mess-name"
                             type="text"
-                            placeholder="e.g., Sanchi's Mess"
+                            placeholder="e.g., tiffin service"
                             value={title}
                             onChange={e => setTitle(e.target.value)}
                             required

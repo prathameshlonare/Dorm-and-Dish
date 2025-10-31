@@ -14,33 +14,33 @@ async function getAuthToken() {
     }
 }
 
-export const createRoom = async (formData) => { // <<< Changed roomData to formData for clarity
+export const createRoom = async (roomData) => {
     const authToken = await getAuthToken();
-    
-    // NOTE: When sending FormData, Amplify's 'post' might automatically set the
-    // Content-Type header with the correct boundary. We will explicitly set it
-    // if needed, but often it's better to let the browser handle it with FormData.
-    // For now, let's remove explicit JSON stringification.
-    
     const restOperation = post({
         apiName: API_NAME,
         path: '/rooms',
         options: {
-            // <<< IMPORTANT: Send formData directly as the body >>>
-            body: formData, 
-            headers: {
-                Authorization: authToken,
-                // Do NOT set 'Content-Type': 'application/json' for FormData.
-                // The browser will automatically set 'Content-Type': 'multipart/form-data'
-                // with the correct boundary when the body is a FormData object.
-            }
+            body: roomData,
+// This must be a JSON object
+            headers: { Authorization: authToken, 'Content-Type': 'application/json' }
         }
     });
-    
     const response = await restOperation.response;
-    
-    // Response handling might need to be adjusted based on what your Lambda returns.
-    // Assuming it still returns a JSON object.
+    return response.body.json();
+};
+
+// getUploadUrl function add kara (jar adhi kadhla asel tar)
+export const getUploadUrl = async (fileType, itemType) => {
+    const authToken = await getAuthToken();
+    const restOperation = post({
+        apiName: API_NAME,
+        path: '/uploads',
+        options: {
+            headers: { Authorization: authToken },
+            body: { fileType, itemType }
+        }
+    });
+    const response = await restOperation.response;
     return response.body.json();
 };
 
