@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createRoom } from '../../api/listingService';
+import toast from 'react-hot-toast';
 import './CreateForm.css';
 // Google Maps sathi imports
 import { useLoadScript, Autocomplete } from '@react-google-maps/api';
@@ -27,7 +28,7 @@ const CreateRoomForm = () => {
     const [title, setTitle] = useState('');
     const [rent, setRent] = useState('');
     const [description, setDescription] = useState('');
-    const [message, setMessage] = useState(null);
+    const [isLoading, setIsLoading] = useState(false);
     const [location, setLocation] = useState(null);
     const [address, setAddress] = useState("");
     const [selectedFacilities, setSelectedFacilities] = useState([]);
@@ -60,10 +61,10 @@ const CreateRoomForm = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (!location || !coverPhoto) {
-            setMessage({ type: 'error', text: 'Please select a location and a cover photo.' });
+            toast.error('Please select a location and a cover photo.');
             return;
         }
-        setMessage(null);
+        setIsLoading(true);
 
         try {
             const formData = new FormData();
@@ -88,12 +89,14 @@ const CreateRoomForm = () => {
             });
 
             // Pass the FormData object to the updated API service function
-            await createRoom(formData); 
+            await createRoom(formData);
             
-            setMessage({ type: 'success', text: 'Room created successfully!' });
+            toast.success('Your listing has been submitted for approval.');
             // ... (clear form) ...
         } catch (error) {
-            setMessage({ type: 'error', text: 'Failed to create room. Please try again.' });
+            toast.error('Failed to create room. Please try again.');
+        } finally {
+            setIsLoading(false);
         }
     };
 
@@ -106,13 +109,29 @@ const CreateRoomForm = () => {
                 {/* LEFT COLUMN: Image Uploads */}
                 <div className="left-column-media">
                     <div className="image-upload-card cover-photo-card">
-                        <FaPlus size={30} />
-                        <p>Add Cover Photo</p>
+                        {coverPhoto ? (
+                            <img src={URL.createObjectURL(coverPhoto)} alt="Cover preview" className="image-preview" />
+                        ) : (
+                            <>
+                                <FaPlus size={30} />
+                                <p>Add Cover Photo</p>
+                            </>
+                        )}
                         <input type="file" onChange={(e) => setCoverPhoto(e.target.files[0])} accept="image/*" required />
                     </div>
                     <div className="image-upload-card more-photos-card">
-                        <FaPlus size={30} />
-                        <p>Add More Photos</p>
+                        {otherPhotos.length > 0 ? (
+                            <div className="more-photos-preview">
+                                {otherPhotos.map((photo, index) => (
+                                    <img key={index} src={URL.createObjectURL(photo)} alt={`Preview ${index + 1}`} />
+                                ))}
+                            </div>
+                        ) : (
+                            <>
+                                <FaPlus size={30} />
+                                <p>Add More Photos</p>
+                            </>
+                        )}
                         <input type="file" multiple onChange={(e) => setOtherPhotos(Array.from(e.target.files))} accept="image/*" />
                     </div>
                 </div>
@@ -169,14 +188,15 @@ const CreateRoomForm = () => {
 
                     {/* Action Buttons */}
                     <div className="form-actions-row">
-                        <button type="submit" className="btn-action create-btn">Create Room</button>
+                        <button type="submit" className="btn-action create-btn" disabled={isLoading}>
+                            {isLoading ? 'Submitting...' : 'Create Room'}
+                        </button>
                         {/* <<< CORRECTED navigation call >>> */}
                         <button type="button" className="btn-action cancel-btn" onClick={() => navigate('/dashboard')}>Cancel</button>
                     </div>
                 </div>
             </form>
 
-            {message && <p className={`message ${message.type === 'success' ? 'success-message' : 'error-message'}`}>{message.text}</p>}
         </div>
     );
 };

@@ -16,10 +16,12 @@ import Layout from './components/common/Layout';
 // ----------------------------------
 
 import './App.css';
+import { Toaster } from 'react-hot-toast';
 
 function App() {
   return (
     <AuthProvider>
+      <Toaster />
       <Router>
         <main>
           <Routes>

@@ -2,11 +2,8 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
 import App from './App';
-
-// AWS Amplify import kara
 import { Amplify } from 'aws-amplify';
 
-// Amplify la configure kara
 Amplify.configure({
   Auth: {
     Cognito: {

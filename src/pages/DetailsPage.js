@@ -5,7 +5,8 @@ import { useParams } from 'react-router-dom';
 import { getItemById, createBooking } from '../api/listingService';
 import { GoogleMap, useLoadScript, Marker } from '@react-google-maps/api';
 import Spinner from '../components/common/Spinner';
-import './DetailsPage.css'; 
+import ImageGallery from '../components/listings/ImageGallery';
+import './DetailsPage.css';
 import { FaMapMarkerAlt, FaCalendarAlt, FaDollarSign, FaStar, FaCheckCircle, FaTimesCircle } from 'react-icons/fa';
 
 const mapContainerStyle = { width: '100%', height: '300px', borderRadius: '8px' }; 
@@ -162,9 +163,10 @@ const DetailsPage = ({ itemType }) => {
                 
                 {/* 1. TOP IMAGE/GALLERY SECTION */}
                 <div className="gallery-section">
-                    <div className="main-image-placeholder">
-                        <p>Image Gallery Placeholder</p>
-                    </div>
+                    <ImageGallery
+                        coverPhoto={item.cover_photo_url}
+                        otherPhotos={item.other_photos_urls || []}
+                    />
                 </div>
 
                 <div className="main-details-grid">

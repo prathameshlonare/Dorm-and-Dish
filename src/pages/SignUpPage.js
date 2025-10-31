@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { signUp, confirmSignUp } from 'aws-amplify/auth';
+import toast from 'react-hot-toast';
 import './SignUpPage.css'; // Apan login che CSS parat vapru
 import { FaHome } from 'react-icons/fa';
 import AuthLayout from '../components/auth/AuthLayout';
@@ -15,15 +16,13 @@ const SignUpPage = () => {
     const [confirmPassword, setConfirmPassword] = useState('');
     const [role, setRole] = useState('student');
     const [confirmationCode, setConfirmationCode] = useState('');
-    const [error, setError] = useState('');
     const navigate = useNavigate();
 
     const handleSignUp = async (e) => {
         e.preventDefault();
-        setError('');
 
         if (password !== confirmPassword) {
-            setError('Passwords do not match. Please try again.');
+            toast.error('Passwords do not match. Please try again.');
             return;
         }
 
@@ -42,18 +41,18 @@ const SignUpPage = () => {
             });
             setStep(2); // Confirmation step var ja
         } catch (err) {
-            setError(err.message);
+            toast.error(err.message);
         }
     };
 
     const handleConfirmation = async (e) => {
         e.preventDefault();
-        setError('');
         try {
             await confirmSignUp({ username: email, confirmationCode });
+            toast.success('Account confirmed. You can now log in.');
             navigate('/login'); // Confirmation zalyanantar login page var pathva
         } catch (err) {
-            setError(err.message);
+            toast.error(err.message);
         }
     };
 
@@ -110,7 +109,6 @@ const SignUpPage = () => {
                                         </div>
                                     </div>
 
-                                    {error && <p className="error-message">{error}</p>}
 
                                     <button type="submit" className="btn-login-main">SIGN UP</button>
 
@@ -128,7 +126,6 @@ const SignUpPage = () => {
                                         <label className="input-label">Confirmation Code</label>
                                         <input type="text" value={confirmationCode} onChange={(e) => setConfirmationCode(e.target.value)} required placeholder="ENTER CODE" />
                                     </div>
-                                    {error && <p className="error-message">{error}</p>}
                                     <button type="submit" className="btn-login-main">Confirm Account</button>
                                 </form>
                             </>

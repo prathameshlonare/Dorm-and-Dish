@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { signIn, fetchUserAttributes, signOut } from 'aws-amplify/auth';
+import toast from 'react-hot-toast';
 import './LoginPage.css';
 import { FaHome } from 'react-icons/fa';
 import AuthLayout from '../components/auth/AuthLayout';
@@ -10,7 +11,6 @@ const LoginPage = () => {
     const [userType, setUserType] = useState('student');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
-    const [error, setError] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const navigate = useNavigate();
 
@@ -21,7 +21,6 @@ const LoginPage = () => {
 
     const handleLogin = async (e) => {
         e.preventDefault();
-        setError('');
         setIsLoading(true);
         try {
             // Step 1: User la authenticate kara
@@ -34,14 +33,14 @@ const LoginPage = () => {
             // Step 3: Role compare kara
             if (actualRole !== userType) {
                 await signOut();
-                setError(`Login failed. You are registered as a '${actualRole}', not as a '${userType}'.`);
+                toast.error(`Login failed. You are registered as a '${actualRole}', not as a '${userType}'.`);
             } else {
                 // Step 4: Jar role match zala, tar navigate kara
                 navigate('/');
             }
 
         } catch (err) {
-            setError(err.message || 'An error occurred during sign in.');
+            toast.error(err.message || 'An error occurred during sign in.');
         } finally {
             setIsLoading(false);
         }
@@ -122,7 +121,7 @@ const LoginPage = () => {
                             </div>
                             {/* ------------------------------------------- */}
 
-                            {error && <p className="error-message">{error}</p>}
+
 
                             <button type="submit" className="btn-login-main" disabled={isLoading}>
                                 {isLoading ? 'LOGGING IN...' : loginButtonText}

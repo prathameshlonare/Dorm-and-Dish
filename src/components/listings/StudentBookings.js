@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { getBookingsForStudent } from '../../api/listingService';
 import Spinner from '../common/Spinner';
+import EmptyState from '../common/EmptyState';
 import '../../pages/DashboardPage.css'; // Navin CSS file import kela
 
 const StudentBookings = () => {
@@ -40,7 +41,11 @@ const StudentBookings = () => {
                 <h3 className="card-title">My Booking Status</h3>
                 
                 {bookings.length === 0 ? (
-                    <p>You haven't made any bookings yet.</p>
+                    <EmptyState
+                        message="You haven't made any bookings yet."
+                        ctaText="Browse Rooms"
+                        ctaLink="/"
+                    />
                 ) : (
                     <table className="bookings-table">
                 <thead>

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 // updateBookingStatus la import kara
 import { getBookingsForOwner, updateBookingStatus } from '../../api/listingService'; 
 import Spinner from '../common/Spinner';
+import EmptyState from '../common/EmptyState';
 import './OwnerBookings.css'; // Navin CSS file
 
 const OwnerBookings = () => {
@@ -90,7 +91,13 @@ const OwnerBookings = () => {
                         </tr>
                     )) : (
                         <tr>
-                            <td colSpan="4">No new booking requests at the moment.</td>
+                            <td colSpan="4">
+                                <EmptyState
+                                    message="You have no new booking requests at the moment."
+                                    ctaText="Create a New Listing"
+                                    ctaLink="/dashboard" // Assuming create forms are on the dashboard
+                                />
+                            </td>
                         </tr>
                     )}
                 </tbody>

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { resetPassword, confirmResetPassword } from 'aws-amplify/auth';
+import toast from 'react-hot-toast';
 import './LoginPage.css'; // Common CSS file vapra
 import { FaHome } from 'react-icons/fa';
 import AuthLayout from '../components/auth/AuthLayout';
@@ -11,34 +12,28 @@ const ForgotPassword = () => {
     const [email, setEmail] = useState('');
     const [verificationCode, setVerificationCode] = useState('');
     const [newPassword, setNewPassword] = useState('');
-    const [error, setError] = useState('');
-    const [message, setMessage] = useState('');
     const navigate = useNavigate();
 
     // Step 1: Send the reset code to the user's email
     const handleSendCode = async (e) => {
         e.preventDefault();
-        setError('');
-        setMessage('');
         if (!email) {
-            setError('Please enter your email to reset the password.');
+            toast.error('Please enter your email to reset the password.');
             return;
         }
 
         try {
             await resetPassword({ username: email }); // Amplify function call
-            setMessage(`A verification code has been sent to your email: ${email}.`);
+            toast.success(`A verification code has been sent to your email: ${email}.`);
             setStep(2); // Confirmation step var switch kara
         } catch (err) {
-            setError(err.message || 'Error sending password reset code.');
+            toast.error(err.message || 'Error sending password reset code.');
         }
     };
 
     // Step 2: Confirm the new password with the code
     const handleConfirmNewPassword = async (e) => {
         e.preventDefault();
-        setError('');
-        setMessage('');
 
         try {
             await confirmResetPassword({
@@ -48,10 +43,11 @@ const ForgotPassword = () => {
             });
 
             // Success zalyavar login page var parat ya
-            navigate('/login', { state: { message: 'Your password has been successfully reset. Please login with your new password.' } });
+            navigate('/login');
+            toast.success('Your password has been successfully reset. Please login with your new password.');
 
         } catch (err) {
-            setError(err.message || 'Error resetting password. Check the code and try again.');
+            toast.error(err.message || 'Error resetting password. Check the code and try again.');
         }
     };
 
@@ -66,8 +62,6 @@ const ForgotPassword = () => {
                 <input type="email" placeholder="ENTER YOUR EMAIL" value={email} onChange={(e) => setEmail(e.target.value)} required />
             </div>
 
-            {error && <p className="error-message">{error}</p>}
-            {message && <p className="success-message">{message}</p>}
 
             <button type="submit" className="btn-login-main">SEND VERIFICATION CODE</button>
 
@@ -99,8 +93,6 @@ const ForgotPassword = () => {
                 <input type="password" placeholder="ENTER NEW PASSWORD" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required />
             </div>
 
-            {error && <p className="error-message">{error}</p>}
-            {message && <p className="success-message">{message}</p>}
 
             <button type="submit" className="btn-login-main">CONFIRM & RESET</button>
 

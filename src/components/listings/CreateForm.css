@@ -200,3 +200,22 @@
 .menu-textarea-group .form-group {
     flex: 1; /* Both textareas take equal space */
 }
+.image-preview {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.more-photos-preview {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  width: 100%;
+  height: 100%;
+}
+
+.more-photos-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
