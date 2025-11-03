@@ -4,80 +4,58 @@ import { FaStar } from 'react-icons/fa';
 import './Card.css';
 
 const RoomCard = ({ room }) => {
+    // --- STATUS LOGIC (He barobar ahe) ---
     const rawStatus = (room.status || '').toLowerCase();
-
-    let isAvailable = false;
-    let availabilityText = 'Available';
-
-    if (rawStatus === 'approved' || rawStatus === 'available') {
-        isAvailable = true;
-        availabilityText = 'Available';
-    } else if (rawStatus === 'booked' || rawStatus === 'full') {
-        isAvailable = false;
-        availabilityText = 'Booked';
-    } else {
-        isAvailable = true;
-        availabilityText = 'Available';
-    }
-
+    let isAvailable = rawStatus === 'approved' || rawStatus === 'available';
+    const availabilityText = isAvailable ? 'Available' : 'Booked';
     const statusColor = isAvailable ? '#4CAF50' : '#F44336';
 
-    // --- RATING LOGIC ---
+    // --- RATING LOGIC (He barobar ahe) ---
     const rating = room.rating || 0;
     const fullStars = Math.floor(rating);
-    const hasHalfStar = rating % 1 !== 0 && rating % 1 > 0;
+    const hasHalfStar = rating % 1 !== 0;
 
-    // --- IMAGE DISPLAY LOGIC ---
+    // --- IMAGE DISPLAY LOGIC (Ha bhag thik kela ahe) ---
     const getCoverImage = () => {
-        // Check if cover_photo exists and is a string
-        if (room.cover_photo && typeof room.cover_photo === 'string') {
-            return room.cover_photo;
+        // <<< BADAL ITHE AHE >>>
+        // Apan ata 'cover_photo_url' he barobar nav vaprat ahot
+        if (room.cover_photo_url && typeof room.cover_photo_url === 'string') {
+            return room.cover_photo_url;
         }
         
-        // Check if photos array exists and has at least one image
+        // Ha fallback code juna project sathi asu shakto, to tasach thevuya
         if (room.photos && Array.isArray(room.photos) && room.photos.length > 0) {
-            // Extract URL from the first photo object
             const firstPhoto = room.photos[0];
             return typeof firstPhoto === 'string' ? firstPhoto : firstPhoto.S;
         }
         
-        // Fallback to placeholder or default image
-        return null;
+        return null; // Jar kahi sapadle nahi tar null
     };
 
     const coverImageUrl = getCoverImage();
 
     return (
         <div className="card">
-            {/* --- AVAILABILITY STATUS (Top Right) --- */}
             <div className="room-status" style={{ backgroundColor: statusColor }}>
                 {availabilityText} 
             </div>
 
-            {/* --- ACTUAL IMAGE DISPLAY --- */}
+            {/* Actual Image Display */}
             {coverImageUrl ? (
-                <div className="card-image-container">
-                    <img 
-                        src={coverImageUrl} 
-                        alt={room.title || 'Room Image'}
-                        className="card-image"
-                        onError={(e) => {
-                            // If image fails to load, show placeholder
-                            e.target.style.display = 'none';
-                            e.target.nextSibling.style.display = 'block';
-                        }}
-                    />
-                    {/* Fallback placeholder if image fails to load */}
-                    <div className="card-image-placeholder" style={{ display: 'none' }}></div>
-                </div>
+                // Jar URL sapadli tar <img> tag dakhva
+                <img 
+                    src={coverImageUrl} 
+                    alt={room.title || 'Room Image'}
+                    className="card-image"
+                />
             ) : (
+                // Jar URL sapadli nahi tar placeholder dakhva
                 <div className="card-image-placeholder"></div>
             )}
 
             <div className="card-body">
                 <h3>{room.title}</h3>
 
-                {/* --- RATING DISPLAY --- */}
                 <div className="room-rating">
                     {[...Array(5)].map((_, i) => (
                         <FaStar
@@ -91,11 +69,10 @@ const RoomCard = ({ room }) => {
                 </div>
 
                 <p className="rent">₹{room.rent} / month</p>
-
                 <p className="facilities">Facilities: {Array.isArray(room.facilities) ? room.facilities.join(', ') : 'N/A'}</p>
 
-                <Link to={`/room/${room.room_id}`}>
-                    <button className="btn-card">View Details</button>
+                <Link to={`/room/${room.room_id}`} className="btn-card">
+                    View Details
                 </Link>
             </div>
         </div>

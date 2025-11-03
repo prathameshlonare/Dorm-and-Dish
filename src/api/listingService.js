@@ -21,7 +21,6 @@ export const createRoom = async (roomData) => {
         path: '/rooms',
         options: {
             body: roomData,
-// This must be a JSON object
             headers: { Authorization: authToken, 'Content-Type': 'application/json' }
         }
     });
