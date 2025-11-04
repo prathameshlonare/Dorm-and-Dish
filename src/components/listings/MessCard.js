@@ -5,57 +5,42 @@ import { FaStar } from 'react-icons/fa';
 import './Card.css';
 
 const MessCard = ({ mess }) => {
-    if (!mess) {
-        console.error('MessCard: "mess" prop is required but was not provided.');
-        return null;
-    }
+    if (!mess) return null;
 
-    const menuDetails = mess.menu && mess.menu.details ? mess.menu.details : 'Not available';
-
-    // --- AVAILABILITY LOGIC - FIX IMPLEMENTED (Same as RoomCard) ---
+    // --- AVAILABILITY LOGIC (He barobar ahe) ---
     const rawStatus = (mess.status || '').toLowerCase();
+    const isAvailable = rawStatus === 'approved' || rawStatus === 'available';
+    const availabilityText = isAvailable ? 'Available' : 'Full';
+    const statusColor = isAvailable ? '#4CAF50' : '#F44336';
 
-    let isAvailable = false;
-    let availabilityText = 'Available';
-
-    if (rawStatus === 'approved' || rawStatus === 'available') {
-        // If the status is 'Approved' OR 'Available', show it as 'Available'
-        isAvailable = true;
-        availabilityText = 'Available';
-    } else if (rawStatus === 'full' || rawStatus === 'booked') {
-        // Use 'full' as the main "not available" status for Mess
-        isAvailable = false;
-        availabilityText = 'Full';
-    } else {
-        // Default Case: Fallback for any other status, treat as Available
-        isAvailable = true;
-        availabilityText = 'Available';
-    }
-    
-    const statusColor = isAvailable ? '#4CAF50' : '#F44336'; // Green or Red
-    // ---------------------------------------------------------------------
-
-    // --- RATING LOGIC (Remains the same) ---
-    const rating = mess.rating || 0; 
+    // --- RATING LOGIC (He barobar ahe) ---
+    const rating = mess.rating || 0;
     const fullStars = Math.floor(rating);
-    const hasHalfStar = rating % 1 !== 0 && rating % 1 > 0;
-    // ----------------------------------------
+    const hasHalfStar = rating % 1 !== 0;
 
     return (
         <div className="card">
-            
-            {/* --- STATUS BADGE - Uses the mapped 'availabilityText' --- */}
             <div className="room-status" style={{ backgroundColor: statusColor }}>
                 {availabilityText}
             </div>
-            {/* ------------------------------------------------------------- */}
 
-            <div className="card-image-placeholder"></div>
+            {/* ===== BADAL ITHE AHE: Image Display Logic ===== */}
+            {mess.cover_photo_url ? (
+                // Jar URL asel tar <img> tag dakhva
+                <img 
+                    src={mess.cover_photo_url} 
+                    alt={mess.name || 'Mess Image'}
+                    className="card-image"
+                    loading='lazy'
+                />
+            ) : (
+                // Jar URL nasel tar placeholder dakhva
+                <div className="card-image-placeholder"></div>
+            )}
             
             <div className="card-body">
                 <h3>{mess.name}</h3>
                 
-                {/* --- RATING DISPLAY (Remains the same) --- */}
                 <div className="room-rating">
                     {[...Array(5)].map((_, i) => (
                         <FaStar 
@@ -69,32 +54,26 @@ const MessCard = ({ mess }) => {
                 </div>
                 
                 <p className="rent">₹{mess.price_per_month} / month</p>
-                <p>Menu: {menuDetails}</p>
+                <p className="facilities">Menu: {mess.menu?.details || 'Not available'}</p>
                 
-                <Link to={`/mess/${mess.mess_id}`}>
-                    <button className="btn-card">View Details</button>
+                <Link to={`/mess/${mess.mess_id}`} className="btn-card">
+                    View Details
                 </Link>
             </div>
         </div>
     );
 };
 
-// ... (PropTypes and DefaultProps remain the same) ...
 MessCard.propTypes = {
     mess: PropTypes.shape({
-        name: PropTypes.string.isRequired,
-        price_per_month: PropTypes.number.isRequired,
-        mess_id: PropTypes.string.isRequired,
-        menu: PropTypes.shape({
-            details: PropTypes.string,
-        }),
+        name: PropTypes.string,
+        price_per_month: PropTypes.number,
+        mess_id: PropTypes.string,
+        cover_photo_url: PropTypes.string, // PropType madhe add kela
+        menu: PropTypes.object,
         status: PropTypes.string, 
         rating: PropTypes.number,
-    }),
+    }).isRequired,
 };
-MessCard.defaultProps = {
-    mess: null,
-};
-
 
 export default MessCard;

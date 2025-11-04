@@ -42,3 +42,32 @@
   margin: 0 auto;
   padding: 20px;
 }
+
+@keyframes fadeInAnimation {
+  from {
+    opacity: 0;
+    transform: translateY(5px); /* Halka sa var yenyacha effect */
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.main-content, .page-content {
+  animation: fadeInAnimation 0.4s ease-in-out;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+input[type="text"]:focus,
+input[type="number"]:focus,
+input[type="email"]:focus,
+input[type="password"]:focus,
+textarea:focus {
+  border-color: #007bff; /* Tumchya brand cha primary color vapra */
+  box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.2); /* Halka sa glow */
+  outline: none; /* Default browser cha outline kadhun taka */
+}

@@ -1,0 +1,313 @@
+/* src/pages/DetailsPage.css */
+
+:root {
+    --primary-color: rgb(4, 125, 149);
+    --secondary-color: #2c3e50; 
+    --light-gray: #f7f7f7;
+    --card-background: #ffffff;
+}
+
+/* Base Layout - Using container class from HomePage.css */
+.details-page-content {
+    padding: 20px;
+}
+
+/* 1. Gallery Section */
+.gallery-section {
+    margin-bottom: 30px;
+}
+.main-image-placeholder {
+    width: 100%;
+    height: 450px; /* Large banner height */
+    background-color: var(--light-gray);
+    border-radius: 12px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: #888;
+    font-size: 1.2rem;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+}
+
+/* 2. Main Two-Column Grid */
+.main-details-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr; /* 2 parts for info, 1 part for booking card */
+    gap: 30px;
+}
+
+/* Left Column: Info & Map */
+.item-info {
+    padding-bottom: 20px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid #eee;
+}
+.item-title {
+    font-size: 2.5rem;
+    color: var(--secondary-color);
+    margin-top: 0;
+    margin-bottom: 10px;
+}
+.item-description {
+    color: #666;
+    line-height: 1.6;
+}
+
+/* Info Badges (Rent/Facilities) */
+.info-badge-group {
+    display: flex;
+    flex-wrap: wrap; /* Allow badges to wrap */
+    gap: 15px; /* Slightly reduce gap */
+    margin-bottom: 15px;
+}
+.info-badge {
+    display: flex;
+    align-items: center;
+    padding: 8px 15px;
+    border-radius: 20px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    background-color: var(--light-gray);
+    color: var(--secondary-color);
+}
+.info-badge svg {
+    margin-right: 8px;
+    color: var(--primary-color);
+}
+
+/* Map and Address */
+.map-and-address-card {
+    background: var(--card-background);
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+}
+.section-heading {
+    display: flex;
+    align-items: center;
+    color: var(--primary-color);
+    font-size: 1.2rem;
+    margin-top: 0;
+    margin-bottom: 15px;
+}
+.section-heading svg {
+    margin-right: 10px;
+}
+.address-text {
+    color: #333;
+    font-weight: 500;
+    margin-bottom: 15px;
+}
+
+/* Right Column: Booking Card */
+.action-booking-card {
+    background: var(--card-background);
+    padding: 30px;
+    border-radius: 12px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+    text-align: center;
+    position: sticky; /* Sticky sidebar effect */
+    top: 100px; /* Header chya khali thoda space deun sticky kara */
+}
+.card-title {
+    font-size: 1.3rem;
+    color: var(--secondary-color);
+    margin-top: 0;
+    margin-bottom: 25px;
+}
+.btn-book-now {
+    width: 100%;
+    padding: 15px;
+    background-color: var(--primary-color);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 1.1rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.3s;
+    margin-bottom: 10px;
+}
+.btn-book-now:hover {
+    background-color: rgb(3, 100, 120);
+}
+.guarantee-text {
+    font-size: 0.85rem;
+    color: #888;
+}
+
+/* 3. Modal Styling (Booking Form) */
+.modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.6);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+.modal {
+    background-color: var(--card-background);
+    padding: 35px;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 400px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+}
+.modal h2 {
+    color: var(--secondary-color);
+    font-size: 1.6rem;
+    margin-top: 0;
+    margin-bottom: 25px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.modal h2 svg {
+    margin-right: 10px;
+    color: var(--primary-color);
+}
+
+.modal .form-group {
+    margin-bottom: 20px;
+}
+.modal label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+}
+.modal input[type="date"] {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    box-sizing: border-box;
+}
+
+.modal .btn-primary, .modal .btn-secondary {
+    width: 100%;
+    padding: 12px;
+    margin-top: 10px;
+    font-weight: bold;
+    border-radius: 8px;
+    cursor: pointer;
+}
+.modal .btn-primary {
+    background-color: var(--primary-color);
+    color: white;
+    border: none;
+}
+.modal .btn-secondary {
+    background-color: #eee;
+    color: #333;
+    border: 1px solid #ddd;
+}
+.booking-message {
+    text-align: center;
+    margin-top: 15px;
+    font-weight: 500;
+}
+
+
+/* Mobile Responsiveness */
+@media (max-width: 768px) {
+    .main-details-grid {
+        grid-template-columns: 1fr; /* Single column on mobile */
+    }
+    .main-image-placeholder {
+        height: 250px;
+    }
+    .action-booking-card {
+        position: static; /* Remove sticky on mobile */
+        margin-top: 20px;
+    }
+    .item-title {
+        font-size: 2rem; /* Adjust title size for mobile */
+    }
+    .details-page-content {
+        padding: 15px; /* Reduce padding on mobile */
+    }
+}
+
+.status-and-rating-row {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+    margin-bottom: 15px;
+}
+
+/* Availability Badge */
+.availability-badge {
+    display: flex;
+    align-items: center;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 0.9rem;
+    font-weight: bold;
+    color: white;
+}
+.availability-badge svg {
+    margin-right: 5px;
+}
+
+.availability-badge.available {
+    background-color: #4CAF50; /* Green */
+}
+.availability-badge.booked {
+    background-color: #F44336; /* Red */
+}
+
+/* Star Rating Display (Reusing .room-rating from Card.css concept) */
+.star-rating-display {
+    display: flex;
+    align-items: center;
+}
+.star-rating-display svg {
+    margin-right: 2px;
+}
+.star-rating-display .rating-value {
+    font-weight: bold;
+    color: var(--secondary-color);
+    margin-left: 8px;
+}
+
+/* --- Reviews Section --- */
+.reviews-section-card {
+    background: var(--card-background);
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+    margin-top: 30px;
+}
+.reviews-section-card .section-heading {
+    margin-bottom: 20px;
+}
+
+.first-review-text {
+    color: #666;
+    font-style: italic;
+    text-align: center;
+    padding: 15px;
+    border: 1px dashed #ddd;
+    border-radius: 8px;
+}
+
+.btn-write-review {
+    width: 100%;
+    padding: 10px;
+    margin-top: 15px;
+    background-color: var(--light-gray);
+    color: var(--primary-color);
+    border: 1px solid var(--primary-color);
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.btn-write-review:hover {
+    background-color: var(--primary-color);
+    color: white;
+}

@@ -18,9 +18,13 @@
     /* Optional: Use the same background animation/color from LoginPage if desired */
 }
 
-.main-content {
+.main-content-wrapper {
+    display: flex;
+    flex-direction: column;
     flex-grow: 1;
-    transition: margin-left 0.3s ease;
+    width: 100%;
+    min-width: 0;
+    transition: margin-left 0.3s ease; /* He thevle tari chalel */
 }
 
 .container {
@@ -271,4 +275,40 @@
     color: var(--primary-color, #007bff);
     margin-top: auto; /* Aligns to the bottom */
     text-align: right;
+}
+
+.page-content {
+    flex-grow: 1;
+    /* Tumhi ithe padding aani background color add karu shakta */
+    /* padding: 20px; */
+    background-color: #f9f9f9;
+}
+
+.role-badge {
+    padding: 4px 12px;
+    border-radius: 12px; /* Pill shape */
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-right: 15px; /* Logout button pasun thode lamb */
+    color: white;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    display: inline-flex;
+    align-items: center;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+/* Admin sathi Red color */
+.role-badge-admin {
+    background-color: #c62828; /* Dark Red */
+}
+
+/* Owner sathi Blue color */
+.role-badge-owner {
+    background-color: #1565c0; /* Dark Blue */
+}
+
+/* Student sathi Green color */
+.role-badge-student {
+    background-color: #2e7d32; /* Dark Green */
 }

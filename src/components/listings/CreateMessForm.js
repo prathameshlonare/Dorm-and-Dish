@@ -1,10 +1,9 @@
 import React, { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { createMess } from '../../api/listingService';
+import { createMess, getUploadUrl } from '../../api/listingService';
 import toast from 'react-hot-toast';
 import './CreateForm.css';
 import { useLoadScript, Autocomplete } from '@react-google-maps/api';
-// Icons for Veg/Non-Veg. FaUtensils can represent 'Both'.
 import { FaLeaf, FaDrumstickBite, FaUtensils, FaPlus } from 'react-icons/fa';
 
 const libraries = ['places'];
@@ -12,27 +11,22 @@ const libraries = ['places'];
 const MESS_TYPE_OPTIONS = [
     { key: 'veg', name: 'Veg', icon: FaLeaf },
     { key: 'non-veg', name: 'Non-Veg', icon: FaDrumstickBite },
-    { key: 'both', name: 'Both', icon: FaUtensils } // <<< Using a more neutral 'Utensils' icon for Both
+    { key: 'both', name: 'Both', icon: FaUtensils }
 ];
 
 const CreateMessForm = () => {
     const navigate = useNavigate();
-    const [title, setTitle] = useState('');
-    const [pricePerMonth, setPricePerMonth] = useState('');
+    const [name, setName] = useState('');
+    const [price_per_month, setPricePerMonth] = useState('');
     const [description, setDescription] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [location, setLocation] = useState(null);
     const [address, setAddress] = useState("");
-
-    // Mess Type (Veg/Non-Veg) selection
     const [selectedMessType, setSelectedMessType] = useState('veg');
     const [vegMenu, setVegMenu] = useState('');
     const [nonVegMenu, setNonVegMenu] = useState('');
-
-    // Image Upload states
     const [coverPhoto, setCoverPhoto] = useState(null);
     const [otherPhotos, setOtherPhotos] = useState([]);
-
     const searchBoxRef = useRef(null);
 
     const { isLoaded, loadError } = useLoadScript({
@@ -51,11 +45,11 @@ const CreateMessForm = () => {
         }
     };
 
-    // <<< ADDED: Handler function for Mess Type selection >>>
     const handleMessTypeSelect = (key) => {
         setSelectedMessType(key);
     };
 
+    // ===== 'handleSubmit' FUNCTION LA "OTHER PHOTOS" SATHI UPDATE KELE AHE =====
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (!location || !coverPhoto) {
@@ -65,48 +59,55 @@ const CreateMessForm = () => {
         setIsLoading(true);
 
         try {
-            const formData = new FormData();
+            // Step 1: Cover Photo upload (he adhi sarkhech)
+            toast.loading('Uploading cover photo...');
+            const { uploadUrl, imageUrl: finalCoverUrl } = await getUploadUrl(coverPhoto.type, 'mess');
+            await fetch(uploadUrl, { method: 'PUT', body: coverPhoto, headers: { 'Content-Type': coverPhoto.type } });
 
-            // Append form data
-            formData.append('name', title);
-            formData.append('price_per_month', Number(pricePerMonth));
-            formData.append('description', description);
-            formData.append('address', address);
-            formData.append('mess_type', selectedMessType);
+            // <<< BADAL 1: "Other Photos" na S3 var upload kara >>>
+            let finalOtherUrls = [];
+            if (otherPhotos.length > 0) {
+                toast.loading(`Uploading ${otherPhotos.length} more photos...`);
+                // Promise.all vaprun sarva photos ekach veles (parallel) upload kara
+                finalOtherUrls = await Promise.all(
+                    otherPhotos.map(async (photo) => {
+                        const { uploadUrl, imageUrl } = await getUploadUrl(photo.type, 'mess');
+                        await fetch(uploadUrl, { method: 'PUT', body: photo, headers: { 'Content-Type': photo.type } });
+                        return imageUrl; // Fakt final URL return kara
+                    })
+                );
+            }
 
-            // Append menu details
+            // Step 2: Menu object banva (he adhi sarkhech)
             const menuData = {
-                veg: vegMenu,
-                nonVeg: (selectedMessType === 'non-veg' || selectedMessType === 'both') ? nonVegMenu : ''
+                type: selectedMessType,
+                details: selectedMessType === 'veg' ? vegMenu : (selectedMessType === 'non-veg' ? nonVegMenu : `Veg: ${vegMenu} | Non-Veg: ${nonVegMenu}`)
             };
-            formData.append('menu', JSON.stringify(menuData));
-            formData.append('location', JSON.stringify({ lat: location.lat, long: location.lng }));
 
-            // <<< CORRECTED: Appending files to FormData >>>
-            formData.append('coverPhoto', coverPhoto);
-            otherPhotos.forEach(photo => {
-                formData.append('otherPhotos', photo);
-            });
+            // Step 3: Backend sathi purna JSON data banva
+            toast.loading('Saving mess details...');
+            const messData = {
+                name: name,
+                price_per_month: Number(price_per_month),
+                description: description,
+                address: address,
+                location: { lat: location.lat, long: location.lng },
+                menu: menuData,
+                cover_photo_url: finalCoverUrl,
+                // <<< BADAL 2: 'other_photos_urls' cha array pathva >>>
+                other_photos_urls: finalOtherUrls 
+            };
 
-            await createMess(formData);
+            await createMess(messData);
 
-            toast.success('Your listing has been submitted for approval.');
-            
-            // <<< CORRECTED: Clearing all form states >>>
-            setTitle('');
-            setPricePerMonth('');
-            setDescription('');
-            setAddress('');
-            setLocation(null);
-            setSelectedMessType('veg');
-            setVegMenu('');
-            setNonVegMenu('');
-            setCoverPhoto(null);
-            setOtherPhotos([]);
-            // You might need to clear the file input fields visually as well, which is a bit more complex
-            
+            toast.dismiss();
+            toast.success('Your mess listing has been submitted for approval.');
+            navigate('/dashboard');
+
         } catch (error) {
-            toast.error('Failed to create mess listing. Please try again.');
+            toast.dismiss();
+            toast.error(error.message || 'Failed to create mess listing. Please try again.');
+            console.error("Create Mess Error:", error);
         } finally {
             setIsLoading(false);
         }
@@ -115,146 +116,68 @@ const CreateMessForm = () => {
     if (loadError) return "Error loading maps";
     if (!isLoaded) return "Loading Maps...";
 
+    // JSX madhe kahihi badal nahi
     return (
         <div className="full-form-page">
             <form onSubmit={handleSubmit} className="create-room-grid">
                 {/* LEFT COLUMN: Image Uploads */}
                 <div className="left-column-media">
                     <div className="image-upload-card cover-photo-card">
-                        {coverPhoto ? (
-                            <img src={URL.createObjectURL(coverPhoto)} alt="Cover preview" className="image-preview" />
-                        ) : (
-                            <>
-                                <FaPlus size={30} />
-                                <p>Add Cover Photo</p>
-                            </>
-                        )}
+                        {coverPhoto ? ( <img src={URL.createObjectURL(coverPhoto)} alt="Cover preview" className="image-preview" /> ) : (<><FaPlus size={30} /><p>Add Cover Photo</p></>)}
                         <input type="file" onChange={(e) => setCoverPhoto(e.target.files[0])} accept="image/*" required />
                     </div>
                     <div className="image-upload-card more-photos-card">
-                        {otherPhotos.length > 0 ? (
-                            <div className="more-photos-preview">
-                                {otherPhotos.map((photo, index) => (
-                                    <img key={index} src={URL.createObjectURL(photo)} alt={`Preview ${index + 1}`} />
-                                ))}
-                            </div>
-                        ) : (
-                            <>
-                                <FaPlus size={30} />
-                                <p>Add More Photos</p>
-                            </>
-                        )}
+                        {otherPhotos.length > 0 ? ( <div className="more-photos-preview">{otherPhotos.map((photo, index) => (<img key={index} src={URL.createObjectURL(photo)} alt={`Preview ${index + 1}`} />))}</div> ) : ( <><FaPlus size={30} /><p>Add More Photos</p></> )}
                         <input type="file" multiple onChange={(e) => setOtherPhotos(Array.from(e.target.files))} accept="image/*" />
                     </div>
                 </div>
 
                 {/* RIGHT COLUMN: Form Fields */}
                 <div className="right-column-fields">
-                    {/* Mess Name */}
+                    {/* ... baki sarva input fields adhi sarkhech theva ... */}
                     <div className="form-group">
                         <label className="input-label" htmlFor="mess-name">Mess Name</label>
-                        <input
-                            id="mess-name"
-                            type="text"
-                            placeholder="e.g., tiffin service"
-                            value={title}
-                            onChange={e => setTitle(e.target.value)}
-                            required
-                        />
+                        <input id="mess-name" type="text" placeholder="e.g., tiffin service" value={name} onChange={e => setName(e.target.value)} required />
                     </div>
-
-                    {/* Location */}
                     <div className="form-group">
                         <label className="input-label" htmlFor="location-search">Location Address</label>
                         <Autocomplete onLoad={(ref) => (searchBoxRef.current = ref)} onPlaceChanged={handlePlaceSelect}>
-                            <input
-                                id="location-search"
-                                type="text"
-                                placeholder="Search for address"
-                                value={address}
-                                onChange={(e) => setAddress(e.target.value)}
-                                required
-                            />
+                            <input id="location-search" type="text" placeholder="Search for address" value={address} onChange={(e) => setAddress(e.target.value)} required />
                         </Autocomplete>
                     </div>
-
-                    {/* Price */}
                     <div className="form-group">
                         <label className="input-label" htmlFor="price">Price per month (₹)</label>
-                        <input
-                            id="price"
-                            type="number"
-                            placeholder="e.g., 3000"
-                            value={pricePerMonth}
-                            onChange={e => setPricePerMonth(e.target.value)}
-                            required
-                        />
+                        <input id="price" type="number" placeholder="e.g., 3000" value={price_per_month} onChange={e => setPricePerMonth(e.target.value)} required />
                     </div>
-
-                    {/* --- NEW: MESS TYPE & MENU SECTION --- */}
                     <div className="form-group">
                         <label className="input-label">Facilities / Mess Type:</label>
                         <div className="mess-type-select-grid">
                             {MESS_TYPE_OPTIONS.map(opt => (
-                                <div
-                                    key={opt.key}
-                                    className={`facility-option ${selectedMessType === opt.key ? 'selected' : ''}`}
-                                    onClick={() => handleMessTypeSelect(opt.key)}
-                                >
+                                <div key={opt.key} className={`facility-option ${selectedMessType === opt.key ? 'selected' : ''}`} onClick={() => handleMessTypeSelect(opt.key)}>
                                     <div className="facility-icon-wrapper">{opt.icon({ size: 24 })}</div>
                                     <p>{opt.name}</p>
                                 </div>
                             ))}
                         </div>
                     </div>
-
-                    {/* Conditional Menu Textareas */}
                     <div className="menu-textarea-group">
                         {(selectedMessType === 'veg' || selectedMessType === 'both') && (
-                            <div className="form-group">
-                                <label className="input-label">Veg Menu:</label>
-                                <textarea
-                                    placeholder="Enter Veg menu items (e.g., Paneer Butter Masala, Dal Fry...)"
-                                    value={vegMenu}
-                                    onChange={e => setVegMenu(e.target.value)}
-                                    rows="4"
-                                />
-                            </div>
+                            <div className="form-group"><label className="input-label">Veg Menu:</label><textarea placeholder="Enter Veg menu items..." value={vegMenu} onChange={e => setVegMenu(e.target.value)} rows="4" /></div>
                         )}
                         {(selectedMessType === 'non-veg' || selectedMessType === 'both') && (
-                            <div className="form-group">
-                                <label className="input-label">Non-Veg Menu:</label>
-                                <textarea
-                                    placeholder="Enter Non-Veg menu items (e.g., Butter Chicken, Egg Curry...)"
-                                    value={nonVegMenu}
-                                    onChange={e => setNonVegMenu(e.target.value)}
-                                    rows="4"
-                                />
-                            </div>
+                            <div className="form-group"><label className="input-label">Non-Veg Menu:</label><textarea placeholder="Enter Non-Veg menu items..." value={nonVegMenu} onChange={e => setNonVegMenu(e.target.value)} rows="4" /></div>
                         )}
                     </div>
-
-                    {/* Description Area */}
                     <div className="form-group description-group">
                         <label className="input-label">Add Description:</label>
-                        <textarea
-                            placeholder="Provide a detailed description of the mess service and menu..."
-                            value={description}
-                            onChange={e => setDescription(e.target.value)}
-                            rows="5"
-                        />
+                        <textarea placeholder="Provide a detailed description..." value={description} onChange={e => setDescription(e.target.value)} rows="5" />
                     </div>
-
-                    {/* Action Buttons */}
                     <div className="form-actions-row">
-                        <button type="submit" className="btn-action create-btn" disabled={isLoading}>
-                            {isLoading ? 'Submitting...' : 'Create Mess'}
-                        </button>
+                        <button type="submit" className="btn-action create-btn" disabled={isLoading}>{isLoading ? 'Submitting...' : 'Create Mess'}</button>
                         <button type="button" className="btn-action cancel-btn" onClick={() => navigate('/dashboard')}>Cancel</button>
                     </div>
                 </div>
             </form>
-
         </div>
     );
 };

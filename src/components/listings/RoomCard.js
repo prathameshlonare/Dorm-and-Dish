@@ -47,6 +47,7 @@ const RoomCard = ({ room }) => {
                     src={coverImageUrl} 
                     alt={room.title || 'Room Image'}
                     className="card-image"
+                    loading='lazy'
                 />
             ) : (
                 // Jar URL sapadli nahi tar placeholder dakhva

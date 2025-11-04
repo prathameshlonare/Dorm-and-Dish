@@ -1,49 +1,63 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
-import LoginPage from './pages/LoginPage';
-import DashboardPage from './pages/DashboardPage';
-import ProtectedRoute from './components/layout/ProtectedRoute'; 
-import SignUpPage from './pages/SignUpPage';
-import AdminPage from './pages/AdminPage';
-import DetailsPage from './pages/DetailsPage';
-import ForgotPasswordPage from './pages/ForgotPassword';
+import { Toaster } from 'react-hot-toast';
+import './App.css';
 
-// <<< ADDED: New Page Components >>>
+// Layout and Protected Route
+import Layout from './components/common/Layout'; // Tumcha navin Layout component
+import ProtectedRoute from './components/layout/ProtectedRoute';
+
+// Page Components
+import LoginPage from './pages/LoginPage';
+import SignUpPage from './pages/SignUpPage';
+import ForgotPasswordPage from './pages/ForgotPassword';
 import RoomsPage from './pages/RoomsPage';
 import MessPage from './pages/MessPage';
-import Layout from './components/common/Layout'; 
-// ----------------------------------
-
-import './App.css';
-import { Toaster } from 'react-hot-toast';
+import DashboardPage from './pages/DashboardPage';
+import AdminPage from './pages/AdminPage';
+import RoomDetailPage from './pages/RoomDetailPage';
+import MessDetailPage from './pages/MessDetailPage';
 
 function App() {
   return (
     <AuthProvider>
-      <Toaster />
+      <Toaster position="top-center" />
       <Router>
-        <main>
-          <Routes>
-            {/* Public Routes */}
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/signup" element={<SignUpPage />} />
-            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        {/* '<main>' tag ithe thevnyachi garaj nahi, to Layout madhe manage hoil */}
+        <Routes>
+          {/* === PUBLIC ROUTES (Layout chya baher) === */}
+          {/* Ya pages var header/sidebar disnar nahi */}
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignUpPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
-            {/* Main Pages wrapped in ProtectedRoute and Layout */}
-            <Route path="/" element={<ProtectedRoute><Layout><RoomsPage /></Layout></ProtectedRoute>} />
-            <Route path="/mess" element={<ProtectedRoute><Layout><MessPage /></Layout></ProtectedRoute>} /> 
+          {/* === PROTECTED ROUTES (Layout chya aat) === */}
+          {/* Ha parent Route sangto ki khaliil sarva routes na <Layout> madhe render kara */}
+          <Route element={<Layout />}>
             
-            {/* Other Protected Routes wrapped in Layout */}
-            <Route path="/dashboard" element={<ProtectedRoute><Layout><DashboardPage /></Layout></ProtectedRoute>} />
-            <Route path="/admin" element={<ProtectedRoute roles={['admin']}><Layout><AdminPage /></Layout></ProtectedRoute>} />
-            
-            {/* Details Pages wrapped in Layout */}
-            {/* NOTE: Details pages la Layout madhe wrap karnya sathi tyanche props adjust karave lagtil */}
-            <Route path="/room/:itemId" element={<ProtectedRoute><Layout><DetailsPage itemType="room" /></Layout></ProtectedRoute>} />
-            <Route path="/mess/:itemId" element={<ProtectedRoute><Layout><DetailsPage itemType="mess" /></Layout></ProtectedRoute>} />
-          </Routes>
-        </main>
+            {/* Pratyek route la apan tumchya ProtectedRoute ne wrap karu */}
+            <Route path="/" element={<ProtectedRoute><RoomsPage /></ProtectedRoute>} />
+            <Route path="/mess" element={<ProtectedRoute><MessPage /></ProtectedRoute>} />
+            <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+            <Route path="/room/:itemId" element={<ProtectedRoute><RoomDetailPage /></ProtectedRoute>} />
+            <Route path="/mess/:itemId" element={<ProtectedRoute><MessDetailPage /></ProtectedRoute>} />
+
+            {/* Admin route la special role-based protection ahe */}
+            <Route 
+              path="/admin" 
+              element={
+                <ProtectedRoute roles={['admin']}>
+                  <AdminPage />
+                </ProtectedRoute>
+              } 
+            />
+          </Route>
+          
+          {/* Tumhi ithe 404 Not Found page sathi pan ek route add karu shakta */}
+          {/* <Route path="*" element={<NotFoundPage />} /> */}
+          
+        </Routes>
       </Router>
     </AuthProvider>
   );
