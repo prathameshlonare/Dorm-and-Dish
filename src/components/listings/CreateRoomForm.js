@@ -3,10 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { createRoom, getUploadUrl } from '../../api/listingService';
 import toast from 'react-hot-toast';
 import './CreateForm.css';
-// Google Maps sathi imports
 import { useLoadScript, Autocomplete } from '@react-google-maps/api';
-// Facilities Icons
 import { FaWifi, FaBolt, FaTint, FaShower, FaTshirt, FaCar, FaBed, FaLaptopHouse, FaShieldAlt, FaPlus, FaSnowflake } from 'react-icons/fa';
+import { FaKitchenSet } from 'react-icons/fa6';
 
 const libraries = ['places'];
 
@@ -21,10 +20,12 @@ const FACILITY_OPTIONS = [
     { key: 'bed', name: 'Bed', icon: FaBed },
     { key: 'study_table', name: 'Study Table', icon: FaLaptopHouse },
     { key: 'security', name: 'Security', icon: FaShieldAlt },
+    { key: 'kitchen', name: 'Kitchen', icon: FaKitchenSet },
 ];
 
 const CreateRoomForm = () => {
     const navigate = useNavigate();
+
     const [title, setTitle] = useState('');
     const [rent, setRent] = useState('');
     const [description, setDescription] = useState('');
@@ -35,6 +36,10 @@ const CreateRoomForm = () => {
     const [coverPhoto, setCoverPhoto] = useState(null);
     const [otherPhotos, setOtherPhotos] = useState([]);
     const searchBoxRef = useRef(null);
+    const [gender, setGender] = useState('any');
+    const [roomType, setRoomType] = useState('single');
+    const [bathroom, setBathroom] = useState('shared');
+    const [lightBillIncluded, setLightBillIncluded] = useState(false);
 
     const { isLoaded, loadError } = useLoadScript({
         googleMapsApiKey: process.env.REACT_APP_GOOGLE_MAPS_API_KEY,
@@ -70,6 +75,7 @@ const CreateRoomForm = () => {
             // --- Step 1: Cover Photo la S3 var Upload Karne ---
             toast.loading('Uploading cover photo...');
             const { uploadUrl: coverUploadUrl, imageUrl: finalCoverUrl } = await getUploadUrl(coverPhoto.type, 'rooms');
+            await fetch(coverUploadUrl, { method: 'PUT', body: coverPhoto, headers: { 'Content-Type': coverPhoto.type } });
 
             await fetch(coverUploadUrl, {
                 method: 'PUT',
@@ -93,15 +99,16 @@ const CreateRoomForm = () => {
             // --- Step 3: Sarva URLs milalyavar, DynamoDB madhe entry Create Karne ---
             toast.loading('Saving listing details...');
             const roomData = {
-                title,
-                rent: Number(rent),
-                description,
-                address,
+                title, rent: Number(rent), description, address,
                 facilities: selectedFacilities,
                 location: { lat: location.lat, long: location.lng },
-                // Sarva final image URLs add kara
                 cover_photo_url: finalCoverUrl,
-                other_photos_urls: finalOtherUrls
+                other_photos_urls: finalOtherUrls,
+                // Navin fields
+                gender,
+                roomType,
+                bathroom,
+                lightBillIncluded
             };
 
             await createRoom(roomData);
@@ -177,6 +184,43 @@ const CreateRoomForm = () => {
                         <input type="number" placeholder="e.g., 8500" value={rent} onChange={e => setRent(e.target.value)} required />
                     </div>
 
+                    {/* Gender */}
+                    <div className="form-group">
+                        <label className="input-label">Gender Preference</label>
+                        <div className="radio-group">
+                            <label><input type="radio" value="boys" checked={gender === 'boys'} onChange={(e) => setGender(e.target.value)} /> Boys</label>
+                            <label><input type="radio" value="girls" checked={gender === 'girls'} onChange={(e) => setGender(e.target.value)} /> Girls</label>
+                            <label><input type="radio" value="any" checked={gender === 'any'} onChange={(e) => setGender(e.target.value)} /> Any</label>
+                        </div>
+                    </div>
+
+                    {/* --- ROOM TYPE & BATHROOM (Ekach line madhe) --- */}
+                    <div className="form-group-row">
+                        <div className="form-group">
+                            <label className="input-label">Room Type / Sharing</label>
+                            <select value={roomType} onChange={(e) => setRoomType(e.target.value)} className="form-select">
+                                <option value="single">Single Occupancy</option>
+                                <option value="double">Double Sharing</option>
+                                <option value="triple">Triple Sharing</option>
+                            </select>
+                        </div>
+                        <div className="form-group">
+                            <label className="input-label">Bathroom</label>
+                            <div className="radio-group">
+                                <label><input type="radio" value="attached" checked={bathroom === 'attached'} onChange={(e) => setBathroom(e.target.value)} /> Attached</label>
+                                <label><input type="radio" value="shared" checked={bathroom === 'shared'} onChange={(e) => setBathroom(e.target.value)} /> Shared</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="form-group">
+                        <label className="input-label">Light Bill Included in Rent?</label>
+                        <div className="radio-group">
+                            <label><input type="radio" value="yes" checked={lightBillIncluded === true} onChange={() => setLightBillIncluded(true)} /> Yes</label>
+                            <label><input type="radio" value="no" checked={lightBillIncluded === false} onChange={() => setLightBillIncluded(false)} /> No</label>
+                        </div>
+                    </div>
+                    
                     {/* Facilities Section */}
                     <div className="form-group">
                         <label className="input-label">Facilities:</label>

@@ -5,6 +5,8 @@
 /.pnp
 .pnp.js
 
+# Teporary files
+temp.txt
 
 # Testing
 /coverage

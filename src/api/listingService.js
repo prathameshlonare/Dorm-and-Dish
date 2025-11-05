@@ -76,10 +76,36 @@ async function apiRequest(method, path, body = null) {
     }
 }
 
-export const getRooms = () => {
-    return apiRequest(get, '/rooms');
-};
+export const getRooms = (filters) => {
+    // Ek helper object banva jyatch fakt active filters astil
+    const activeFilters = {};
 
+    // Pratyek filter check kara ani jar to set asel tarach object madhe add kara
+    if (filters.searchQuery) activeFilters.search = filters.searchQuery;
+    if (filters.minPrice) activeFilters.minPrice = filters.minPrice;
+    if (filters.maxPrice) activeFilters.maxPrice = filters.maxPrice;
+    if (filters.gender && filters.gender !== 'any') activeFilters.gender = filters.gender;
+    if (filters.bathroom && filters.bathroom !== 'any') activeFilters.bathroom = filters.bathroom;
+    if (filters.sortBy) activeFilters.sortBy = filters.sortBy;
+    
+    // Checkbox groups (arrays) sathi
+    if (filters.roomType && filters.roomType.length > 0) {
+        activeFilters.roomType = filters.roomType.join(','); // e.g., "single,double"
+    }
+    
+    // Single checkbox sathi
+    if (filters.kitchen) activeFilters.kitchen = 'true';
+
+    // Helper object la URL query string madhe convert kara
+    const queryParams = new URLSearchParams(activeFilters);
+
+    // Final path banva
+    const path = `/rooms?${queryParams.toString()}`;
+    
+    console.log("Requesting rooms with path:", path); // Debugging sathi
+    
+    return apiRequest(get, path);
+};
 export const getMess = () => {
     return apiRequest(get, '/mess');
 };

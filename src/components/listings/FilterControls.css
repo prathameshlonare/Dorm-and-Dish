@@ -1,46 +1,79 @@
-.filter-controls {
-    background: #f9f9f9;
+/* src/components/listings/FilterControls.css (Updated) */
+
+.filter-controls-wrapper {
+    background-color: #ffffff;
     padding: 20px;
-    border-radius: 8px;
-    margin-bottom: 20px;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.07);
+    margin-bottom: 30px;
+    border: 1px solid #e0e0e0;
+}
+
+.filter-row {
+    display: flex;
+    flex-wrap: wrap;
     gap: 20px;
-    align-items: center;
+    margin-bottom: 15px;
+}
+
+.filter-row:last-child {
+    margin-bottom: 0;
 }
 
 .filter-group {
     display: flex;
     flex-direction: column;
+    gap: 8px;
+    flex: 1;
 }
+
+.filter-group.flex-grow-1 { flex-grow: 1; }
+.filter-group.flex-grow-3 { flex-grow: 3; }
 
 .filter-group label {
     font-weight: 600;
-    margin-bottom: 10px;
+    color: #333;
+    font-size: 0.9rem;
 }
 
-#price-slider {
+.filter-group input[type="text"],
+.filter-group input[type="number"],
+.form-select {
     width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font-size: 1rem;
+    transition: border-color 0.2s, box-shadow 0.2s;
 }
 
-.facilities-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+.filter-group input:focus, .form-select:focus {
+    border-color: #007bff;
+    box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.2);
+    outline: none;
+}
+
+.price-inputs {
+    display: flex;
+    align-items: center;
     gap: 10px;
 }
 
-.facility-checkbox {
+.price-inputs span {
+    color: #888;
+}
+
+.radio-group-inline, .checkbox-group-inline {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+    height: 42px; /* To align with text inputs */
+}
+
+.radio-group-inline label, .checkbox-group-inline label {
     display: flex;
     align-items: center;
-}
-
-.facility-checkbox input {
-    margin-right: 8px;
-}
-
-input[type="text"] {
-    width: 100%;
-    padding: 10px;
-    border: 1px solid #ddd;
-    border-radius: 4px;
+    gap: 6px;
+    cursor: pointer;
+    font-size: 0.95rem;
 }

@@ -1,65 +1,87 @@
 student-accommodation-ui/
-└── src/
-    ├── api/                  
-    |   ├── listingService.js // Sarva GET, POST, PUT API calls ithe ahet.
-    |   └── (Adhiche services ya file madhe merge zale ahet)
-    |
-    ├── assets/               
-    |   └── logo.png          // Simple logo kiwa icons
-    |
-    ├── components/           
-    |   ├── auth/             
-    |   |   └── (Authenticator.js apan kadhun takla)
-    |   ├── common/           
-    |   |   ├── Navbar.js       // Navigation bar with conditional links (Admin)
-    |   |   ├── Navbar.css      // Navbar styling
-    |   |   └── Spinner.js      // Loading indicator component
-    |   |   └── Spinner.css     // Loading indicator styling
-    |   ├── listings/         
-    |   |   ├── RoomCard.js       // Room display card
-    |   |   ├── MessCard.js       // Mess display card
-    |   |   ├── OwnerBookings.js  // Owner's incoming bookings list
-    |   |   ├── StudentBookings.js// Student's booking status list
-    |   |   ├── CreateRoomForm.js // Owner form for Room creation (with Image Upload logic)
-    |   |   ├── CreateMessForm.js // Owner form for Mess creation
-    |   |   ├── Card.css          // Card styling
-    |   |   └── CreateForm.css    // Form styling
-    |   |   └── OwnerBookings.css // Booking table styling (reused by student)
-    |   └── layout/
-    |       └── ProtectedRoute.js // Route guard for authenticated pages
-    |
-    ├── context/              
-    |   └── AuthContext.js    // Global state for user (login status, user role)
-    |
-    ├── hooks/                
-    |   └── useAuth.js        // Custom hook to access AuthContext
-    |
-    ├── pages/                
-    |   ├── HomePage.js           // Home screen: displays Room and Mess lists
-    |   ├── LoginPage.js          // Login screen (with Role selection buttons)
-    |   ├── SignUpPage.js         // Sign up screen
-    |   ├── ForgotPasswordPage.js // NEW: Dedicated page for password reset (Step 1 & 2)
-    |   ├── DashboardPage.js      // Owner (forms + bookings) or Student (bookings)
-    |   ├── AdminPage.js          // Admin screen (Listing Approvals)
-    |   ├── DetailsPage.js        // Room/Mess details with Map, Booking Form
-    |   └── NotFoundPage.js       // (Not yet used)
-    |   └── LoginPage.css         // Styling for Login/Signup/Forgot Password pages
-    |   └── DetailsPage.css       // Styling for DetailsPage
-    |
-    ├── App.js                // Main component, central routing setup
-    ├── App.css               // Global app styling
-    ├── index.js              // Entry point (Amplify Configuration)
-    └── .env                  // Environment variables (AWS Keys, Google Maps Key)
-
-
-
-
-
-      API: {
-    REST: {
-      'StudentAccommodationAPI': { // He nav tumhi kahihi thevu shakta, pan API chya navashi match asave
-        endpoint: 'https://z4o974ljo4.execute-api.eu-north-1.amazonaws.com/mvp', // Tumcha Deploy kelela API cha Invoke URL
-        region: 'eu-north-1' // Parat tumcha region
-      }
-    }
-  }
+├── .gitignore                  # Specifies intentionally untracked files to ignore by Git.
+├── package.json                # Contains project metadata (name, version, dependencies, scripts).
+├── .kilocode/                  # Likely a directory for Kilo Code specific configurations or files.
+├── public/                     # Contains static assets served directly by the web server.
+│   ├── favicon.ico             # Website icon.
+│   ├── index.html              # The main HTML file, the entry point for the React application.
+│   ├── logo192.png             # Application logo (192x192).
+│   ├── logo512.png             # Application logo (512x512).
+│   ├── manifest.json           # Web app manifest for progressive web app features.
+│   └── robots.txt              # Directives for web crawlers.
+└── src/                        # Source code for the React application.
+    ├── App.css                 # Global CSS styles for the main App component.
+    ├── App.js                  # The root component of the React application, handles routing.
+    ├── App.test.js             # Test file for the App component.
+    ├── index.css               # Global CSS styles.
+    ├── index.js                # The entry point for the React application, renders the App component.
+    ├── logo.svg                # SVG logo used in the application.
+    ├── reportWebVitals.js      # Reports web vital metrics for performance monitoring.
+    ├── setupTests.js           # Configuration for Jest/React Testing Library.
+    ├── api/                    # Contains modules for interacting with backend APIs.
+    │   ├── listingService.js   # Service for handling API calls related to listings (e.g., rooms, messes).
+    │   └── listingService1.js  # Potentially another version or a specific listing service.
+    ├── assests/                # Stores static assets like images.
+    │   └── logo.png            # Application logo.
+    ├── components/             # Reusable UI components.
+    │   ├── admin/              # Components specific to the admin dashboard.
+    │   │   ├── AdminDashboard.css  # Styles for the AdminDashboard component.
+    │   │   ├── AdminDashboard.js   # Admin dashboard main component.
+    │   │   ├── StatsCard.css       # Styles for the StatsCard component.
+    │   │   ├── StatsCard.js        # Component to display statistics in the admin dashboard.
+    │   │   └── charts/             # Chart components for the admin dashboard.
+    │   │       ├── LineChart.js    # Line chart component.
+    │   │       └── PieChart.js     # Pie chart component.
+    │   ├── auth/               # Components related to authentication.
+    │   │   ├── Authenticator.js    # Handles authentication logic or UI.
+    │   │   └── AuthLayout.js       # Layout component for authentication pages.
+    │   ├── common/             # General-purpose, commonly used UI components.
+    │   │   ├── EmptyState.css      # Styles for the EmptyState component.
+    │   │   ├── EmptyState.js       # Component to display when there's no data.
+    │   │   ├── Layout.js           # General layout component for the application.
+    │   │   ├── Navbar.css          # Styles for the Navbar component.
+    │   │   ├── Navbar.js           # Navigation bar component.
+    │   │   ├── Spinner.css         # Styles for the Spinner component.
+    │   │   └── Spinner.js          # Loading spinner component.
+    │   ├── layout/             # Layout-related components.
+    │   │   └── ProtectedRoute.js   # Component for protecting routes that require authentication.
+    │   └── listings/           # Components related to listing display and management.
+    │       ├── Card.css            # Styles for a generic listing card.
+    │       ├── CreateForm.css      # Styles for listing creation forms.
+    │       ├── CreateMessForm.js   # Form for creating a "mess" listing.
+    │       ├── CreateRoomForm.js   # Form for creating a "room" listing.
+    │       ├── FilterControls.css  # Styles for listing filter controls.
+    │       ├── FilterControls.js   # Component for filtering listings.
+    │       ├── ImageGallery.css    # Styles for the ImageGallery component.
+    │       ├── ImageGallery.js     # Component to display a gallery of images.
+    │       ├── MessCard.js         # Component to display a "mess" listing card.
+    │       ├── OwnerBookings.css   # Styles for owner bookings display.
+    │       ├── OwnerBookings.js    # Component to display bookings for owners.
+    │       ├── RoomCard.js         # Component to display a "room" listing card.
+    │       ├── SkeletonCard.css    # Styles for skeleton loading cards.
+    │       ├── SkeletonCard.js     # Component for displaying a loading skeleton.
+    │       └── StudentBookings.js  # Component to display bookings for students.
+    ├── context/                # React Context API for global state management.
+    │   └── AuthContext.js      # Context for managing authentication state.
+    ├── hooks/                  # Custom React hooks.
+    │   └── useAuth.js          # Custom hook for authentication logic.
+    └── pages/                  # Top-level components representing different views/pages of the application.
+        ├── AdminPage.css       # Styles for the AdminPage.
+        ├── AdminPage.js        # Admin dashboard page.
+        ├── DashboardPage.css   # Styles for the DashboardPage.
+        ├── DashboardPage.js    # User dashboard page.
+        ├── ForgotPassword.css  # Styles for the ForgotPassword page.
+        ├── ForgotPassword.js   # Forgot password page.
+        ├── HomePage.css        # Styles for the HomePage.
+        ├── HomePage.js         # Main landing page.
+        ├── LoginPage.css       # Styles for the LoginPage.
+        ├── LoginPage.js        # User login page.
+        ├── MessDetailPage.css  # Styles for the MessDetailPage.
+        ├── MessDetailPage.js   # Page to display details of a specific "mess" listing.
+        ├── MessPage.js         # Page to display a list of "mess" listings.
+        ├── NotFoundPage.js     # Page displayed for 404 errors.
+        ├── RoomDetailPage.css  # Styles for the RoomDetailPage.
+        ├── RoomDetailPage.js   # Page to display details of a specific "room" listing.
+        ├── RoomsPage.js        # Page to display a list of "room" listings.
+        ├── SignUpPage.css      # Styles for the SignUpPage.
+        └── SignUpPage.js       # User sign-up page.
