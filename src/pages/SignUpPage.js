@@ -71,7 +71,6 @@ const SignUpPage = () => {
                         {step === 1 ? (
                             <>
                                 <h2 className="welcome-heading">Create Your Account</h2>
-                                <p className="subtitle">Join DormSearch today!</p>
                                 <form onSubmit={handleSignUp} className="login-form">
 
                                     <div className="form-group role-select-group">

@@ -156,6 +156,13 @@ export const updateListingStatus = (listingId, newStatus, itemType) => {
 };
 
 export const getAllUsers = () => apiRequest(get, '/admin/users');
+
+export const updateUserStatus = (username, action) => {
+    const path = `/admin/users/${username}`;
+    const body = { action };
+    return apiRequest(put, path, body);
+};
+
 export const getAdminStats = () => apiRequest(get, '/admin/stats');
 
 export const getUserGrowth = () => {
