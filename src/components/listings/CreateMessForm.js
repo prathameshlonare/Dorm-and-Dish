@@ -2,17 +2,275 @@ import React, { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createMess, getUploadUrl } from '../../api/listingService';
 import toast from 'react-hot-toast';
-import './CreateForm.css';
 import { useLoadScript, Autocomplete } from '@react-google-maps/api';
-import { FaLeaf, FaDrumstickBite, FaUtensils, FaPlus } from 'react-icons/fa';
+import { FaLeaf, FaDrumstickBite, FaUtensils, FaPlus, FaTimes, FaCheck, FaRupeeSign, FaInfoCircle } from 'react-icons/fa';
+import { Button } from "../../components/ui/button";
+import { Input } from "../../components/ui/input";
+import { Textarea } from "../../components/ui/textarea";
+// import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select";
+import { cn } from "../../lib/utils";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "../../components/ui/dialog";
 
 const libraries = ['places'];
 
-const MESS_TYPE_OPTIONS = [
-    { key: 'veg', name: 'Veg', icon: FaLeaf },
-    { key: 'non-veg', name: 'Non-Veg', icon: FaDrumstickBite },
-    { key: 'both', name: 'Both', icon: FaUtensils }
-];
+// Helper Component for Menu Toggles (Veg/Non-Veg)
+const MessTypeToggle = ({ icon: Icon, title, isActive, onClick }) => (
+    <div
+        onClick={onClick}
+        className={cn(
+            "flex items-center gap-3 p-3 rounded-xl border-2 transition-all cursor-pointer shadow-md",
+            isActive
+                ? "border-amber-500 bg-gradient-to-r from-green-700 to-green-800 text-white scale-[1.03]"
+                : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
+        )}
+    >
+        <div className={cn(
+            "w-8 h-8 rounded-full flex items-center justify-center",
+            isActive ? "bg-white" : "bg-gray-100"
+        )}>
+            <Icon size={18} className={title.includes("Veg") ? "text-green-600" : "text-red-500"} />
+        </div>
+        <p className="font-bold text-lg">{title}</p>
+    </div>
+);
+
+// Menu Item Selection Component
+const MenuItemSelector = ({
+    title,
+    items,
+    selectedItems,
+    onToggle,
+    onCustomAdd,
+    customItems,
+    onCustomRemove
+}) => {
+    const [showCustomInput, setShowCustomInput] = useState(false);
+    const [customItem, setCustomItem] = useState('');
+
+    const handleAddCustom = () => {
+        if (customItem.trim() && !customItems.includes(customItem.trim())) {
+            onCustomAdd(customItem.trim());
+            setCustomItem('');
+            setShowCustomInput(false);
+        }
+    };
+
+    return (
+        <div className="space-y-3">
+            <h3 className="font-serif text-xl font-bold text-gray-800 flex items-center gap-2">
+                <FaUtensils className={title.includes("Veg") ? "text-green-600" : "text-red-500"} />
+                {title}
+            </h3>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {items.map((item, index) => (
+                    <button
+                        key={index}
+                        type="button"
+                        onClick={() => onToggle(item)}
+                        className={cn(
+                            "p-2 rounded-lg border text-left transition-all flex items-center justify-between",
+                            selectedItems.includes(item)
+                                ? "border-amber-400 bg-amber-50 text-amber-800 font-medium"
+                                : "border-gray-300 hover:bg-gray-50"
+                        )}
+                    >
+                        {item}
+                        {selectedItems.includes(item) && <FaCheck className="text-amber-500" />}
+                    </button>
+                ))}
+            </div>
+
+            <div className="space-y-2 mt-2">
+                {customItems.map((item, index) => (
+                    <div key={`custom-${index}`} className="flex items-center gap-2 bg-gray-100 p-2 rounded-lg">
+                        <span className="flex-1 font-medium">{item}</span>
+                        <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => onCustomRemove(item)}
+                            className="h-7 w-7"
+                        >
+                            <FaTimes className="text-red-500" />
+                        </Button>
+                    </div>
+                ))}
+
+                {showCustomInput ? (
+                    <div className="flex gap-2">
+                        <Input
+                            value={customItem}
+                            onChange={(e) => setCustomItem(e.target.value)}
+                            placeholder="Enter custom item..."
+                            onKeyDown={(e) => e.key === 'Enter' && handleAddCustom()}
+                            className="bg-white"
+                        />
+                        <Button onClick={handleAddCustom} className="bg-primary hover:bg-primary/90">
+                            Add
+                        </Button>
+                    </div>
+                ) : (
+                    <Button
+                        variant="outline"
+                        onClick={() => setShowCustomInput(true)}
+                        className="border-dashed border-2 w-full bg-gray-50 hover:bg-gray-100"
+                    >
+                        <FaPlus className="mr-2" /> Add Custom Item
+                    </Button>
+                )}
+            </div>
+        </div>
+    );
+};
+
+// Day Selection Component
+const DaySelector = ({ selectedDays, onToggle }) => {
+    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+    return (
+        <div className="space-y-3">
+            <h3 className="font-serif text-xl font-bold text-gray-800">Non-Veg Days</h3>
+            <p className="text-sm text-gray-600 mb-2">Select days when non-veg items are served</p>
+
+            <div className="flex flex-wrap gap-2">
+                {days.map((day) => (
+                    <button
+                        key={day}
+                        type="button"
+                        onClick={() => onToggle(day)}
+                        className={cn(
+                            "w-10 h-10 rounded-full border-2 font-bold text-lg flex items-center justify-center transition-all",
+                            selectedDays.includes(day)
+                                ? "border-red-500 bg-red-50 text-red-600"
+                                : "border-gray-300 hover:bg-gray-100"
+                        )}
+                    >
+                        {day}
+                    </button>
+                ))}
+            </div>
+        </div>
+    );
+};
+
+// Pricing Options Component
+const PricingOptions = ({
+    fullTiffin2TimePrice,
+    setFullTiffin2TimePrice,
+    halfTiffin2TimePrice,
+    setHalfTiffin2TimePrice,
+    offerOneTimeMeal,
+    setOfferOneTimeMeal,
+    fullTiffin1TimePrice,
+    setFullTiffin1TimePrice,
+    halfTiffin1TimePrice,
+    setHalfTiffin1TimePrice
+}) => {
+    return (
+        <div className="space-y-6 pt-4">
+            {/* Monthly Fees (2 Times) Section */}
+            <div className="space-y-3 border-b border-gray-200 pb-4">
+                <h3 className="font-serif text-xl font-bold text-gray-800 flex items-center gap-2">
+                    <span>💰</span> Monthly Fees (2 Times Meal)
+                </h3>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Full Tiffin (2 Times) */}
+                    <div className="space-y-2">
+                        <label className="font-medium text-gray-700">Full Tiffin (Mandatory)</label>
+                        <div className="relative">
+                            <Input
+                                type="number"
+                                value={fullTiffin2TimePrice}
+                                onChange={(e) => setFullTiffin2TimePrice(e.target.value)}
+                                placeholder="3500"
+                                className="pl-10"
+                                required
+                            />
+                            <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 font-bold">₹</span>
+                        </div>
+                        <p className="text-xs text-gray-500">Price for full tiffin (2 meals per day)</p>
+                    </div>
+
+                    {/* Half Tiffin (2 Times) */}
+                    <div className="space-y-2">
+                        <label className="font-medium text-gray-700">Half Tiffin (Optional)</label>
+                        <div className="relative">
+                            <Input
+                                type="number"
+                                value={halfTiffin2TimePrice}
+                                onChange={(e) => setHalfTiffin2TimePrice(e.target.value)}
+                                placeholder="2000"
+                                className="pl-10"
+                            />
+                            <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 font-bold">₹</span>
+                        </div>
+                        <p className="text-xs text-gray-500">Price for half tiffin (2 meals per day)</p>
+                    </div>
+                </div>
+            </div>
+
+            {/* One Time Meal Option */}
+            <div className="space-y-3">
+                <div className="flex items-center gap-3">
+                    <input
+                        type="checkbox"
+                        id="oneTimeMeal"
+                        checked={offerOneTimeMeal}
+                        onChange={(e) => setOfferOneTimeMeal(e.target.checked)}
+                        className="h-5 w-5 rounded border-gray-300 text-primary focus:ring-primary"
+                    />
+                    <label htmlFor="oneTimeMeal" className="font-medium text-gray-700">
+                        Offer One-Time Meal Plan?
+                    </label>
+                </div>
+
+                {offerOneTimeMeal && (
+                    <div className="pt-3 border-t border-gray-200">
+                        <h3 className="font-serif text-xl font-bold text-gray-800 flex items-center gap-2 mb-3">
+                            <span>💰</span> Monthly Fees (1 Time Meal)
+                        </h3>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {/* Full Tiffin (1 Time) */}
+                            <div className="space-y-2">
+                                <label className="font-medium text-gray-700">Full Tiffin (Mandatory)</label>
+                                <div className="relative">
+                                    <Input
+                                        type="number"
+                                        value={fullTiffin1TimePrice}
+                                        onChange={(e) => setFullTiffin1TimePrice(e.target.value)}
+                                        placeholder="3000"
+                                        className="pl-10"
+                                        required
+                                    />
+                                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 font-bold">₹</span>
+                                </div>
+                                <p className="text-xs text-gray-500">Price for full tiffin (1 meal per day)</p>
+                            </div>
+
+                            {/* Half Tiffin (1 Time) */}
+                            <div className="space-y-2">
+                                <label className="font-medium text-gray-700">Half Tiffin (Optional)</label>
+                                <div className="relative">
+                                    <Input
+                                        type="number"
+                                        value={halfTiffin1TimePrice}
+                                        onChange={(e) => setHalfTiffin1TimePrice(e.target.value)}
+                                        placeholder="1500"
+                                        className="pl-10"
+                                    />
+                                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 font-bold">₹</span>
+                                </div>
+                                <p className="text-xs text-gray-500">Price for half tiffin (1 meal per day)</p>
+                            </div>
+                        </div>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+};
 
 const CreateMessForm = () => {
     const navigate = useNavigate();
@@ -23,17 +281,106 @@ const CreateMessForm = () => {
     const [location, setLocation] = useState(null);
     const [address, setAddress] = useState("");
     const [selectedMessType, setSelectedMessType] = useState('veg');
-    const [vegMenu, setVegMenu] = useState('');
-    const [nonVegMenu, setNonVegMenu] = useState('');
     const [coverPhoto, setCoverPhoto] = useState(null);
     const [otherPhotos, setOtherPhotos] = useState([]);
     const searchBoxRef = useRef(null);
+    const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+
+    // Menu State
+    const [vegItems, setVegItems] = useState([]);
+    const [nonVegItems, setNonVegItems] = useState([]);
+    const [nonVegDays, setNonVegDays] = useState([]);
+    const [customVegItems, setCustomVegItems] = useState([]);
+    const [customNonVegItems, setCustomNonVegItems] = useState([]);
+
+    // Pricing State
+    const [fullTiffin2TimePrice, setFullTiffin2TimePrice] = useState('');
+    const [halfTiffin2TimePrice, setHalfTiffin2TimePrice] = useState('');
+    const [offerOneTimeMeal, setOfferOneTimeMeal] = useState(false);
+    const [fullTiffin1TimePrice, setFullTiffin1TimePrice] = useState('');
+    const [halfTiffin1TimePrice, setHalfTiffin1TimePrice] = useState('');
+
+    // Preview States
+    const [coverPhotoPreview, setCoverPhotoPreview] = useState(null);
+    const [otherPhotosPreviews, setOtherPhotosPreviews] = useState([]);
+
+    // Predefined menu items
+    const VEG_ITEMS = ['Roti', 'Rice', 'Dal', 'Sabji', 'Salad', 'Butter Milk', 'Paneer', 'Pickle', 'Sweet'];
+    const NON_VEG_ITEMS = ['Chicken Curry', 'Egg Curry', 'Fish Fry', 'Mutton', 'Biryani', 'Soup'];
 
     const { isLoaded, loadError } = useLoadScript({
         googleMapsApiKey: process.env.REACT_APP_GOOGLE_MAPS_API_KEY,
         libraries,
     });
 
+    // Image handling functions
+    const handleCoverPhotoChange = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            setCoverPhoto(file);
+            setCoverPhotoPreview(URL.createObjectURL(file));
+        }
+    };
+
+    const handleOtherPhotosChange = (e) => {
+        const files = Array.from(e.target.files);
+
+        // Check total photos after adding new ones
+        if (otherPhotos.length + files.length > 6) {
+            toast.error('You can only upload up to 6 additional photos');
+            return;
+        }
+
+        setOtherPhotos(prev => [...prev, ...files]);
+        const newPreviews = files.map(file => URL.createObjectURL(file));
+        setOtherPhotosPreviews(prev => [...prev, ...newPreviews]);
+    };
+
+    const removeOtherPhoto = (indexToRemove) => {
+        setOtherPhotos(prev => prev.filter((_, index) => index !== indexToRemove));
+        setOtherPhotosPreviews(prev => prev.filter((_, index) => index !== indexToRemove));
+    };
+
+    // Menu handling functions
+    const toggleVegItem = (item) => {
+        setVegItems(prev =>
+            prev.includes(item) ? prev.filter(i => i !== item) : [...prev, item]
+        );
+    };
+
+    const toggleNonVegItem = (item) => {
+        setNonVegItems(prev =>
+            prev.includes(item) ? prev.filter(i => i !== item) : [...prev, item]
+        );
+    };
+
+    const toggleNonVegDay = (day) => {
+        setNonVegDays(prev =>
+            prev.includes(day) ? prev.filter(d => d !== day) : [...prev, day]
+        );
+    };
+
+    const addCustomVegItem = (item) => {
+        if (!customVegItems.includes(item)) {
+            setCustomVegItems(prev => [...prev, item]);
+        }
+    };
+
+    const addCustomNonVegItem = (item) => {
+        if (!customNonVegItems.includes(item)) {
+            setCustomNonVegItems(prev => [...prev, item]);
+        }
+    };
+
+    const removeCustomVegItem = (item) => {
+        setCustomVegItems(prev => prev.filter(i => i !== item));
+    };
+
+    const removeCustomNonVegItem = (item) => {
+        setCustomNonVegItems(prev => prev.filter(i => i !== item));
+    };
+
+    // Google Maps functions
     const handlePlaceSelect = () => {
         const place = searchBoxRef.current.getPlace();
         if (place && place.geometry) {
@@ -45,67 +392,98 @@ const CreateMessForm = () => {
         }
     };
 
-    const handleMessTypeSelect = (key) => {
-        setSelectedMessType(key);
-    };
-
-    // ===== 'handleSubmit' FUNCTION LA "OTHER PHOTOS" SATHI UPDATE KELE AHE =====
+    // Form submission
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (!location || !coverPhoto) {
             toast.error('Please select a location and a cover photo.');
             return;
         }
+        if (!name || !fullTiffin2TimePrice) {
+            toast.error('Please fill in all required fields, including Full Tiffin price for 2-times meal plan.');
+            return;
+        }
+        if (selectedMessType === 'both' && nonVegDays.length === 0) {
+            toast.error('Please select at least one non-veg day.');
+            return;
+        }
+        if (offerOneTimeMeal && !fullTiffin1TimePrice) {
+            toast.error('Full Tiffin price is required for the one-time meal plan.');
+            return;
+        }
+        setIsConfirmOpen(true);
+    };
+
+    const handleConfirmSubmit = async () => {
         setIsLoading(true);
-
+        setIsConfirmOpen(false);
         try {
-            // Step 1: Cover Photo upload (he adhi sarkhech)
+            // Upload cover photo
             toast.loading('Uploading cover photo...');
-            const { uploadUrl, imageUrl: finalCoverUrl } = await getUploadUrl(coverPhoto.type, 'mess');
-            await fetch(uploadUrl, { method: 'PUT', body: coverPhoto, headers: { 'Content-Type': coverPhoto.type } });
+            const { uploadUrl: coverUploadUrl, imageUrl: finalCoverUrl } = await getUploadUrl(coverPhoto.type, 'mess');
+            await fetch(coverUploadUrl, {
+                method: 'PUT',
+                body: coverPhoto,
+                headers: { 'Content-Type': coverPhoto.type }
+            });
 
-            // <<< BADAL 1: "Other Photos" na S3 var upload kara >>>
+            // Upload other photos
             let finalOtherUrls = [];
             if (otherPhotos.length > 0) {
-                toast.loading(`Uploading ${otherPhotos.length} more photos...`);
-                // Promise.all vaprun sarva photos ekach veles (parallel) upload kara
+                toast.loading(`Uploading ${otherPhotos.length} additional photos...`);
                 finalOtherUrls = await Promise.all(
                     otherPhotos.map(async (photo) => {
                         const { uploadUrl, imageUrl } = await getUploadUrl(photo.type, 'mess');
-                        await fetch(uploadUrl, { method: 'PUT', body: photo, headers: { 'Content-Type': photo.type } });
-                        return imageUrl; // Fakt final URL return kara
+                        await fetch(uploadUrl, {
+                            method: 'PUT',
+                            body: photo,
+                            headers: { 'Content-Type': photo.type }
+                        });
+                        return imageUrl;
                     })
                 );
             }
 
-            // Step 2: Menu object banva (he adhi sarkhech)
+            // Prepare menu data
             const menuData = {
                 type: selectedMessType,
-                details: selectedMessType === 'veg' ? vegMenu : (selectedMessType === 'non-veg' ? nonVegMenu : `Veg: ${vegMenu} | Non-Veg: ${nonVegMenu}`)
+                vegItems: [...vegItems, ...customVegItems],
+                nonVegItems: selectedMessType === 'both' ? [...nonVegItems, ...customNonVegItems] : [],
+                nonVegDays: selectedMessType === 'both' ? nonVegDays : [],
             };
 
-            // Step 3: Backend sathi purna JSON data banva
-            toast.loading('Saving mess details...');
+            // Prepare pricing data - Updated to match new structure
+            const pricingData = {
+                monthlyTwoTime: {
+                    fullTiffin: Number(fullTiffin2TimePrice),
+                    halfTiffin: halfTiffin2TimePrice ? Number(halfTiffin2TimePrice) : null
+                },
+                monthlyOneTime: offerOneTimeMeal ? {
+                    fullTiffin: Number(fullTiffin1TimePrice),
+                    halfTiffin: halfTiffin1TimePrice ? Number(halfTiffin1TimePrice) : null
+                } : null,
+            };
+
+            // Prepare final data
             const messData = {
-                name: name,
-                price_per_month: Number(price_per_month),
-                description: description,
-                address: address,
+                name,
+                price_per_month: Number(fullTiffin2TimePrice), // Using full tiffin 2-time price as primary price
+                description,
+                address,
                 location: { lat: location.lat, long: location.lng },
                 menu: menuData,
+                pricing: pricingData,
                 cover_photo_url: finalCoverUrl,
-                // <<< BADAL 2: 'other_photos_urls' cha array pathva >>>
-                other_photos_urls: finalOtherUrls 
+                other_photos_urls: finalOtherUrls,
+                status: 'pending'
             };
 
+            // Submit to backend
+            toast.loading('Saving mess details...');
             await createMess(messData);
-
-            toast.dismiss();
-            toast.success('Your mess listing has been submitted for approval.');
+            toast.success('Your mess listing has been submitted for approval!');
             navigate('/dashboard');
-
         } catch (error) {
-            toast.dismiss();
             toast.error(error.message || 'Failed to create mess listing. Please try again.');
             console.error("Create Mess Error:", error);
         } finally {
@@ -113,71 +491,431 @@ const CreateMessForm = () => {
         }
     };
 
-    if (loadError) return "Error loading maps";
-    if (!isLoaded) return "Loading Maps...";
+    if (loadError) return <div className="text-center py-12">Error loading maps</div>;
+    if (!isLoaded) return <div className="text-center py-12">Loading Maps...</div>;
 
-    // JSX madhe kahihi badal nahi
     return (
-        <div className="full-form-page">
-            <form onSubmit={handleSubmit} className="create-room-grid">
-                {/* LEFT COLUMN: Image Uploads */}
-                <div className="left-column-media">
-                    <div className="image-upload-card cover-photo-card">
-                        {coverPhoto ? ( <img src={URL.createObjectURL(coverPhoto)} alt="Cover preview" className="image-preview" /> ) : (<><FaPlus size={30} /><p>Add Cover Photo</p></>)}
-                        <input type="file" onChange={(e) => setCoverPhoto(e.target.files[0])} accept="image/*" required />
-                    </div>
-                    <div className="image-upload-card more-photos-card">
-                        {otherPhotos.length > 0 ? ( <div className="more-photos-preview">{otherPhotos.map((photo, index) => (<img key={index} src={URL.createObjectURL(photo)} alt={`Preview ${index + 1}`} />))}</div> ) : ( <><FaPlus size={30} /><p>Add More Photos</p></> )}
-                        <input type="file" multiple onChange={(e) => setOtherPhotos(Array.from(e.target.files))} accept="image/*" />
-                    </div>
-                </div>
+        <div className="min-h-[calc(100vh-64px)] py-8 px-4 bg-[#d4c6a6]">
+            {/* Header */}
+            <div className="text-center mb-8">
+                <h1 className="text-4xl md:text-5xl font-serif font-bold text-gray-800 mb-2">
+                    Create Your Mess Listing
+                </h1>
+                <p className="text-gray-600 max-w-2xl mx-auto">
+                    Fill in the details below to create your mess listing. All fields marked with * are required.
+                </p>
+            </div>
 
-                {/* RIGHT COLUMN: Form Fields */}
-                <div className="right-column-fields">
-                    {/* ... baki sarva input fields adhi sarkhech theva ... */}
-                    <div className="form-group">
-                        <label className="input-label" htmlFor="mess-name">Mess Name</label>
-                        <input id="mess-name" type="text" placeholder="e.g., tiffin service" value={name} onChange={e => setName(e.target.value)} required />
-                    </div>
-                    <div className="form-group">
-                        <label className="input-label" htmlFor="location-search">Location Address</label>
-                        <Autocomplete onLoad={(ref) => (searchBoxRef.current = ref)} onPlaceChanged={handlePlaceSelect}>
-                            <input id="location-search" type="text" placeholder="Search for address" value={address} onChange={(e) => setAddress(e.target.value)} required />
-                        </Autocomplete>
-                    </div>
-                    <div className="form-group">
-                        <label className="input-label" htmlFor="price">Price per month (₹)</label>
-                        <input id="price" type="number" placeholder="e.g., 3000" value={price_per_month} onChange={e => setPricePerMonth(e.target.value)} required />
-                    </div>
-                    <div className="form-group">
-                        <label className="input-label">Facilities / Mess Type:</label>
-                        <div className="mess-type-select-grid">
-                            {MESS_TYPE_OPTIONS.map(opt => (
-                                <div key={opt.key} className={`facility-option ${selectedMessType === opt.key ? 'selected' : ''}`} onClick={() => handleMessTypeSelect(opt.key)}>
-                                    <div className="facility-icon-wrapper">{opt.icon({ size: 24 })}</div>
-                                    <p>{opt.name}</p>
+            {/* Main Form Container - Full Width */}
+            <div className="w-full max-w-full mx-auto px-4">
+                <div className="bg-white rounded-3xl shadow-xl overflow-hidden border-4 border-[#e9d29f]">
+                    {/* Cover Photo Section */}
+                    <div className="bg-gradient-to-r from-green-50 to-amber-50 py-6 px-4 md:px-6 border-b border-gray-200">
+                        <div className="flex flex-col md:flex-row gap-6 items-center">
+                            {/* Cover Photo */}
+                            <div className="w-full flex flex-col items-center">
+                                <div className="relative w-full h-72 md:h-96 bg-gray-100 rounded-2xl border-2 border-dashed border-gray-400 flex flex-col items-center justify-center overflow-hidden">
+                                    {coverPhotoPreview ? (
+                                        <>
+                                            <img
+                                                src={coverPhotoPreview}
+                                                alt="Cover Preview"
+                                                className="w-full h-full object-cover"
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setCoverPhoto(null);
+                                                    setCoverPhotoPreview(null);
+                                                }}
+                                                className="absolute top-2 right-2 bg-red-500 text-white rounded-full p-1 shadow-md hover:bg-red-600 transition-colors"
+                                            >
+                                                <FaTimes size={14} />
+                                            </button>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <input
+                                                type="file"
+                                                id="coverPhoto"
+                                                className="sr-only"
+                                                onChange={handleCoverPhotoChange}
+                                                accept="image/*"
+                                                required
+                                            />
+                                            <label
+                                                htmlFor="coverPhoto"
+                                                className="flex flex-col items-center justify-center w-full h-full cursor-pointer"
+                                            >
+                                                <FaPlus size={64} className="text-gray-400 mb-2" />
+                                                <p className="text-gray-600 font-medium">Add Cover Photo</p>
+                                                <p className="text-xs text-gray-500 mt-1">Recommended: 1200x800px</p>
+                                            </label>
+                                        </>
+                                    )}
                                 </div>
-                            ))}
+                                <p className="text-xs text-gray-500 mt-2 text-center">
+                                    This will be the main photo for your listing. Make sure it's well-lit and shows your room clearly.
+                                </p>
+                            </div>
+
+                            {/* Other Photos */}
+                            <div className="w-full">
+                                <div className="bg-white rounded-2xl border border-gray-200 p-4 flex flex-col">
+                                    <div className="flex items-center justify-between mb-4">
+                                        <h3 className="font-serif text-xl font-bold text-gray-800">Additional Photos</h3>
+                                        <label
+                                            htmlFor="otherPhotos"
+                                            className="cursor-pointer bg-primary text-white px-3 py-1 rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors flex items-center gap-1"
+                                        >
+                                            <FaPlus size={14} /> Add Photos
+                                            <input
+                                                type="file"
+                                                id="otherPhotos"
+                                                className="sr-only"
+                                                multiple
+                                                onChange={handleOtherPhotosChange}
+                                                accept="image/*"
+                                            />
+                                        </label>
+                                    </div>
+
+                                    {otherPhotosPreviews.length > 0 ? (
+                                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 flex-1 min-h-[150px] overflow-y-auto pr-2">
+                                            {otherPhotosPreviews.map((url, index) => (
+                                                <div key={index} className="relative aspect-square rounded-lg overflow-hidden border border-gray-200">
+                                                    <img
+                                                        src={url}
+                                                        alt={`Preview ${index}`}
+                                                        className="w-full h-full object-cover"
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => removeOtherPhoto(index)}
+                                                        className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 shadow-md hover:bg-red-600 transition-colors"
+                                                    >
+                                                        <FaTimes size={12} />
+                                                    </button>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <div className="flex-1 flex flex-col items-center justify-center text-center text-gray-500">
+                                            <FaPlus size={32} className="mb-2 opacity-50" />
+                                            <p>Add photos of your room, bathroom, common areas, and amenities</p>
+                                        </div>
+                                    )}
+
+                                    <p className="text-xs text-gray-500 mt-3">
+                                        You can add up to 6 additional photos. Show your room from different angles!
+                                    </p>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                    <div className="menu-textarea-group">
-                        {(selectedMessType === 'veg' || selectedMessType === 'both') && (
-                            <div className="form-group"><label className="input-label">Veg Menu:</label><textarea placeholder="Enter Veg menu items..." value={vegMenu} onChange={e => setVegMenu(e.target.value)} rows="4" /></div>
-                        )}
-                        {(selectedMessType === 'non-veg' || selectedMessType === 'both') && (
-                            <div className="form-group"><label className="input-label">Non-Veg Menu:</label><textarea placeholder="Enter Non-Veg menu items..." value={nonVegMenu} onChange={e => setNonVegMenu(e.target.value)} rows="4" /></div>
-                        )}
-                    </div>
-                    <div className="form-group description-group">
-                        <label className="input-label">Add Description:</label>
-                        <textarea placeholder="Provide a detailed description..." value={description} onChange={e => setDescription(e.target.value)} rows="5" />
-                    </div>
-                    <div className="form-actions-row">
-                        <button type="submit" className="btn-action create-btn" disabled={isLoading}>{isLoading ? 'Submitting...' : 'Create Mess'}</button>
-                        <button type="button" className="btn-action cancel-btn" onClick={() => navigate('/dashboard')}>Cancel</button>
+
+                    {/* Form Content - Two Column Layout */}
+                    <div className="p-4 md:p-6">
+                        <form onSubmit={handleSubmit} className="space-y-6">
+                            {/* Two Column Layout */}
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                {/* Left Column - Menu Details */}
+                                <div className="space-y-4">
+                                    {/* Mess Type Selection */}
+                                    <div className="space-y-4">
+                                        <h2 className="font-serif text-2xl font-bold text-gray-800 flex items-center gap-2">
+                                            <span className="bg-amber-100 text-amber-800 rounded-full p-1">
+                                                <FaUtensils size={20} />
+                                            </span>
+                                            Menu Configuration
+                                        </h2>
+
+                                        <div className="flex flex-wrap gap-3">
+                                            <MessTypeToggle
+                                                icon={FaLeaf}
+                                                title="Only Veg"
+                                                isActive={selectedMessType === 'veg'}
+                                                onClick={() => setSelectedMessType('veg')}
+                                            />
+                                            <MessTypeToggle
+                                                icon={FaDrumstickBite}
+                                                title="Veg & Non-Veg"
+                                                isActive={selectedMessType === 'both'}
+                                                onClick={() => setSelectedMessType('both')}
+                                            />
+                                        </div>
+                                    </div>
+
+                                    {/* Menu Items */}
+                                    {selectedMessType === 'veg' ? (
+                                        <MenuItemSelector
+                                            title="Veg Menu Items"
+                                            items={VEG_ITEMS}
+                                            selectedItems={vegItems}
+                                            onToggle={toggleVegItem}
+                                            onCustomAdd={addCustomVegItem}
+                                            customItems={customVegItems}
+                                            onCustomRemove={removeCustomVegItem}
+                                        />
+                                    ) : (
+                                        <>
+                                            <DaySelector
+                                                selectedDays={nonVegDays}
+                                                onToggle={toggleNonVegDay}
+                                            />
+
+                                            <div className="space-y-6 pt-4 border-t border-gray-200">
+                                                <MenuItemSelector
+                                                    title="Veg Menu Items"
+                                                    items={VEG_ITEMS}
+                                                    selectedItems={vegItems}
+                                                    onToggle={toggleVegItem}
+                                                    onCustomAdd={addCustomVegItem}
+                                                    customItems={customVegItems}
+                                                    onCustomRemove={removeCustomVegItem}
+                                                />
+
+                                                <MenuItemSelector
+                                                    title="Non-Veg Menu Items"
+                                                    items={NON_VEG_ITEMS}
+                                                    selectedItems={nonVegItems}
+                                                    onToggle={toggleNonVegItem}
+                                                    onCustomAdd={addCustomNonVegItem}
+                                                    customItems={customNonVegItems}
+                                                    onCustomRemove={removeCustomNonVegItem}
+                                                />
+                                            </div>
+                                        </>
+                                    )}
+                                </div>
+
+                                {/* Right Column - Basic Info & Pricing */}
+                                <div className="space-y-4">
+                                    {/* Basic Information */}
+                                    <div className="space-y-4">
+                                        <h2 className="font-serif text-2xl font-bold text-gray-800 flex items-center gap-2">
+                                            <span className="bg-blue-100 text-blue-800 rounded-full p-1">
+                                                <FaInfoCircle size={20} />
+                                            </span>
+                                            Basic Information
+                                        </h2>
+
+                                        <div className="space-y-4">
+                                            <div className="space-y-1">
+                                                <label className="font-serif text-lg font-bold text-gray-800 flex items-center gap-1">
+                                                    Mess Name <span className="text-red-500">*</span>
+                                                </label>
+                                                <Input
+                                                    placeholder="e.g., Sanchi's Homely Mess"
+                                                    value={name}
+                                                    onChange={e => setName(e.target.value)}
+                                                    required
+                                                    className="border-2 focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                                />
+                                            </div>
+
+                                            <div className="space-y-1">
+                                                <label className="font-serif text-lg font-bold text-gray-800 flex items-center gap-1">
+                                                    Location Address <span className="text-red-500">*</span>
+                                                </label>
+                                                <Autocomplete
+                                                    onLoad={(ref) => (searchBoxRef.current = ref)}
+                                                    onPlaceChanged={handlePlaceSelect}
+                                                >
+                                                    <Input
+                                                        placeholder="Search for your mess address..."
+                                                        value={address}
+                                                        onChange={e => setAddress(e.target.value)}
+                                                        required
+                                                        className="border-2 focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                                    />
+                                                </Autocomplete>
+                                            </div>
+
+                                            <div className="space-y-1">
+                                                <label className="font-serif text-lg font-bold text-gray-800">
+                                                    Description
+                                                </label>
+                                                <Textarea
+                                                    placeholder="Describe your mess, amenities, special features, timings, etc."
+                                                    value={description}
+                                                    onChange={e => setDescription(e.target.value)}
+                                                    className="min-h-[120px] border-2 focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                                />
+                                                <p className="text-xs text-gray-500">
+                                                    Include details like mess timings, special amenities (AC, Wi-Fi), parking availability, and any rules.
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Pricing Section */}
+                                    <div className="space-y-4 pt-6 border-t border-gray-200">
+                                        <h2 className="font-serif text-2xl font-bold text-gray-800 flex items-center gap-2">
+                                            <span className="bg-rose-100 text-rose-800 rounded-full p-1">
+                                                <FaRupeeSign size={20} />
+                                            </span>
+                                            Pricing Details
+                                        </h2>
+
+                                        <PricingOptions
+                                            fullTiffin2TimePrice={fullTiffin2TimePrice}
+                                            setFullTiffin2TimePrice={setFullTiffin2TimePrice}
+                                            halfTiffin2TimePrice={halfTiffin2TimePrice}
+                                            setHalfTiffin2TimePrice={setHalfTiffin2TimePrice}
+                                            offerOneTimeMeal={offerOneTimeMeal}
+                                            setOfferOneTimeMeal={setOfferOneTimeMeal}
+                                            fullTiffin1TimePrice={fullTiffin1TimePrice}
+                                            setFullTiffin1TimePrice={setFullTiffin1TimePrice}
+                                            halfTiffin1TimePrice={halfTiffin1TimePrice}
+                                            setHalfTiffin1TimePrice={setHalfTiffin1TimePrice}
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Form Actions */}
+                            <div className="pt-6 border-t border-gray-200 flex flex-col-reverse sm:flex-row sm:justify-between gap-4">
+                                <Button
+                                    type="button"
+                                    variant="destructive"
+                                    onClick={() => {
+                                        setName('');
+                                        setPricePerMonth('');
+                                        setDescription('');
+                                        setLocation(null);
+                                        setAddress('');
+                                        setSelectedMessType('veg');
+                                        setCoverPhoto(null);
+                                        setOtherPhotos([]);
+                                        setCoverPhotoPreview(null);
+                                        setOtherPhotosPreviews([]);
+
+                                        // Reset menu states
+                                        setVegItems([]);
+                                        setNonVegItems([]);
+                                        setNonVegDays([]);
+                                        setCustomVegItems([]);
+                                        setCustomNonVegItems([]);
+
+                                        // Reset pricing states
+                                        setFullTiffin2TimePrice('');
+                                        setHalfTiffin2TimePrice('');
+                                        setOfferOneTimeMeal(false);
+                                        setFullTiffin1TimePrice('');
+                                        setHalfTiffin1TimePrice('');
+                                    }}
+                                    className="bg-red-500 hover:bg-red-600 text-white font-semibold px-4 py-2"
+                                >
+                                    Clear Form
+                                </Button>
+                                <Button
+                                    type="submit"
+                                    className="bg-primary hover:bg-primary/90 font-bold text-lg px-8 py-3 shadow-lg"
+                                    disabled={isLoading}
+                                >
+                                    {isLoading ? 'Creating...' : 'Create Mess Listing'}
+                                </Button>
+                            </div>
+                        </form>
                     </div>
                 </div>
-            </form>
+            </div>
+
+            {/* Confirmation Modal */}
+            <Dialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle className="text-2xl font-serif font-bold text-gray-800">
+                            Confirm Mess Listing
+                        </DialogTitle>
+                    </DialogHeader>
+                    <div className="py-4 space-y-4">
+                        <p className="text-gray-600">
+                            You're about to submit your mess listing for approval. Please review the details below:
+                        </p>
+                        <div className="space-y-3 bg-gray-50 p-4 rounded-lg">
+                            <div className="flex justify-between">
+                                <span className="font-medium">Mess Name:</span>
+                                <span>{name || 'Not provided'}</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="font-medium">Type:</span>
+                                <span className={selectedMessType === 'veg' ? 'text-green-600' : 'text-red-600'}>
+                                    {selectedMessType === 'veg' ? 'Pure Vegetarian' : 'Veg & Non-Veg'}
+                                </span>
+                            </div>
+
+                            {/* Pricing Details - Updated to show all prices */}
+                            <div className="pt-3 border-t border-gray-300">
+                                <h4 className="font-medium mb-2">Pricing Details:</h4>
+
+                                {/* Monthly Fees (2 Times) */}
+                                <div className="mb-3">
+                                    <h5 className="font-semibold text-sm">Monthly Fees (2 Times Meal)</h5>
+                                    <div className="ml-4 space-y-1">
+                                        <div className="flex justify-between">
+                                            <span>Full Tiffin (Mandatory):</span>
+                                            <span className="font-bold text-primary">₹{fullTiffin2TimePrice || 'Not set'}</span>
+                                        </div>
+                                        {halfTiffin2TimePrice && (
+                                            <div className="flex justify-between">
+                                                <span>Half Tiffin (Optional):</span>
+                                                <span className="font-bold text-primary">₹{halfTiffin2TimePrice}</span>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+
+                                {/* One Time Meal Plan */}
+                                {offerOneTimeMeal && (
+                                    <div>
+                                        <h5 className="font-semibold text-sm">Monthly Fees (1 Time Meal)</h5>
+                                        <div className="ml-4 space-y-1">
+                                            <div className="flex justify-between">
+                                                <span>Full Tiffin (Mandatory):</span>
+                                                <span className="font-bold text-primary">₹{fullTiffin1TimePrice || 'Not set'}</span>
+                                            </div>
+                                            {halfTiffin1TimePrice && (
+                                                <div className="flex justify-between">
+                                                    <span>Half Tiffin (Optional):</span>
+                                                    <span className="font-bold text-primary">₹{halfTiffin1TimePrice}</span>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="flex justify-between">
+                                <span className="font-medium">Photos:</span>
+                                <span>{1 + otherPhotos.length} photos</span>
+                            </div>
+                        </div>
+                        <div className="bg-amber-50 border-l-4 border-amber-400 p-3 rounded-r-lg">
+                            <p className="text-sm text-amber-800 font-medium">
+                                Note: Your listing will be reviewed by our team before going live. You'll receive an email notification once approved.
+                            </p>
+                        </div>
+                    </div>
+                    <DialogFooter className="gap-3">
+                        <Button
+                            variant="outline"
+                            onClick={() => setIsConfirmOpen(false)}
+                            className="border-gray-300 hover:bg-gray-50"
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            onClick={handleConfirmSubmit}
+                            className="bg-primary hover:bg-primary/90 min-w-[120px]"
+                            disabled={isLoading}
+                        >
+                            {isLoading ? 'Submitting...' : 'Confirm & Submit'}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 };

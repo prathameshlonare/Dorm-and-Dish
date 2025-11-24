@@ -1,5 +1,5 @@
 import React from 'react';
-import './SkeletonCard.css';
+
 
 const SkeletonCard = () => {
   return (

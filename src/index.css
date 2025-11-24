@@ -1,14 +1,44 @@
-body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
-}
+@layer base {
+  :root {
+    /* Base Colors (Tumcha Finalized Palette) */
+    --background: 0 0% 100%;             /* White Background */
+    --foreground: 222.2 84% 4.9%;        /* Near-Black Text (Pure Black aivaji thoda soft) */
+    --card: 0 0% 100%;
+    --border: 214.3 31.8% 91.4%;
+    --ring: 95 24% 51%; /* Ring color set to Primary */
+    --input: 214.3 31.8% 91.4%;
+    --radius: 0.5rem;
 
+    /* Primary: Moss Green */
+    --primary: 95 24% 51%;
+    --primary-foreground: 0 0% 100%;
+
+    /* Secondary: Gold/Yellow */
+    --secondary: 45 100% 50%;
+    --secondary-foreground: 222.2 47.4% 11.2%; /* Dark text on yellow */
+
+    /* Destructive: Red */
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 100%;
+
+    /* Muted/Accent */
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 84% 4.9%;
+  }
+
+  /* Base Body Style */
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}

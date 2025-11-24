@@ -10,33 +10,38 @@ async function getAuthToken() {
         const { tokens } = await fetchAuthSession();
         // Check kara ki idToken ahe ka
         if (!tokens?.idToken) {
-            console.warn('Authentication ID token is missing.');
+            // Token na milalyas null return kara - no error/warning
             return null;
         }
         return tokens.idToken.toString();
     } catch (error) {
-        console.error('Error fetching auth session:', error);
-        return null; // Token na milalyas null return kara
+        // Session fetch error zalyas pan null return kara
+        return null;
     }
 }
 
 // ===== 2. UNIVERSAL API REQUEST HANDLER =====
 // Ha ek central function ahe jo sarva GET, POST, PUT requests handle karel.
 // To error handling, response parsing, ani authentication swatahch manage karel.
-async function apiRequest(method, path, body = null) {
+async function apiRequest(method, path, body = null, requireAuth = true) {
     try {
         const authToken = await getAuthToken();
-        if (!authToken) {
-            // Jar user logged-in nasel tar request na pathavta error dya.
+        
+        // Jar authentication required asel ani token nasel tar error
+        if (requireAuth && !authToken) {
             throw new Error("User is not authenticated. Please log in.");
         }
 
         const options = {
-            headers: { 
-                Authorization: authToken,
+            headers: {
                 'Content-Type': 'application/json' // Hamesha JSON pathva
             },
         };
+
+        // Jar auth token asel tar Authorization header add kara
+        if (authToken) {
+            options.headers.Authorization = authToken;
+        }
 
         if (body) {
             options.body = body; // 'body' fakt POST/PUT sathi asel
@@ -51,14 +56,14 @@ async function apiRequest(method, path, body = null) {
 
         // Response chi vat bagha
         const response = await restOperation.response;
-        
+
         // Response la JSON madhe convert kara
         const data = await response.body.json();
 
         // Jar backend kadun 4xx kiva 5xx error ala asel tar
         if (response.statusCode >= 400) {
             // Backend chya error message la priority dya
-            throw new Error(data.message || 'An unexpected error occurred from the server.');
+            throw new Error(data.message || `Server error: ${response.statusCode}`);
         }
 
         if (data.body) {
@@ -69,13 +74,14 @@ async function apiRequest(method, path, body = null) {
 
     } catch (error) {
         console.error(`API Error on path [${path}]:`, error);
-        
+
         // Frontend var `toast` madhe dakhvnya sathi ha error throw kara.
         // `error.message` madhe apan banavlela custom error asel.
         throw new Error(error.message || 'A network error occurred. Please check your connection.');
     }
 }
 
+// ===== PUBLIC GET REQUESTS (no auth required) =====
 export const getRooms = (filters) => {
     // Ek helper object banva jyatch fakt active filters astil
     const activeFilters = {};
@@ -87,12 +93,12 @@ export const getRooms = (filters) => {
     if (filters.gender && filters.gender !== 'any') activeFilters.gender = filters.gender;
     if (filters.bathroom && filters.bathroom !== 'any') activeFilters.bathroom = filters.bathroom;
     if (filters.sortBy) activeFilters.sortBy = filters.sortBy;
-    
+
     // Checkbox groups (arrays) sathi
     if (filters.roomType && filters.roomType.length > 0) {
         activeFilters.roomType = filters.roomType.join(','); // e.g., "single,double"
     }
-    
+
     // Single checkbox sathi
     if (filters.kitchen) activeFilters.kitchen = 'true';
 
@@ -101,74 +107,90 @@ export const getRooms = (filters) => {
 
     // Final path banva
     const path = `/rooms?${queryParams.toString()}`;
-    
-    console.log("Requesting rooms with path:", path); // Debugging sathi
-    
-    return apiRequest(get, path);
+
+    // Public request - requireAuth: false
+    return apiRequest(get, path, null, false);
 };
+
 export const getMess = () => {
-    return apiRequest(get, '/mess');
-};
-
-export const createRoom = (roomData) => {
-    return apiRequest(post, '/rooms', roomData);
-};
-
-export const createMess = (messData) => {
-    return apiRequest(post, '/mess', messData);
+    // Public request - requireAuth: false
+    return apiRequest(get, '/mess', null, false);
 };
 
 export const getItemById = (itemType, itemId) => {
-    const path = `/${itemType}s/${itemId}`; 
-    return apiRequest(get, path);
+    const basePath = itemType === 'mess' ? 'mess' : `${itemType}s`;
+    const path = `/${basePath}/${itemId}`;
+    // Public request - requireAuth: false
+    return apiRequest(get, path, null, false);
+};
+
+// ===== PROTECTED REQUESTS (auth required) =====
+export const createRoom = (roomData) => {
+    return apiRequest(post, '/rooms', roomData, true); // requireAuth: true
+};
+
+export const createMess = (messData) => {
+    return apiRequest(post, '/mess', messData, true); // requireAuth: true
 };
 
 export const getUploadUrl = (fileType, itemType) => {
     const body = { fileType, itemType };
-    return apiRequest(post, '/uploads', body);
+    return apiRequest(post, '/uploads', body, true); // requireAuth: true
 };
 
 export const createBooking = (bookingData) => {
-    return apiRequest(post, '/bookings', bookingData);
+    return apiRequest(post, '/bookings', bookingData, true); // requireAuth: true
 };
 
 export const getBookingsForOwner = () => {
-    return apiRequest(get, '/bookings/owner');
+    return apiRequest(get, '/bookings/owner', null, true); // requireAuth: true
 };
 
 export const getBookingsForStudent = () => {
-    return apiRequest(get, '/bookings/student');
+    return apiRequest(get, '/bookings/student', null, true); // requireAuth: true
 };
 
 export const updateBookingStatus = (bookingId, newStatus) => {
     const path = `/bookings/${bookingId}`;
     const body = { newStatus };
-    return apiRequest(put, path, body);
+    return apiRequest(put, path, body, true); // requireAuth: true
 };
 
 export const getPendingListings = () => {
-    return apiRequest(get, '/admin/listings');
+    return apiRequest(get, '/admin/listings', null, true); // requireAuth: true
 };
 
 export const updateListingStatus = (listingId, newStatus, itemType) => {
     const body = { listingId, newStatus, itemType };
-    return apiRequest(put, '/admin/listings', body);
+    return apiRequest(put, '/admin/listings', body, true); // requireAuth: true
 };
 
-export const getAllUsers = () => apiRequest(get, '/admin/users');
+export const getAllUsers = () => apiRequest(get, '/admin/users', null, true); // requireAuth: true
 
 export const updateUserStatus = (username, action) => {
     const path = `/admin/users/${username}`;
     const body = { action };
-    return apiRequest(put, path, body);
+    return apiRequest(put, path, body, true); // requireAuth: true
 };
 
-export const getAdminStats = () => apiRequest(get, '/admin/stats');
+export const getAdminStats = () => {
+    return apiRequest(get, '/admin/stats', null, true); // requireAuth: true
+};
+
+export const getAdminBookings = () => {
+    return apiRequest(get, '/admin/bookings', null, true); // requireAuth: true
+};
+
+export const updateAdminBookingStatus = (bookingId, action) => {
+    const path = `/admin/bookings/${bookingId}`;
+    const body = { action };
+    return apiRequest(put, path, body, true); // requireAuth: true
+};
 
 export const getUserGrowth = () => {
-    return apiRequest(get, '/admin/user-growth');
+    return apiRequest(get, '/admin/user-growth', null, true); // requireAuth: true
 };
 
 export const getListingsBreakdown = () => {
-    return apiRequest(get, '/admin/listings-breakdown');
+    return apiRequest(get, '/admin/listings-breakdown', null, true); // requireAuth: true
 };

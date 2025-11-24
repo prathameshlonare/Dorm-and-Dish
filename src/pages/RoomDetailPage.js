@@ -1,15 +1,30 @@
-// src/pages/RoomDetailPage.js (Navin File)
-
 import React, { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { getItemById, createBooking } from '../api/listingService';
 import { GoogleMap, useLoadScript, Marker } from '@react-google-maps/api';
 import Spinner from '../components/common/Spinner';
-import ImageGallery from '../components/listings/ImageGallery';
-import './RoomDetailPage.css'; 
-import { FaMapMarkerAlt, FaCalendarAlt, FaDollarSign, FaStar, FaCheckCircle, FaTimesCircle } from 'react-icons/fa';
+import { Button } from '../components/ui/button';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '../components/ui/card';
+import { Badge } from '../components/ui/badge';
+import { Input } from '../components/ui/input';
+import { Label } from '../components/ui/label';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '../components/ui/dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
+import { Separator } from '../components/ui/separator';
+import { Star, MapPin, Calendar, IndianRupee, CheckCircle, XCircle, User, MessageSquare, Phone, Clock } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { useAuth } from '../context/AuthContext'; // Import useAuth hook
 
-const mapContainerStyle = { width: '100%', height: '300px', borderRadius: '8px' };
+// Import Carousel components from shadcn
+import {
+    Carousel,
+    CarouselContent,
+    CarouselItem,
+    CarouselNext,
+    CarouselPrevious,
+} from "../components/ui/carousel";
+
+const mapContainerStyle = { width: '100%', height: '300px', borderRadius: '0.5rem' };
 const libraries = ['maps'];
 
 // Helper component for Star Rating
@@ -17,11 +32,15 @@ const StarRating = ({ rating }) => {
     const fullStars = Math.floor(rating);
     const hasHalfStar = rating % 1 !== 0;
     return (
-        <div className="star-rating-display">
+        <div className="flex items-center gap-1">
             {[...Array(5)].map((_, i) => (
-                <FaStar key={i} color={i < fullStars ? "#FFC107" : "#e4e5e9"} size={16} style={{ opacity: (i < rating && i >= fullStars && hasHalfStar) ? 0.5 : 1}} />
+                <Star
+                    key={i}
+                    size={16}
+                    className={`${i < fullStars ? "fill-amber-400 text-amber-400" : "text-gray-300"} ${i < rating && i >= fullStars && hasHalfStar ? "opacity-50" : ""}`}
+                />
             ))}
-            <span className="rating-value">{rating > 0 ? rating.toFixed(1) : 'No Rating'}</span>
+            <span className="ml-1 text-sm font-medium text-gray-700">{rating > 0 ? rating.toFixed(1) : 'No Rating'}</span>
         </div>
     );
 };
@@ -31,33 +50,137 @@ const RoomDetails = ({ item }) => {
     const rawStatus = (item.status || '').toLowerCase();
     const isAvailable = rawStatus === 'available' || rawStatus === 'approved';
     const statusText = isAvailable ? 'Available' : (rawStatus === 'booked' ? 'Booked' : 'N/A');
-    
+
     return (
-        <div className="item-info">
-            <h1 className="item-title">{item.title}</h1>
-            <div className="status-and-rating-row">
-                <div className={`availability-badge ${isAvailable ? 'available' : 'booked'}`}>
-                    {isAvailable ? <FaCheckCircle /> : <FaTimesCircle />} {statusText}
+        <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+                <div>
+                    <h1 className="text-3xl font-bold text-gray-900">{item.title}</h1>
+                    <div className="flex items-center gap-2 mt-2">
+                        <MapPin className="h-4 w-4 text-gray-500" />
+                        <p className="text-gray-600 text-sm">{item.address}</p>
+                    </div>
                 </div>
-                <StarRating rating={item.rating || 0} />
+                <Badge variant={isAvailable ? "default" : "destructive"} className="flex items-center gap-1 w-fit">
+                    {isAvailable ? <CheckCircle className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}
+                    {statusText}
+                </Badge>
             </div>
-            <div className="info-badge-group">
-                <span className="info-badge price-badge"><FaDollarSign /> ₹{item.rent} / month</span>
-                <span className="info-badge facility-badge"><strong>Facilities:</strong> {item.facilities?.join(', ') || 'N/A'}</span>
+
+            <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-2">
+                        <IndianRupee className="h-5 w-5 text-green-600" />
+                        <span className="text-2xl font-bold text-gray-900">{item.rent}</span>
+                        <span className="text-gray-600">/ month</span>
+                    </div>
+                    <StarRating rating={item.rating || 0} />
+                </div>
+                <Badge variant="secondary" className="text-sm">
+                    {item.roomType} • {item.gender}
+                </Badge>
             </div>
-            <p className="item-description">{item.description || 'No description available.'}</p>
+
+            <Separator />
+
+            <div className="space-y-2">
+                <h3 className="font-semibold text-gray-800">Facilities</h3>
+                <div className="flex flex-wrap gap-2">
+                    {item.facilities && item.facilities.length > 0 ? (
+                        item.facilities.map((facility, index) => (
+                            <Badge key={index} variant="outline">{facility}</Badge>
+                        ))
+                    ) : (
+                        <p className="text-gray-500 text-sm">No facilities listed</p>
+                    )}
+                </div>
+            </div>
+
+            <div className="space-y-2">
+                <h3 className="font-semibold text-gray-800">Description</h3>
+                <p className="text-gray-700">{item.description || 'No description available.'}</p>
+            </div>
         </div>
+    );
+};
+
+// Owner Contact Component
+const OwnerContact = ({ item }) => {
+    const [copied, setCopied] = useState(false);
+
+    const copyToClipboard = (text) => {
+        navigator.clipboard.writeText(text);
+        setCopied(true);
+        toast.success('Copied to clipboard!');
+        setTimeout(() => setCopied(false), 2000);
+    };
+
+    return (
+        <Card className="border-2 border-gray-200">
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-lg">
+                    <User className="h-5 w-5 text-primary" />
+                    Owner Information
+                </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                <div className="flex items-center justify-between">
+                    <span className="text-gray-600">Owner Name</span>
+                    <span className="font-medium">{item.ownerName || 'N/A'}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                    <span className="text-gray-600">Phone</span>
+                    <div className="flex items-center gap-2">
+                        <span className="font-medium">{item.ownerPhone || 'N/A'}</span>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => copyToClipboard(item.ownerPhone)}
+                            disabled={!item.ownerPhone}
+                        >
+                            {copied ? 'Copied!' : 'Copy'}
+                        </Button>
+                    </div>
+                </div>
+                <div className="flex items-center justify-between">
+                    <span className="text-gray-600">Email</span>
+                    <div className="flex items-center gap-2">
+                        <span className="font-medium">{item.ownerEmail || 'N/A'}</span>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => copyToClipboard(item.ownerEmail)}
+                            disabled={!item.ownerEmail}
+                        >
+                            {copied ? 'Copied!' : 'Copy'}
+                        </Button>
+                    </div>
+                </div>
+            </CardContent>
+            <CardFooter className="flex flex-col gap-2">
+                <Button className="w-full bg-green-600 hover:bg-green-700">
+                    <Phone className="h-4 w-4 mr-2" />
+                    Call Owner
+                </Button>
+                <Button variant="outline" className="w-full">
+                    <MessageSquare className="h-4 w-4 mr-2" />
+                    Message Owner
+                </Button>
+            </CardFooter>
+        </Card>
     );
 };
 
 // Main Page Component
 const RoomDetailPage = () => {
     const { itemId } = useParams();
+    const navigate = useNavigate();
+    const { user } = useAuth(); // Get user from auth context
     const [item, setItem] = useState(null);
     const [loading, setLoading] = useState(true);
-    const [showModal, setShowModal] = useState(false);
     const [startDate, setStartDate] = useState('');
     const [bookingMessage, setBookingMessage] = useState('');
+    const [isBookingDialogOpen, setIsBookingDialogOpen] = useState(false);
 
     const { isLoaded, loadError } = useLoadScript({
         googleMapsApiKey: process.env.REACT_APP_GOOGLE_MAPS_API_KEY,
@@ -68,11 +191,11 @@ const RoomDetailPage = () => {
         const fetchItemDetails = async () => {
             setLoading(true);
             try {
-                // 'itemType' la 'room' ne hardcode kele ahe
                 const data = await getItemById('room', itemId);
                 setItem(data);
             } catch (error) {
                 console.error("Failed to fetch room details", error);
+                toast.error("Failed to load room details");
             } finally {
                 setLoading(false);
             }
@@ -80,79 +203,238 @@ const RoomDetailPage = () => {
         fetchItemDetails();
     }, [itemId]);
 
+    const handleBookingClick = () => {
+        // Check if user is logged in
+        if (!user) {
+            toast.error('Please login to book this room');
+            navigate('/login');
+            return;
+        }
+        // If user is logged in, open booking dialog
+        setIsBookingDialogOpen(true);
+    };
+
     const handleBookingSubmit = async (e) => {
         e.preventDefault();
+        
+        // Double check authentication (should already be handled by handleBookingClick)
+        if (!user) {
+            toast.error('Please login to book this room');
+            navigate('/login');
+            return;
+        }
+
         setBookingMessage('Processing...');
         try {
-            // 'itemType' la 'room' ne hardcode kele ahe
             const bookingData = { itemId, itemType: 'room', startDate };
             const response = await createBooking(bookingData);
-            setBookingMessage(response.message || 'Booking request sent!');
-            setTimeout(() => setShowModal(false), 3000);
+            toast.success(response.message || 'Booking request sent!');
+            setBookingMessage('');
+            setIsBookingDialogOpen(false);
+            setStartDate('');
         } catch (error) {
-            setBookingMessage(error.message || 'Failed to send request.');
+            toast.error(error.message || 'Failed to send request.');
+            setBookingMessage('');
         }
     };
 
-    if (loading || !isLoaded) return <div className="main-content"><Spinner /></div>;
-    if (loadError) return <div className="main-content"><div>Error loading maps</div></div>;
-    if (!item || !item.location) return <div className="main-content"><div>Room not found or data is incomplete.</div></div>;
+    if (loading || !isLoaded) {
+        return (
+            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+                <Spinner />
+            </div>
+        );
+    }
+
+    if (loadError) {
+        return (
+            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+                <p>Error loading maps</p>
+            </div>
+        );
+    }
+
+    if (!item || !item.location) {
+        return (
+            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+                <p>Room not found or data is incomplete.</p>
+            </div>
+        );
+    }
 
     const center = { lat: item.location.lat, lng: item.location.long || item.location.lng };
 
+    // Create an array of images including cover photo and other photos
+    const imageUrls = [
+        item.cover_photo_url,
+        ...(item.other_photos_urls || [])
+    ];
+
     return (
-        <div className="main-content">
-            <div className="container details-page-content">
-                <div className="gallery-section">
-                    <ImageGallery
-                        coverPhoto={item.cover_photo_url}
-                        otherPhotos={item.other_photos_urls || []}
-                    />
+        <div className="min-h-screen bg-gray-50">
+            <div className="container mx-auto px-4 py-8">
+                <div className="mb-6">
+                    <Button variant="outline" onClick={() => navigate(-1)}>
+                        ← Back
+                    </Button>
                 </div>
-                <div className="main-details-grid">
-                    <div className="info-map-column">
-                        <RoomDetails item={item} />
-                        <div className="reviews-section-card">
-                            <h3 className="section-heading"><FaStar /> Reviews & Ratings</h3>
-                            <p className="first-review-text">Be the first to leave a review!</p>
-                            <button className="btn-write-review">Write a Review</button>
-                        </div>
-                        <div className="map-and-address-card">
-                            <h3 className="section-heading"><FaMapMarkerAlt /> Location Details</h3>
-                            <p className="address-text">{item.address}</p>
-                            <div className="map-wrapper">
-                                <GoogleMap mapContainerStyle={mapContainerStyle} zoom={16} center={center}>
-                                    <Marker position={center} />
-                                </GoogleMap>
-                            </div>
-                        </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    {/* Left Column - Gallery and Map */}
+                    <div className="lg:col-span-2 space-y-8">
+                        {/* Image Carousel */}
+                        <Card className="border-2 border-gray-200">
+                            <CardContent className="p-0">
+                                <Carousel className="w-full">
+                                    <CarouselContent>
+                                        {imageUrls.map((url, index) => (
+                                            <CarouselItem key={index}>
+                                                <div className="p-1">
+                                                    <div className="aspect-video w-full overflow-hidden rounded-lg">
+                                                        <img
+                                                            src={url}
+                                                            alt={`${item.name} - View ${index + 1}`}
+                                                            className="w-full h-full object-cover"
+                                                        />
+                                                    </div>
+                                                </div>
+                                            </CarouselItem>
+                                        ))}
+                                    </CarouselContent>
+                                    <CarouselPrevious />
+                                    <CarouselNext />
+                                </Carousel>
+                            </CardContent>
+                        </Card>
+
+                        <Card className="border-2 border-gray-200">
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2">
+                                    <MapPin className="h-5 w-5 text-primary" />
+                                    Location
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                <p className="text-gray-700 mb-4">{item.address}</p>
+                                <div className="rounded-lg overflow-hidden">
+                                    <GoogleMap mapContainerStyle={mapContainerStyle} zoom={16} center={center}>
+                                        <Marker position={center} />
+                                    </GoogleMap>
+                                </div>
+                            </CardContent>
+                        </Card>
+
+                        <Tabs defaultValue="reviews" className="w-full">
+                            <TabsList className="grid w-full grid-cols-2">
+                                <TabsTrigger value="reviews">Reviews</TabsTrigger>
+                                <TabsTrigger value="details">Room Details</TabsTrigger>
+                            </TabsList>
+                            <TabsContent value="reviews">
+                                <Card className="border-2 border-gray-200">
+                                    <CardHeader>
+                                        <CardTitle>Reviews & Ratings</CardTitle>
+                                    </CardHeader>
+                                    <CardContent>
+                                        <p className="text-gray-500 text-center py-8">No reviews yet. Be the first to review!</p>
+                                        <Button className="w-full bg-green-600 hover:bg-green-700">Write a Review</Button>
+                                    </CardContent>
+                                </Card>
+                            </TabsContent>
+                            <TabsContent value="details">
+                                <Card className="border-2 border-gray-200">
+                                    <CardHeader>
+                                        <CardTitle>Room Specifications</CardTitle>
+                                    </CardHeader>
+                                    <CardContent>
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <div className="space-y-2">
+                                                <p className="text-gray-600">Room Type</p>
+                                                <p className="font-medium">{item.roomType}</p>
+                                            </div>
+                                            <div className="space-y-2">
+                                                <p className="text-gray-600">Gender</p>
+                                                <p className="font-medium">{item.gender}</p>
+                                            </div>
+                                            <div className="space-y-2">
+                                                <p className="text-gray-600">Bathroom</p>
+                                                <p className="font-medium">{item.bathroom}</p>
+                                            </div>
+                                            <div className="space-y-2">
+                                                <p className="text-gray-600">Electricity Included</p>
+                                                <p className="font-medium">{item.lightBillIncluded ? 'Yes' : 'No'}</p>
+                                            </div>
+                                        </div>
+                                    </CardContent>
+                                </Card>
+                            </TabsContent>
+                        </Tabs>
                     </div>
-                    <div className="booking-card-column">
-                        <div className="action-booking-card">
-                            <h3 className="card-title">Secure Your Stay</h3>
-                            <button className="btn-book-now" onClick={() => setShowModal(true)}>Book Now</button>
-                            <p className="guarantee-text">Quickest way to confirm your spot!</p>
-                        </div>
+
+                    {/* Right Column - Details and Booking */}
+                    <div className="space-y-8">
+                        <Card className="border-2 border-gray-200">
+                            <CardHeader>
+                                <RoomDetails item={item} />
+                            </CardHeader>
+                        </Card>
+
+                        <Card className="border-2 border-gray-200">
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2">
+                                    <Calendar className="h-5 w-5 text-primary" />
+                                    Book This Room
+                                </CardTitle>
+                            </CardHeader>
+                            <CardFooter className="flex flex-col gap-4">
+                                <Dialog open={isBookingDialogOpen} onOpenChange={setIsBookingDialogOpen}>
+                                    <DialogTrigger asChild>
+                                        <Button 
+                                            className="w-full bg-green-600 hover:bg-green-700"
+                                            onClick={handleBookingClick}
+                                        >
+                                            <Calendar className="h-4 w-4 mr-2" />
+                                            Request Booking
+                                        </Button>
+                                    </DialogTrigger>
+                                    <DialogContent>
+                                        <DialogHeader>
+                                            <DialogTitle>Confirm Booking</DialogTitle>
+                                            <DialogDescription>
+                                                Enter the start date for your stay. The owner will review your request.
+                                            </DialogDescription>
+                                        </DialogHeader>
+                                        <form onSubmit={handleBookingSubmit} className="space-y-4">
+                                            <div className="space-y-2">
+                                                <Label htmlFor="startDate">Start Date</Label>
+                                                <Input
+                                                    type="date"
+                                                    id="startDate"
+                                                    value={startDate}
+                                                    onChange={(e) => setStartDate(e.target.value)}
+                                                    required
+                                                    min={new Date().toISOString().split('T')[0]}
+                                                />
+                                            </div>
+                                            <DialogFooter>
+                                                <Button type="submit" className="bg-green-600 hover:bg-green-700">
+                                                    Confirm Booking
+                                                </Button>
+                                            </DialogFooter>
+                                        </form>
+                                        {bookingMessage && <p className="text-sm text-gray-500">{bookingMessage}</p>}
+                                    </DialogContent>
+                                </Dialog>
+                                <div className="flex items-center gap-2 text-sm text-gray-500">
+                                    <Clock className="h-4 w-4" />
+                                    <span>Response time: Within 24 hours</span>
+                                </div>
+                            </CardFooter>
+                        </Card>
+
+                        <OwnerContact item={item} />
                     </div>
                 </div>
             </div>
-            
-            {showModal && (
-                <div className="modal-backdrop">
-                    <div className="modal">
-                        <h2><FaCalendarAlt /> Confirm Your Booking</h2>
-                        <form onSubmit={handleBookingSubmit}>
-                            <div className="form-group">
-                                <label htmlFor="startDate">Select Start Date</label>
-                                <input type="date" id="startDate" value={startDate} onChange={(e) => setStartDate(e.target.value)} required />
-                            </div>
-                            <button type="submit" className="btn-primary">Confirm Booking</button>
-                            <button type="button" className="btn-secondary" onClick={() => setShowModal(false)}>Cancel</button>
-                        </form>
-                        {bookingMessage && <p className="booking-message">{bookingMessage}</p>}
-                    </div>
-                </div>
-            )}
         </div>
     );
 };

@@ -1,5 +1,5 @@
 import React from 'react';
-import './FilterControls.css'; // Apan ya file madhe navin styles add karu
+
 
 const FilterControls = ({ filters, setFilters }) => {
 

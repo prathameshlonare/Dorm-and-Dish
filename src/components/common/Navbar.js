@@ -11,7 +11,7 @@ const Navbar = () => {
     const navigate = useNavigate();
 
     // NAVIN LOGIC: Check kara ki user 'admin' group madhe ahe ka
-    const isAdmin = user?.groups?.includes('admin');
+    // const isAdmin = user?.groups?.includes('admin');
 
     const handleLogout = async () => {
         try {

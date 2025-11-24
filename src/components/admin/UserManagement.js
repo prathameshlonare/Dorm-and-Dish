@@ -1,0 +1,264 @@
+import React, { useState, useEffect } from 'react';
+import { getAllUsers, updateUserStatus } from '../../api/listingService';
+import Spinner from '../common/Spinner';
+import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
+import { Button } from '../ui/button';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
+import { Badge } from '../ui/badge';
+import { User, Calendar, XCircle, CheckCircle, AlertTriangle } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog';
+
+const UserManagement = () => {
+    const [users, setUsers] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [selectedUser, setSelectedUser] = useState(null);
+    const [showBanDialog, setShowBanDialog] = useState(false);
+    const [showUnbanInfo, setShowUnbanInfo] = useState(false);
+
+    const fetchAllUsers = async () => {
+        try {
+            setLoading(true);
+            const allUsers = await getAllUsers();
+            setUsers(allUsers || []);
+        } catch (error) {
+            console.error(error);
+            toast.error('Failed to fetch users.');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchAllUsers();
+    }, []);
+
+    const handleUpdateUserStatus = async (username, displayName, action) => {
+        const toastId = toast.loading(`Requesting to ${action} user '${displayName}'...`);
+
+        try {
+            await updateUserStatus(username, action);
+            toast.success(`User '${displayName}' has been successfully ${action === 'suspend' ? 'suspended' : 'activated'}.`, { id: toastId });
+            fetchAllUsers();
+
+            if (action === 'suspend') {
+                setShowUnbanInfo(true);
+            }
+        } catch (error) {
+            toast.error(error.message || 'Failed to update user status.', { id: toastId });
+        }
+    };
+
+    if (loading) {
+        return (
+            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+                <Spinner />
+            </div>
+        );
+    }
+
+    return (
+        <div className="container mx-auto px-4 py-8">
+            <Card className="border-2 border-gray-200">
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-2xl">
+                        <User className="h-6 w-6 text-blue-600" />
+                        User Management
+                    </CardTitle>
+                    <p className="text-gray-600 mt-2">
+                        Manage all users, roles, and account statuses
+                    </p>
+                </CardHeader>
+                <CardContent>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>User ID</TableHead>
+                                <TableHead>Profile</TableHead>
+                                <TableHead>Email</TableHead>
+                                <TableHead>Role</TableHead>
+                                <TableHead>Status</TableHead>
+                                <TableHead>Joined Date</TableHead>
+                                <TableHead>Actions</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {users.length > 0 ? users.map(user => (
+                                <TableRow key={user.userId}>
+                                    <TableCell className="font-medium">#{user.userId?.slice(0, 4).toUpperCase()}</TableCell>
+                                    <TableCell className="flex items-center gap-3">
+                                        {user.profilePhoto ? (
+                                            <img 
+                                                src={user.profilePhoto} 
+                                                alt={user.name} 
+                                                className="h-10 w-10 rounded-full object-cover"
+                                            />
+                                        ) : (
+                                            <div className="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center">
+                                                <User className="h-5 w-5 text-gray-500" />
+                                            </div>
+                                        )}
+                                        <span className="font-medium">{user.name}</span>
+                                    </TableCell>
+                                    <TableCell>{user.email}</TableCell>
+                                    <TableCell>
+                                        <Badge variant={user.role === 'admin' ? 'default' : user.role === 'owner' ? 'secondary' : 'outline'}>
+                                            {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
+                                        </Badge>
+                                    </TableCell>
+                                    <TableCell>
+                                        <Badge 
+                                            variant={user.status === 'CONFIRMED' || user.status === 'EXTERNAL_PROVIDER' ? 'default' : 
+                                                   user.status === 'DISABLED' ? 'destructive' : 
+                                                   'secondary'}
+                                            className="capitalize"
+                                        >
+                                            {user.status.toLowerCase()}
+                                        </Badge>
+                                    </TableCell>
+                                    <TableCell>
+                                        <div className="flex items-center gap-2">
+                                            <Calendar className="h-4 w-4 text-gray-500" />
+                                            <span>{new Date(user.createdDate).toLocaleDateString()}</span>
+                                        </div>
+                                    </TableCell>
+                                    <TableCell className="flex items-center gap-2">
+                                        {user.status === 'CONFIRMED' || user.status === 'EXTERNAL_PROVIDER' ? (
+                                            <Button 
+                                                variant="destructive" 
+                                                size="sm"
+                                                onClick={() => {
+                                                    setSelectedUser(user);
+                                                    setShowBanDialog(true);
+                                                }}
+                                            >
+                                                <XCircle className="h-4 w-4 mr-1" />
+                                                Ban
+                                            </Button>
+                                        ) : user.status === 'DISABLED' ? (
+                                            <Button 
+                                                variant="default" 
+                                                size="sm"
+                                                onClick={() => {
+                                                    handleUpdateUserStatus(
+                                                        user.username, 
+                                                        user.name, 
+                                                        'activate'
+                                                    );
+                                                }}
+                                            >
+                                                <CheckCircle className="h-4 w-4 mr-1" />
+                                                Activate
+                                            </Button>
+                                        ) : null}
+                                    </TableCell>
+                                </TableRow>
+                            )) : (
+                                <TableRow>
+                                    <TableCell colSpan={7} className="text-center py-8">
+                                        <div className="flex flex-col items-center justify-center">
+                                            <User className="h-8 w-8 text-gray-400 mb-2" />
+                                            <p className="text-gray-500">No users found</p>
+                                        </div>
+                                    </TableCell>
+                                </TableRow>
+                            )}
+                        </TableBody>
+                    </Table>
+                </CardContent>
+            </Card>
+
+            {/* Ban Confirmation Dialog */}
+            <Dialog open={showBanDialog} onOpenChange={setShowBanDialog}>
+                <DialogContent className="sm:max-w-[500px]">
+                    <DialogHeader>
+                        <DialogTitle className="text-2xl text-red-600 flex items-center gap-2">
+                            <XCircle className="h-6 w-6" />
+                            Confirm Ban
+                        </DialogTitle>
+                        <DialogDescription className="mt-2">
+                            Are you sure you want to ban <span className="font-semibold">{selectedUser?.name || 'this user'}</span>? 
+                            This action will restrict their access to the platform.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setShowBanDialog(false)}>
+                            Cancel
+                        </Button>
+                        <Button 
+                            variant="destructive"
+                            onClick={() => {
+                                if (selectedUser) {
+                                    handleUpdateUserStatus(
+                                        selectedUser.username, 
+                                        selectedUser.name, 
+                                        'suspend'
+                                    );
+                                    setShowBanDialog(false);
+                                }
+                            }}
+                        >
+                            Confirm Ban
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* Unban Information Dialog */}
+            <Dialog open={showUnbanInfo} onOpenChange={setShowUnbanInfo}>
+                <DialogContent className="sm:max-w-[500px]">
+                    <DialogHeader>
+                        <DialogTitle className="text-2xl text-blue-600 flex items-center gap-2">
+                            <AlertTriangle className="h-6 w-6" />
+                            User Banned Successfully
+                        </DialogTitle>
+                        <DialogDescription className="mt-2">
+                            The user has been banned from the platform. They will now have limited access (view only).
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-4 py-4">
+                        <div className="flex items-start gap-3">
+                            <AlertTriangle className="h-5 w-5 text-amber-500 mt-0.5" />
+                            <div>
+                                <h4 className="font-medium text-gray-900">Unban Process</h4>
+                                <p className="text-gray-600 text-sm mt-1">
+                                    Banned users can request unban by contacting the admin through the following details:
+                                </p>
+                                <div className="mt-2 bg-blue-50 p-3 rounded-md">
+                                    <p className="text-sm text-blue-800">Admin Name: Admin User</p>
+                                    <p className="text-sm text-blue-800">Email: admin@homestay.com</p>
+                                    <p className="text-sm text-blue-800">Phone: +91 9876543210</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div className="flex items-start gap-3">
+                            <CheckCircle className="h-5 w-5 text-green-500 mt-0.5" />
+                            <div>
+                                <h4 className="font-medium text-gray-900">Banned User Experience</h4>
+                                <p className="text-gray-600 text-sm mt-1">
+                                    Banned users can:
+                                </p>
+                                <ul className="list-disc list-inside text-gray-600 text-sm mt-1">
+                                    <li>View listings</li>
+                                    <li>Search properties</li>
+                                    <li>View public information</li>
+                                    <li>Cannot create listings</li>
+                                    <li>Cannot book properties</li>
+                                    <li>Cannot send booking requests</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button onClick={() => setShowUnbanInfo(false)}>
+                            Understood
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </div>
+    );
+};
+
+export default UserManagement;

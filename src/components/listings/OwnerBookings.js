@@ -1,22 +1,38 @@
 import React, { useState, useEffect } from 'react';
-// updateBookingStatus la import kara
-import { getBookingsForOwner, updateBookingStatus } from '../../api/listingService'; 
+import { getBookingsForOwner, updateBookingStatus } from '../../api/listingService';
 import Spinner from '../common/Spinner';
-import EmptyState from '../common/EmptyState';
-import './OwnerBookings.css'; // Navin CSS file
+import toast from 'react-hot-toast';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "../../components/ui/table";
+import { Button } from "../../components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "../../components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../../components/ui/dropdown-menu";
+import { Badge } from "../../components/ui/badge";
+import { Input } from "../../components/ui/input";
+import { Clock, Check, X, MessageSquare, AlertCircle, User, MoreVertical, CalendarCheck } from 'lucide-react';
+import { cn } from "../../lib/utils";
 
 const OwnerBookings = () => {
     const [bookings, setBookings] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [message, setMessage] = useState('');
     const [error, setError] = useState('');
+    const [activeFilter, setActiveFilter] = useState('all');
+    const [searchQuery, setSearchQuery] = useState('');
+    const [openReject, setOpenReject] = useState(null); // Stores bookingId for rejection modal
+    const [rejectionReason, setRejectionReason] = useState('');
 
-    // Data fetch karnyसाठी ek reusable function banva
     const fetchBookings = async () => {
         try {
             setLoading(true);
             const data = await getBookingsForOwner();
             setBookings(data);
+            setError('');
         } catch (err) {
             setError("Failed to fetch owner bookings. Please refresh the page.");
             console.error(err);
@@ -29,79 +45,281 @@ const OwnerBookings = () => {
         fetchBookings();
     }, []);
 
-    // Navin handler function jo status update karel
-    const handleUpdateStatus = async (bookingId, status) => {
-        // Clear previous messages
-        setMessage('');
-        setError('');
+    const handleUpdateStatus = async (bookingId, status, reason = '') => {
+        const booking = bookings.find(b => b.booking_id === bookingId);
+        if (!booking) return;
+
+        // Optimistic UI update
+        const updatedBookings = bookings.map(b =>
+            b.booking_id === bookingId ? { ...b, status: status } : b
+        );
+        setBookings(updatedBookings);
 
         try {
-            // Optimistic UI: Immediately update the local state
-            const updatedBookings = bookings.map(b => 
-                b.booking_id === bookingId ? { ...b, status: status } : b
-            );
-            setBookings(updatedBookings);
-
-            // Call the API
-            const response = await updateBookingStatus(bookingId, status);
-            setMessage(response.message || `Booking has been ${status}.`);
-            
-            // Optionally, re-fetch from the server to be sure
-            // fetchBookings(); 
-
+            await updateBookingStatus(bookingId, status, reason);
+            toast.success(`Booking ${bookingId.substring(0, 8)}... has been ${status}.`);
+            if (openReject === bookingId) setOpenReject(null);
         } catch (err) {
-            setError(err.message || 'Failed to update booking status.');
+            toast.error(err.message || 'Failed to update booking status.');
             // Revert UI change if API call fails
-            fetchBookings(); 
+            fetchBookings();
         }
     };
+
+    const StatusBadge = ({ status }) => {
+        const statusLower = status ? status.toLowerCase() : 'unknown';
+        let variant = "secondary";
+        let icon = null;
+
+        if (statusLower === 'pending') {
+            variant = "warning";
+            icon = <Clock className="h-3 w-3 mr-1" />;
+        } else if (statusLower === 'confirmed') {
+            variant = "success";
+            icon = <Check className="h-3 w-3 mr-1" />;
+        } else if (statusLower === 'cancelled' || statusLower === 'rejected') {
+            variant = "destructive";
+            icon = <X className="h-3 w-3 mr-1" />;
+        } else if (statusLower === 'expired') {
+            variant = "outline";
+            icon = <AlertCircle className="h-3 w-3 mr-1" />;
+        }
+
+        return (
+            <Badge variant={variant} className="flex items-center py-1 px-2 text-xs font-medium">
+                {icon}
+                {status}
+            </Badge>
+        );
+    };
+
+    const CountdownTimer = ({ expiryTime }) => {
+        const calculateTimeLeft = () => {
+            if (!expiryTime) return { hours: 0, minutes: 0 };
+            const difference = new Date(expiryTime) - new Date();
+            let timeLeft = {};
+
+            if (difference > 0) {
+                timeLeft = {
+                    hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
+                    minutes: Math.floor((difference / 1000 / 60) % 60),
+                };
+            } else {
+                // If expired, show 00:00
+                timeLeft = { hours: 0, minutes: 0 };
+            }
+
+            return timeLeft;
+        };
+
+        const [timeLeft, setTimeLeft] = useState(calculateTimeLeft());
+
+        useEffect(() => {
+            const timer = setTimeout(() => {
+                setTimeLeft(calculateTimeLeft());
+            }, 1000);
+
+            return () => clearTimeout(timer);
+        }, [expiryTime]);
+
+        const { hours, minutes } = timeLeft;
+        const isExpired = hours <= 0 && minutes <= 0;
+
+        if (isExpired) return null; // Don't show timer if expired
+
+        return (
+            <div className="text-xs mt-1 flex items-center">
+                <Clock className="h-3 w-3 mr-1 text-amber-600" />
+                <span className="font-medium text-amber-700">
+                    {hours}h {minutes}m left
+                </span>
+            </div>
+        );
+    };
+
+    const ActionMenu = ({ booking }) => (
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="h-8 w-8 p-0">
+                    <span className="sr-only">Open menu</span>
+                    <MoreVertical className="h-4 w-4" />
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+                {booking.status === 'pending' && (
+                    <>
+                        <DropdownMenuItem onClick={() => handleUpdateStatus(booking.booking_id, 'confirmed')}>
+                            <Check className="mr-2 h-4 w-4 text-green-500" />
+                            Approve Booking
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => setOpenReject(booking.booking_id)} className="text-red-600 focus:text-red-600">
+                            <X className="mr-2 h-4 w-4 text-red-500" />
+                            Reject Booking
+                        </DropdownMenuItem>
+                    </>
+                )}
+                <DropdownMenuItem>
+                    <MessageSquare className="mr-2 h-4 w-4 text-blue-500" />
+                    Contact Student
+                </DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+
+    // Filter and search logic
+    const filteredBookings = bookings.filter(booking => {
+        const matchesFilter = activeFilter === 'all' || booking.status.toLowerCase() === activeFilter;
+        const matchesSearch = booking.itemName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            booking.studentName.toLowerCase().includes(searchQuery.toLowerCase());
+        return matchesFilter && matchesSearch;
+    });
 
     if (loading) return <Spinner />;
 
     return (
-        <div className="owner-bookings-card">
-            <h3>Incoming Booking Requests</h3>
-            {/* Display success or error messages */}
-            {message && <p className="success-message">{message}</p>}
-            {error && <p className="error-message">{error}</p>}
-            
-            <table className="bookings-table">
-                <thead>
-                    <tr>
-                        <th>Item Name</th>
-                        <th>Start Date</th>
-                        <th>Status</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {bookings.length > 0 ? bookings.map(booking => (
-                        <tr key={booking.booking_id}>
-                            <td>{booking.itemName || booking.item_id.substring(0,8) + '...'}</td>
-                            <td>{booking.start_date}</td>
-                            <td><span className={`status-pill status-${booking.status}`}>{booking.status}</span></td>
-                            <td className="actions-cell">
-                                {booking.status === 'pending' && (
-                                    <>
-                                        <button className="approve-btn" onClick={() => handleUpdateStatus(booking.booking_id, 'confirmed')}>Approve</button>
-                                        <button className="reject-btn" onClick={() => handleUpdateStatus(booking.booking_id, 'cancelled')}>Reject</button>
-                                    </>
+        <div className="bg-white p-6 shadow-lg rounded-lg border border-gray-200">
+            {/* Header */}
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+                <div className="flex items-center gap-3">
+                    <div className="p-2 bg-green-50 rounded-lg">
+                        <CalendarCheck className="text-green-600 h-6 w-6" />
+                    </div>
+                    <div>
+                        <h3 className="text-2xl font-bold text-gray-800">Booking Management</h3>
+                        <p className="text-gray-500 text-sm">Manage your incoming booking requests</p>
+                    </div>
+                </div>
+                <div className="flex gap-2">
+                    <Input
+                        placeholder="Search bookings..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        className="max-w-xs"
+                    />
+                </div>
+            </div>
+
+            {/* Status Filters */}
+            <div className="flex flex-wrap gap-2 mb-6">
+                {["All", "Pending", "Confirmed", "Cancelled", "Expired"].map((status) => (
+                    <Button
+                        key={status}
+                        variant={activeFilter === status.toLowerCase() ? "default" : "outline"}
+                        className={cn(
+                            activeFilter === status.toLowerCase()
+                                ? "bg-green-600 hover:bg-green-700 text-white"
+                                : "border-green-300 text-green-700 hover:bg-green-50"
+                        )}
+                        onClick={() => setActiveFilter(status.toLowerCase())}
+                    >
+                        {status}
+                    </Button>
+                ))}
+            </div>
+
+            {/* Error Message */}
+            {error && <p className="text-sm text-red-600 mb-3">{error}</p>}
+
+            {/* Card Grid Container - Replace Table */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {/* Map through filtered bookings to create cards */}
+                {filteredBookings.length > 0 ? (
+                    filteredBookings.map(booking => (
+                        // Booking Card Component
+                        <div
+                            key={booking.booking_id}
+                            className={cn(
+                                "border rounded-xl p-4 shadow-sm transition-all duration-200 hover:shadow-md",
+                                booking.status.toLowerCase() === 'pending' && "border-amber-400 bg-amber-50/30",
+                                booking.status.toLowerCase() === 'confirmed' && "border-green-500 bg-green-50/30"
+                            )}
+                        >
+                            {/* Card Header - Student Info */}
+                            <div className="flex items-start gap-3 mb-3">
+                                <div className="bg-gray-200 border-2 border-dashed rounded-xl w-16 h-16 flex items-center justify-center">
+                                    <User className="text-gray-500 h-8 w-8" />
+                                </div>
+                                <div className="flex-1">
+                                    <h4 className="font-semibold text-gray-900">{booking.studentName}</h4>
+                                    <p className="text-sm text-gray-600">{booking.studentCollege || "Student"}</p>
+                                    <p className="text-xs text-gray-500">{booking.studentPhone}</p>
+                                </div>
+                            </div>
+
+                            {/* Card Body - Booking Details */}
+                            <div className="space-y-2 mb-4">
+                                <div className="flex justify-between text-sm">
+                                    <span className="text-gray-600">Item:</span>
+                                    <span className="font-medium">{booking.itemName}</span>
+                                </div>
+                                <div className="flex justify-between text-sm">
+                                    <span className="text-gray-600">Start Date:</span>
+                                    <span className="font-medium">{booking.start_date}</span>
+                                </div>
+                                {booking.note && (
+                                    <div className="text-sm">
+                                        <span className="text-gray-600">Note:</span>
+                                        <p className="text-gray-800 mt-1">{booking.note}</p>
+                                    </div>
                                 )}
-                            </td>
-                        </tr>
-                    )) : (
-                        <tr>
-                            <td colSpan="4">
-                                <EmptyState
-                                    message="You have no new booking requests at the moment."
-                                    ctaText="Create a New Listing"
-                                    ctaLink="/dashboard" // Assuming create forms are on the dashboard
-                                />
-                            </td>
-                        </tr>
-                    )}
-                </tbody>
-            </table>
+                            </div>
+
+                            {/* Card Footer - Status & Actions */}
+                            <div className="flex flex-col gap-2">
+                                <div className="flex items-center justify-between">
+                                    <div className="flex flex-col">
+                                        <StatusBadge status={booking.status} />
+                                        {booking.status.toLowerCase() === 'confirmed' && booking.expiryTime && (
+                                            <CountdownTimer expiryTime={booking.expiryTime} />
+                                        )}
+                                    </div>
+                                    <ActionMenu booking={booking} />
+                                </div>
+                                
+                                {/* Action Buttons for Pending */}
+                                {booking.status === 'pending' && (
+                                    <div className="flex gap-2 mt-2">
+                                        <Button
+                                            variant="default"
+                                            className="flex-1 bg-green-600 hover:bg-green-700 text-white"
+                                            onClick={() => handleUpdateStatus(booking.booking_id, 'confirmed')}
+                                        >
+                                            <Check className="h-4 w-4 mr-2" />
+                                            Approve
+                                        </Button>
+                                        <Button
+                                            variant="destructive"
+                                            className="flex-1"
+                                            onClick={() => setOpenReject(booking.booking_id)}
+                                        >
+                                            <X className="h-4 w-4 mr-2" />
+                                            Reject
+                                        </Button>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    ))
+                ) : (
+                    // Empty State - Replace table empty row
+                    <div className="col-span-full flex flex-col items-center justify-center text-center p-12">
+                        <div className="relative mb-6">
+                            <div className="absolute inset-0 bg-green-100 rounded-full animate-pulse" style={{ animationDuration: "3s" }}></div>
+                            <div className="relative bg-white p-4 rounded-full shadow-lg">
+                                <Clock className="h-12 w-12 text-green-500" />
+                            </div>
+                        </div>
+                        <h3 className="text-xl font-bold text-gray-800 mb-2">No Booking Requests Yet</h3>
+                        <p className="text-gray-500 max-w-md mb-6">
+                            When students send booking requests for your listings, they'll appear here.
+                            You can then approve or reject them as needed.
+                        </p>
+                        <Button className="bg-green-600 hover:bg-green-700 text-white font-medium px-6 py-2">
+                            Create Your First Listing
+                        </Button>
+                    </div>
+                )}
+            </div>
         </div>
     );
 };

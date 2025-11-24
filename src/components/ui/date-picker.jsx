@@ -1,0 +1,45 @@
+// src/components/ui/date-picker.jsx
+
+"use client"
+
+import * as React from "react"
+import { format } from "date-fns"
+import { Calendar as CalendarIcon } from "lucide-react"
+
+import { cn } from "../../lib/utils" // path check kara
+import { Button } from "./button"
+import { Calendar } from "./calendar"
+import {
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from "./popover"
+
+// Ha ek reusable component ahe. To parent kadun 'date' ani 'onDateChange' props gheto.
+export function DatePicker({ date, onDateChange, className }) {
+    return (
+        <Popover>
+            <PopoverTrigger asChild>
+                <Button
+                    variant={"outline"}
+                    className={cn(
+                        "w-[280px] justify-start text-left font-normal",
+                        !date && "text-muted-foreground",
+                        className
+                    )}
+                >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {date ? format(date, "PPP") : <span>Pick a date</span>}
+                </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0">
+                <Calendar
+                    mode="single"
+                    selected={date}
+                    onSelect={onDateChange} // Parent chya function la call kara
+                    initialFocus
+                />
+            </PopoverContent>
+        </Popover>
+    )
+}

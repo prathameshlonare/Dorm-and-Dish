@@ -2,43 +2,38 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { signIn, fetchUserAttributes, signOut } from 'aws-amplify/auth';
 import toast from 'react-hot-toast';
-import './LoginPage.css';
 import { FaHome } from 'react-icons/fa';
 import AuthLayout from '../components/auth/AuthLayout';
+import { cn } from "../lib/utils";
+
+// SHADCN UI Components
+import { Button } from "../components/ui/button";
+import { Input } from '../components/ui/input';
+import { Label } from '../components/ui/label';
 
 const LoginPage = () => {
-    // Login States
     const [userType, setUserType] = useState('student');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const navigate = useNavigate();
 
-    // Figma design pramane ha function buttons ne call hoil
-    const handleRoleSelect = (role) => {
-        setUserType(role);
-    };
+    const handleRoleSelect = (role) => setUserType(role);
 
     const handleLogin = async (e) => {
         e.preventDefault();
         setIsLoading(true);
         try {
-            // Step 1: User la authenticate kara
             await signIn({ username: email, password });
-
-            // Step 2: User che attributes fetch kara
             const attributes = await fetchUserAttributes();
             const actualRole = attributes['custom:role'];
 
-            // Step 3: Role compare kara
             if (actualRole !== userType) {
                 await signOut();
                 toast.error(`Login failed. You are registered as a '${actualRole}', not as a '${userType}'.`);
             } else {
-                // Step 4: Jar role match zala, tar navigate kara
-                navigate('/');
+                navigate(actualRole === 'admin' ? '/admin' : '/dashboard', { replace: true });
             }
-
         } catch (err) {
             toast.error(err.message || 'An error occurred during sign in.');
         } finally {
@@ -50,90 +45,90 @@ const LoginPage = () => {
 
     return (
         <AuthLayout>
-            <div className="login-main-area">
-                <div className="login-side-image">
-                    {/* Visuals sathi ek placeholder */}
+            <div className="w-full px-4 md:px-0">
+                <div className="text-center mb-10">
+                    <FaHome size={40} className="mx-auto text-primary" />
+                    <h2 className="text-3xl font-bold mt-3 text-gray-800">Welcome Back!</h2>
+                    <p className="text-base text-gray-500">
+                        Let's find your perfect home away from home.
+                    </p>
                 </div>
 
-                <div className="login-card-wrapper">
-                    <div className="login-card">
-                        <div className="login-logo">
-                            <FaHome size={30} color="var(--primary-color)" />
-                        </div>
-
-                        <form onSubmit={handleLogin} className="login-form">
-                            <h2 className="welcome-heading">Welcome Back!</h2>
-                            <p className="subtitle">Let's find your perfect home away from home.</p>
-
-                            <div className="form-group">
-                                <label className="input-label">EMAIL</label>
-                                <input
-                                    type="email"
-                                    placeholder="ENTER YOUR EMAIL"
-                                    value={email}
-                                    onChange={(e) => setEmail(e.target.value)}
-                                    required
-                                />
-                            </div>
-
-                            <div className="form-group">
-                                <div className="label-row">
-                                    <label className="input-label">PASSWORD</label>
-                                    <Link
-                                        to="/forgot-password"
-                                        className="forgot-password"
-                                    >
-                                        Forgot password?
-                                    </Link>
-                                </div>
-                                <input
-                                    type="password"
-                                    placeholder="PASSWORD"
-                                    value={password}
-                                    onChange={(e) => setPassword(e.target.value)}
-                                    required
-                                />
-                            </div>
-
-                            {/* --- ROLE SELECTION BUTTONS --- */}
-                            <div className="role-selection-group">
-                                <button
-                                    type="button"
-                                    className={`role-btn ${userType === 'student' ? 'active' : ''}`}
-                                    onClick={() => handleRoleSelect('student')}
-                                >
-                                    Student
-                                </button>
-                                <button
-                                    type="button"
-                                    className={`role-btn ${userType === 'owner' ? 'active' : ''}`}
-                                    onClick={() => handleRoleSelect('owner')}
-                                >
-                                    Owner
-                                </button>
-                                <button
-                                    type="button"
-                                    className={`role-btn ${userType === 'admin' ? 'active' : ''}`}
-                                    onClick={() => handleRoleSelect('admin')}
-                                >
-                                    Admin
-                                </button>
-                            </div>
-                            {/* ------------------------------------------- */}
-
-
-
-                            <button type="submit" className="btn-login-main" disabled={isLoading}>
-                                {isLoading ? 'LOGGING IN...' : loginButtonText}
-                            </button>
-
-                            <p className="signup-link">
-                                Don't have an account?{' '}
-                                <Link to="/signup">Sign up</Link>
-                            </p>
-                        </form>
+                <form onSubmit={handleLogin} className="space-y-6 text-base">
+                    <div>
+                        <Label htmlFor="email" className="text-base mb-1">EMAIL</Label>
+                        <Input
+                            id="email"
+                            type="email"
+                            placeholder="ENTER YOUR EMAIL"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            required
+                            className="h-12 px-4 text-base"
+                        />
                     </div>
-                </div>
+
+                    <div>
+                        <div className="flex justify-between items-center mb-1">
+                            <Label htmlFor="password" className="text-base">PASSWORD</Label>
+                            <Link
+                                to="/forgot-password"
+                                className="text-sm text-primary hover:text-primary/80 font-medium"
+                            >
+                                Forgot password?
+                            </Link>
+                        </div>
+                        <Input
+                            id="password"
+                            type="password"
+                            placeholder="PASSWORD"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            required
+                            className="h-12 px-4 text-base"
+                        />
+                    </div>
+
+                    {/* Role Selection */}
+                    <div className="flex justify-between border border-input p-1 rounded-lg bg-gray-50">
+                        {['student', 'owner', 'admin'].map(role => (
+                            <Button
+                                key={role}
+                                type="button"
+                                variant={userType === role ? 'default' : 'ghost'}
+                                className={cn(
+                                    "w-1/3 py-3 text-base font-semibold rounded-md transition-all",
+                                    userType === role
+                                        ? 'bg-primary hover:bg-primary/90 text-white'
+                                        : 'text-gray-600 hover:bg-gray-200'
+                                )}
+                                onClick={() => handleRoleSelect(role)}
+                            >
+                                {role.charAt(0).toUpperCase() + role.slice(1)}
+                            </Button>
+                        ))}
+                    </div>
+
+                    {/* Submit Button */}
+                    <Button
+                        type="submit"
+                        className="w-full py-4 text-lg bg-primary text-white font-bold rounded-md shadow-md hover:bg-primary/90 transition-all uppercase disabled:opacity-50"
+                        disabled={isLoading}
+                    >
+                        {isLoading ? 'LOGGING IN...' : loginButtonText}
+                    </Button>
+
+                    {/* Signup */}
+                    <p className="text-center text-sm text-gray-500 mt-4">
+                        Don't have an account?{' '}
+                        <Link
+                            to="/signup"
+                            className="text-primary hover:text-primary/80 font-medium"
+                        >
+                            Sign up
+                        </Link>
+                    </p>
+                </form>
             </div>
         </AuthLayout>
     );

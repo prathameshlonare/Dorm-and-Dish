@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import './ImageGallery.css';
+
 
 const ImageGallery = ({ coverPhoto, otherPhotos }) => {
     const [mainImage, setMainImage] = useState(coverPhoto);

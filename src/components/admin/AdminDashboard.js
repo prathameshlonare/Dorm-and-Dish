@@ -1,72 +1,141 @@
+// src/components/admin/AdminDashboard.js
 import React, { useState, useEffect } from 'react';
-import StatsCard from './StatsCard';
-import LineChart from './charts/LineChart';
-import PieChart from './charts/PieChart';
-import { FaUsers, FaBuilding, FaBook } from 'react-icons/fa';
-import './AdminDashboard.css';
-// Assume you have these functions in your API service
-import { getAdminStats, getUserGrowth, getListingsBreakdown } from '../../api/listingService';
+import { getAdminStats } from '../../api/listingService';
 import Spinner from '../common/Spinner';
+import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
+// import { Badge } from '../../components/ui/badge';
+import { Users, CalendarCheck, User, Clock, Home, Utensils } from 'lucide-react';
 
 const AdminDashboard = () => {
-  const [stats, setStats] = useState({ totalUsers: 0, totalListings: 0, totalBookings: 0 });
-  const [userGrowthData, setUserGrowthData] = useState(null);
-  const [listingsData, setListingsData] = useState(null);
-  const [loading, setLoading] = useState(true);
+    const [stats, setStats] = useState({
+        totalUsers: 0,
+        totalStudents: 0,
+        totalOwners: 0,
+        totalRooms: 0,
+        totalMess: 0,
+        activeBookings: 0,
+        pendingRoomApprovals: 0,
+        pendingMessApprovals: 0
+    });
+    const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchDashboardData = async () => {
-      try {
-        setLoading(true);
-        // Fetch all data in parallel
-        const [statsRes, growthRes, listingsRes] = await Promise.all([
-          getAdminStats(),
-          getUserGrowth(),
-          getListingsBreakdown()
-        ]);
-        
-        setStats(statsRes);
-        setUserGrowthData(growthRes);
-        setListingsData(listingsRes);
+    useEffect(() => {
+        const fetchStats = async () => {
+            try {
+                const data = await getAdminStats();
+                setStats({
+                    totalUsers: data.totalUsers || 0,
+                    totalStudents: data.totalStudents || 0,
+                    totalOwners: data.totalOwners || 0,
+                    totalRooms: data.totalRooms || 0,
+                    totalMess: data.totalMess || 0,
+                    activeBookings: data.activeBookings || 0,
+                    pendingRoomApprovals: data.pendingRoomApprovals || 0,
+                    pendingMessApprovals: data.pendingMessApprovals || 0
+                });
+            } catch (error) {
+                console.error("Failed to fetch admin stats", error);
+            } finally {
+                setLoading(false);
+            }
+        };
+        fetchStats();
+    }, []);
 
-      } catch (error) {
-        console.error("Failed to fetch admin data:", error);
-        // You could set an error state here to show a message in the UI
-      } finally {
-        setLoading(false);
-      }
-    };
+    if (loading) {
+        return (
+            <div className="w-full h-[calc(100vh-200px)] flex items-center justify-center">
+                <Spinner />
+            </div>
+        );
+    }
 
-    fetchDashboardData();
-  }, []);
+    // Define card styles for different types
+    const statCards = [
+        {
+            title: "Total Users",
+            value: stats.totalUsers,
+            subtitle: "All registered users",
+            icon: <Users className="h-6 w-6 text-green-600" />,
+            color: "bg-green-50"
+        },
+        {
+            title: "Total Students",
+            value: stats.totalStudents,
+            subtitle: "Student accounts",
+            icon: <User className="h-6 w-6 text-blue-600" />,
+            color: "bg-blue-50"
+        },
+        {
+            title: "Total Owners",
+            value: stats.totalOwners,
+            subtitle: "Property owners",
+            icon: <User className="h-6 w-6 text-amber-600" />,
+            color: "bg-amber-50"
+        },
+        {
+            title: "Active Bookings",
+            value: stats.activeBookings,
+            subtitle: "Currently active",
+            icon: <CalendarCheck className="h-6 w-6 text-green-600" />,
+            color: "bg-green-50"
+        },
+        {
+            title: "Total Rooms",
+            value: stats.totalRooms,
+            subtitle: "Listed rooms",
+            icon: <Home className="h-6 w-6 text-indigo-600" />,
+            color: "bg-indigo-50"
+        },
+        {
+            title: "Total Messes",
+            value: stats.totalMess,
+            subtitle: "Listed messes",
+            icon: <Utensils className="h-6 w-6 text-purple-600" />,
+            color: "bg-purple-50"
+        },
+        {
+            title: "Pending Room Approvals",
+            value: stats.pendingRoomApprovals,
+            subtitle: "Waiting for review",
+            icon: <Clock className="h-6 w-6 text-amber-600" />,
+            color: "bg-amber-50"
+        },
+        {
+            title: "Pending Mess Approvals",
+            value: stats.pendingMessApprovals,
+            subtitle: "Waiting for review",
+            icon: <Clock className="h-6 w-6 text-amber-600" />,
+            color: "bg-amber-50"
+        }
+    ];
 
-  if (loading) {
-    return <Spinner />;
-  }
-
-  return (
-    <div className="admin-dashboard">
-      <div className="stats-container">
-        <StatsCard title="Total Users" value={stats.totalUsers} icon={<FaUsers />} />
-        <StatsCard title="Total Listings" value={stats.totalListings} icon={<FaBuilding />} />
-        <StatsCard title="Total Bookings" value={stats.totalBookings} icon={<FaBook />} />
-      </div>
-      <div className="charts-container">
-        {userGrowthData && (
-          <div className="chart-card">
-            <h3>User Growth</h3>
-            <LineChart data={userGrowthData} />
-          </div>
-        )}
-        {listingsData && (
-          <div className="chart-card">
-            <h3>Listings Breakdown</h3>
-            <PieChart data={listingsData} />
-          </div>
-        )}
-      </div>
-    </div>
-  );
+    return (
+        <div className="container mx-auto px-4 py-8">
+            {/* Stats Grid - 2 rows x 4 columns on large screens */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                {statCards.map((card, index) => (
+                    <Card key={index} className={`border-2 border-gray-200 hover:shadow-lg transition-shadow ${card.color}`}>
+                        <CardHeader className="flex flex-row items-center justify-between pb-2">
+                            <CardTitle className="text-lg">{card.title}</CardTitle>
+                            {card.icon}
+                        </CardHeader>
+                        <CardContent>
+                            <h2 className="text-3xl font-bold text-gray-900">{card.value}</h2>
+                            <p className="text-gray-500 text-sm mt-1">{card.subtitle}</p>
+                        </CardContent>
+                    </Card>
+                ))}
+            </div>
+            
+            {/* Add a footer or additional information if needed */}
+            <div className="mt-8 p-4 bg-white rounded-lg border border-gray-200">
+                <p className="text-sm text-gray-500">
+                    Last updated: {new Date().toLocaleString()}
+                </p>
+            </div>
+        </div>
+    );
 };
 
 export default AdminDashboard;

@@ -1,5 +1,5 @@
 import React from 'react';
-import './StatsCard.css';
+
 
 const StatsCard = ({ title, value, icon }) => {
   return (

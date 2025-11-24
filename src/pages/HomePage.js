@@ -1,23 +1,29 @@
 import React, { useState, useEffect } from 'react';
-import { getRooms, getMess } from '../api/listingService'; // Tumchya API file cha path barobar ahe ka te check kara
-import Spinner from '../components/common/Spinner'; // Tumchya Spinner component cha path
-import MapView from '../components/listings/MapView'; // Tumchya MapView component cha path
-import { FaBars, FaHome, FaUtensils, FaCalendarCheck, FaTimes } from 'react-icons/fa';
+import { getRooms, getMess } from '../api/listingService';
+import Spinner from '../components/common/Spinner';
+import { FaBars, FaHome, FaUtensils, FaCalendarCheck, FaBed, FaRupeeSign, FaUser, FaBuilding, FaUsers, FaQuestionCircle } from 'react-icons/fa';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../hooks/useAuth'; // Tumchya Auth hook cha path
+import { useAuth } from '../hooks/useAuth';
 import { signOut } from 'aws-amplify/auth';
-import './HomePage.css'; // Tumchya CSS file cha path
+
+// Import shadcn components
+import { Card, CardContent, CardHeader} from '../components/ui/card';
+import { Button } from '../components/ui/button';
+import { Badge } from '../components/ui/badge';
+import { Sheet, SheetContent, SheetTrigger } from '../components/ui/Sheet';
+import { Separator } from '../components/ui/separator';
 
 const HomePage = () => {
     const [rooms, setRooms] = useState([]);
     const [messServices, setMessServices] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
-    const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
     const { user } = useAuth();
     const navigate = useNavigate();
     const isAdmin = user?.groups?.includes('admin');
+    const isOwner = user?.groups?.includes('owner');
+    const isStudent = user?.groups?.includes('student');
 
     useEffect(() => {
         const fetchListings = async () => {
@@ -50,10 +56,6 @@ const HomePage = () => {
         fetchListings();
     }, []);
 
-    const toggleSidebar = () => {
-        setIsSidebarOpen(!isSidebarOpen);
-    };
-
     const handleLogout = async () => {
         try {
             await signOut();
@@ -67,90 +69,300 @@ const HomePage = () => {
     if (error) return <p className="error-message">{error}</p>;
 
     return (
-        <div className="home-layout">
-            {/* Sidebar */}
-            <div className={`sidebar ${isSidebarOpen ? 'open' : ''}`}>
-                <button className="sidebar-close-btn" onClick={toggleSidebar}>
-                    <FaTimes size={20} />
-                </button>
-                <div className="sidebar-nav">
-                    <h3>Navigation</h3>
-                    <Link to="/#rooms" className="sidebar-item" onClick={toggleSidebar}><FaHome size={18} /> Rooms</Link>
-                    <Link to="/#mess" className="sidebar-item" onClick={toggleSidebar}><FaUtensils size={18} /> Mess</Link>
-                    <Link to="/dashboard" className="sidebar-item" onClick={toggleSidebar}><FaCalendarCheck size={18} /> Bookings</Link>
-                </div>
+        <div className="min-h-[calc(100vh-64px)] py-8 px-4 bg-[#d4c6a6]">
+            {/* Header */}
+            <div className="text-center mb-8">
+                <h1 className="text-4xl md:text-5xl font-serif font-bold text-gray-800 mb-2">
+                    Find Your Perfect Stay
+                </h1>
+                <p className="text-gray-600 max-w-2xl mx-auto">
+                    Discover the best rooms and mess services near you
+                </p>
             </div>
 
-            {isSidebarOpen && <div className="sidebar-overlay" onClick={toggleSidebar}></div>}
-
             {/* Main Content */}
-            <div className="main-content">
-                <header className="page-header-title-bar">
-                    <div className="title-and-menu">
-                        <button className="menu-button" onClick={toggleSidebar}>
-                            <FaBars size={24} />
-                        </button>
-                        <h1 className="page-title">Find Your Perfect Stay</h1>
-                    </div>
-                    <div className="header-nav-links">
-                        <Link to="/" className="header-nav-link">Home</Link>
-                        {user && (
-                            <>
-                                {isAdmin && (<Link to="/admin" className="header-nav-link">Admin</Link>)}
-                                <button onClick={handleLogout} className="header-logout-btn">Logout</button>
-                            </>
-                        )}
-                    </div>
-                </header>
+            <div className="w-full max-w-7xl mx-auto px-4">
+                <Card className="border-4 border-[#e9d29f] rounded-3xl shadow-xl overflow-hidden">
+                    {/* Navigation */}
+                    <CardHeader className="bg-gradient-to-r from-amber-100 to-amber-50 py-4 px-6 border-b border-gray-200">
+                        <div className="flex justify-between items-center">
+                            <Sheet>
+                                <SheetTrigger asChild>
+                                    <Button variant="default" className="bg-primary hover:bg-primary/90 text-white">
+                                        <FaBars className="mr-2 h-4 w-4" />
+                                        Menu
+                                    </Button>
+                                </SheetTrigger>
+                                <SheetContent side="left" className="w-64 p-0">
+                                    <div className="p-6 pt-12">
+                                        <div className="mb-8">
+                                            <h3 className="font-serif text-xl font-bold text-gray-800 mb-4">Navigation</h3>
+                                            <div className="space-y-2">
+                                                {/* Sarva roles sathi home option */}
+                                                <Link 
+                                                    to="/" 
+                                                    className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-100 transition-colors"
+                                                >
+                                                    <FaHome size={18} className="text-blue-600" />
+                                                    <span>Home</span>
+                                                </Link>
+                                                
+                                                {isOwner && (
+                                                    <>
+                                                        <Link 
+                                                            to="/dashboard/my-rooms" 
+                                                            className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-100 transition-colors"
+                                                        >
+                                                            <FaBuilding size={18} className="text-blue-600" />
+                                                            <span>My Rooms</span>
+                                                        </Link>
+                                                        <Link 
+                                                            to="/dashboard/my-mess" 
+                                                            className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-100 transition-colors"
+                                                        >
+                                                            <FaUtensils size={18} className="text-green-600" />
+                                                            <span>My Mess</span>
+                                                        </Link>
+                                                        <Link 
+                                                            to="/dashboard/bookings" 
+                                                            className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-100 transition-colors"
+                                                        >
+                                                            <FaCalendarCheck size={18} className="text-amber-600" />
+                                                            <span>Bookings</span>
+                                                        </Link>
+                                                    </>
+                                                )}
+                                                
+                                                {isStudent && (
+                                                    <>
+                                                        {/* Student sathi search options */}
+                                                        <Link 
+                                                            to="/rooms" 
+                                                            className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-100 transition-colors"
+                                                        >
+                                                            <FaBuilding size={18} className="text-blue-600" />
+                                                            <span>Search Rooms</span>
+                                                        </Link>
+                                                        <Link 
+                                                            to="/mess" 
+                                                            className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-100 transition-colors"
+                                                        >
+                                                            <FaUtensils size={18} className="text-green-600" />
+                                                            <span>Search Mess</span>
+                                                        </Link>
+                                                        <Link 
+                                                            to="/student/bookings" 
+                                                            className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-100 transition-colors"
+                                                        >
+                                                            <FaCalendarCheck size={18} className="text-amber-600" />
+                                                            <span>My Bookings</span>
+                                                        </Link>
+                                                    </>
+                                                )}
+                                                
+                                                {isAdmin && (
+                                                    <>
+                                                        <Link 
+                                                            to="/admin" 
+                                                            className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-100 transition-colors"
+                                                        >
+                                                            <FaUsers size={18} className="text-purple-600" />
+                                                            <span>Admin Dashboard</span>
+                                                        </Link>
+                                                        <Link 
+                                                            to="/admin/listings" 
+                                                            className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-100 transition-colors"
+                                                        >
+                                                            <FaCalendarCheck size={18} className="text-amber-600" />
+                                                            <span>Approve Listings</span>
+                                                        </Link>
+                                                        <Link 
+                                                            to="/admin/users" 
+                                                            className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-100 transition-colors"
+                                                        >
+                                                            <FaUsers size={18} className="text-purple-600" />
+                                                            <span>Manage Users</span>
+                                                        </Link>
+                                                    </>
+                                                )}
 
-                <MapView rooms={rooms} messServices={messServices} />
-
-                {/* ===== LISTINGS SECTION (HA CODE UPDATE KELELA AHE) ===== */}
-                <div className="listings-section">
-                    <section id="rooms" className="listing-category">
-                        <h2>Available Rooms</h2>
-                        <div className="listings-grid">
-                            {rooms.length > 0 ? (
-                                rooms.map(room => (
-                                    <Link to={`/room/${room.room_id}`} key={room.room_id} className="listing-card">
-                                        <img 
-                                            src={room.cover_photo_url} 
-                                            alt={room.title} 
-                                            className="listing-card-image" 
-                                        />
-                                        <div className="listing-card-info">
-                                            <h3 className="listing-card-title">{room.title}</h3>
-                                            <p className="listing-card-address">{room.address}</p>
-                                            <p className="listing-card-rent">₹{room.rent} / month</p>
+                                                <Link 
+                                                    to="/settings" 
+                                                    className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-100 transition-colors"
+                                                >
+                                                    <FaUser size={18} className="text-gray-600" />
+                                                    <span>Settings</span>
+                                                </Link>
+                                                <Link 
+                                                    to="/help" 
+                                                    className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-100 transition-colors"
+                                                >
+                                                    <FaQuestionCircle size={18} className="text-gray-600" />
+                                                    <span>Help</span>
+                                                </Link>
+                                            </div>
                                         </div>
-                                    </Link>
-                                ))
-                            ) : (
-                                <p>No rooms available at the moment.</p>
-                            )}
+                                    </div>
+                                </SheetContent>
+                            </Sheet>
+                            
+                            <div className="flex gap-4">
+                                <Link to="/" className="text-gray-700 hover:text-primary font-medium px-3 py-1 rounded-lg hover:bg-gray-100 transition-colors">
+                                    Home
+                                </Link>
+                                {user && (
+                                    <>
+                                        {isAdmin && (
+                                            <Link to="/admin" className="text-gray-700 hover:text-primary font-medium px-3 py-1 rounded-lg hover:bg-gray-100 transition-colors">
+                                                Admin
+                                            </Link>
+                                        )}
+                                        {isOwner && (
+                                            <Link to="/dashboard" className="text-gray-700 hover:text-primary font-medium px-3 py-1 rounded-lg hover:bg-gray-100 transition-colors">
+                                                Dashboard
+                                            </Link>
+                                        )}
+                                        {isStudent && (
+                                            <Link to="/student/bookings" className="text-gray-700 hover:text-primary font-medium px-3 py-1 rounded-lg hover:bg-gray-100 transition-colors">
+                                                My Bookings
+                                            </Link>
+                                        )}
+                                        <button 
+                                            onClick={handleLogout}
+                                            className="text-red-600 hover:text-red-700 font-medium px-3 py-1 rounded-lg hover:bg-red-50 transition-colors"
+                                        >
+                                            Logout
+                                        </button>
+                                    </>
+                                )}
+                            </div>
                         </div>
-                    </section>
+                    </CardHeader>
 
-                    <section id="mess" className="listing-category">
-                        <h2>Mess Services</h2>
-                        <div className="listings-grid">
-                            {messServices.length > 0 ? (
-                                messServices.map(mess => (
-                                    <Link to={`/mess/${mess.mess_id}`} key={mess.mess_id} className="listing-card">
-                                        {/* Jar Mess sathi image asel tar <img> tag vapra */}
-                                        <div className="listing-card-info">
-                                            <h3 className="listing-card-title">{mess.mess_name}</h3>
-                                            <p className="listing-card-address">{mess.address}</p>
-                                            <p className="listing-card-rent">₹{mess.monthly_plan} / month</p>
+                    {/* Listings Section */}
+                    <CardContent className="p-4 md:p-6">
+                        <div className="space-y-8">
+                            {/* Rooms Section */}
+                            <section id="rooms" className="listing-category">
+                                <div className="flex items-center gap-2 mb-6">
+                                    <span className="bg-blue-100 text-blue-800 rounded-full p-2">
+                                        <FaBed size={20} />
+                                    </span>
+                                    <h2 className="text-2xl font-serif font-bold text-gray-800">Available Rooms</h2>
+                                </div>
+                                
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                                    {rooms.length > 0 ? (
+                                        rooms.map(room => (
+                                            <Link 
+                                                to={`/room/${room.room_id}`} 
+                                                key={room.room_id} 
+                                                className="block"
+                                            >
+                                                <Card className="border border-gray-200 rounded-2xl overflow-hidden shadow-md hover:shadow-lg transition-shadow">
+                                                    <div className="relative">
+                                                        {room.cover_photo_url ? (
+                                                            <img 
+                                                                src={room.cover_photo_url} 
+                                                                alt={room.title} 
+                                                                className="w-full h-48 object-cover"
+                                                            />
+                                                        ) : (
+                                                            <div className="w-full h-48 bg-gray-100 flex items-center justify-center">
+                                                                <FaBed className="text-gray-400 text-4xl" />
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                    <CardContent className="p-4">
+                                                        <h3 className="font-serif text-lg font-bold text-gray-800 truncate">{room.title}</h3>
+                                                        <p className="text-gray-600 text-sm truncate">{room.address}</p>
+                                                        <div className="mt-3 flex items-center justify-between">
+                                                            <span className="font-bold text-primary flex items-center gap-1">
+                                                                <FaRupeeSign size={14} />
+                                                                {room.rent} / month
+                                                            </span>
+                                                            <Badge variant="secondary" className="text-xs">
+                                                                {room.roomType}
+                                                            </Badge>
+                                                        </div>
+                                                    </CardContent>
+                                                </Card>
+                                            </Link>
+                                        ))
+                                    ) : (
+                                        <div className="col-span-full text-center py-8">
+                                            <p className="text-gray-500 text-lg">No rooms available at the moment.</p>
                                         </div>
-                                    </Link>
-                                ))
-                            ) : (
-                                <p>No mess services available at the moment.</p>
-                            )}
+                                    )}
+                                </div>
+                            </section>
+
+                            <Separator />
+
+                            {/* Mess Section */}
+                            <section id="mess" className="listing-category">
+                                <div className="flex items-center gap-2 mb-6">
+                                    <span className="bg-green-100 text-green-800 rounded-full p-2">
+                                        <FaUtensils size={20} />
+                                    </span>
+                                    <h2 className="text-2xl font-serif font-bold text-gray-800">Mess Services</h2>
+                                </div>
+                                
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                                    {messServices.length > 0 ? (
+                                        messServices.map(mess => (
+                                            <Link 
+                                                to={`/mess/${mess.mess_id}`} 
+                                                key={mess.mess_id} 
+                                                className="block"
+                                            >
+                                                <Card className="border border-gray-200 rounded-2xl overflow-hidden shadow-md hover:shadow-lg transition-shadow">
+                                                    <div className="relative">
+                                                        {mess.cover_photo_url ? (
+                                                            <img 
+                                                                src={mess.cover_photo_url} 
+                                                                alt={mess.name} 
+                                                                className="w-full h-48 object-cover"
+                                                            />
+                                                        ) : (
+                                                            <div className="w-full h-48 bg-gray-100 flex items-center justify-center">
+                                                                <FaUtensils className="text-gray-400 text-4xl" />
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                    <CardContent className="p-4">
+                                                        <h3 className="font-serif text-lg font-bold text-gray-800 truncate">{mess.name}</h3>
+                                                        <p className="text-gray-600 text-sm truncate">{mess.address}</p>
+                                                        <div className="mt-3 flex items-center justify-between">
+                                                            <span className="font-bold text-primary flex items-center gap-1">
+                                                                <FaRupeeSign size={14} />
+                                                                {mess.monthly_plan} / month
+                                                            </span>
+                                                            <Badge 
+                                                                variant={mess.menu.type === 'veg' ? "default" : "secondary"} 
+                                                                className={`text-xs ${
+                                                                    mess.menu.type === 'veg' 
+                                                                        ? 'bg-green-100 text-green-800' 
+                                                                        : 'bg-red-100 text-red-800'
+                                                                }`}
+                                                            >
+                                                                {mess.menu.type === 'veg' ? 'Veg' : 'Veg & Non-Veg'}
+                                                            </Badge>
+                                                        </div>
+                                                    </CardContent>
+                                                </Card>
+                                            </Link>
+                                        ))
+                                    ) : (
+                                        <div className="col-span-full text-center py-8">
+                                            <p className="text-gray-500 text-lg">No mess services available at the moment.</p>
+                                        </div>
+                                    )}
+                                </div>
+                            </section>
                         </div>
-                    </section>
-                </div>
+                    </CardContent>
+                </Card>
             </div>
         </div>
     );

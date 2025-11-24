@@ -1,15 +1,30 @@
-// src/pages/MessDetailPage.js (Navin File)
-
 import React, { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { getItemById, createBooking } from '../api/listingService';
 import { GoogleMap, useLoadScript, Marker } from '@react-google-maps/api';
 import Spinner from '../components/common/Spinner';
-import ImageGallery from '../components/listings/ImageGallery';
-import './MessDetailPage.css'; 
-import { FaMapMarkerAlt, FaCalendarAlt, FaDollarSign, FaStar, FaCheckCircle, FaTimesCircle } from 'react-icons/fa';
+import { Button } from '../components/ui/button';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '../components/ui/card';
+import { Badge } from '../components/ui/badge';
+import { Input } from '../components/ui/input';
+import { Label } from '../components/ui/label';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../components/ui/dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
+import { Separator } from '../components/ui/separator';
+import { Star, MapPin, Calendar, CheckCircle, XCircle, User, MessageSquare, Phone, Clock, Utensils, Leaf, Drumstick, Package } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { useAuth } from '../context/AuthContext'; // Import useAuth hook
 
-const mapContainerStyle = { width: '100%', height: '300px', borderRadius: '8px' };
+// Import Carousel components from shadcn
+import {
+    Carousel,
+    CarouselContent,
+    CarouselItem,
+    CarouselNext,
+    CarouselPrevious,
+} from "../components/ui/carousel";
+
+const mapContainerStyle = { width: '100%', height: '300px', borderRadius: '0.5rem' };
 const libraries = ['maps'];
 
 // Helper component for Star Rating
@@ -17,11 +32,15 @@ const StarRating = ({ rating }) => {
     const fullStars = Math.floor(rating);
     const hasHalfStar = rating % 1 !== 0;
     return (
-        <div className="star-rating-display">
+        <div className="flex items-center gap-1">
             {[...Array(5)].map((_, i) => (
-                <FaStar key={i} color={i < fullStars ? "#FFC107" : "#e4e5e9"} size={16} style={{ opacity: (i < rating && i >= fullStars && hasHalfStar) ? 0.5 : 1}} />
+                <Star
+                    key={i}
+                    size={16}
+                    className={`${i < fullStars ? "fill-amber-400 text-amber-400" : "text-gray-300"} ${i < rating && i >= fullStars && hasHalfStar ? "opacity-50" : ""}`}
+                />
             ))}
-            <span className="rating-value">{rating > 0 ? rating.toFixed(1) : 'No Rating'}</span>
+            <span className="ml-1 text-sm font-medium text-gray-700">{rating > 0 ? rating.toFixed(1) : 'No Rating'}</span>
         </div>
     );
 };
@@ -31,34 +50,226 @@ const MessDetails = ({ item }) => {
     const rawStatus = (item.status || '').toLowerCase();
     const isAvailable = rawStatus === 'available' || rawStatus === 'approved';
     const statusText = isAvailable ? 'Available' : (rawStatus === 'booked' ? 'Booked' : 'N/A');
+    const messType = item.menu?.type || 'N/A';
 
     return (
-        <div className="item-info">
-            <h1 className="item-title">{item.name}</h1>
-            <div className="status-and-rating-row">
-                <div className={`availability-badge ${isAvailable ? 'available' : 'booked'}`}>
-                    {isAvailable ? <FaCheckCircle /> : <FaTimesCircle />} {statusText}
+        <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+                <div>
+                    <h1 className="text-3xl font-bold text-gray-900">{item.name}</h1>
+                    <div className="flex items-center gap-2 mt-2">
+                        <MapPin className="h-4 w-4 text-gray-500" />
+                        <p className="text-gray-600 text-sm">{item.address}</p>
+                    </div>
                 </div>
-                <StarRating rating={item.rating || 0} />
+                <Badge variant={isAvailable ? "default" : "destructive"} className="flex items-center gap-1 w-fit">
+                    {isAvailable ? <CheckCircle className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}
+                    {statusText}
+                </Badge>
             </div>
-            <div className="info-badge-group">
-                <span className="info-badge price-badge"><FaDollarSign /> ₹{item.price_per_month} / month</span>
+
+            <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                    <StarRating rating={item.rating || 0} />
+                </div>
+                <Badge variant="secondary" className="flex items-center gap-1 text-sm">
+                    {messType === 'veg' ? <Leaf className="h-4 w-4 text-green-600" /> :
+                        messType === 'non-veg' ? <Drumstick className="h-4 w-4 text-red-600" /> :
+                            <Utensils className="h-4 w-4" />}
+                    {messType === 'veg' ? 'Pure Veg' : messType === 'non-veg' ? 'Non-Veg' : 'Veg & Non-Veg'}
+                </Badge>
             </div>
-            <p className="item-description">
-                <strong>Menu Highlights:</strong> {item.menu?.details || 'N/A'}
-            </p>
+
+            <Separator />
+
+            <div className="space-y-2">
+                <h3 className="font-semibold text-gray-800">Menu Items</h3>
+                <div className="flex flex-wrap gap-2">
+                    {item.menu?.vegItems && item.menu.vegItems.length > 0 && (
+                        <>
+                            <span className="text-sm font-medium text-gray-700">Veg:</span>
+                            {item.menu.vegItems.map((item, index) => (
+                                <Badge key={`veg-${index}`} variant="outline">{item}</Badge>
+                            ))}
+                        </>
+                    )}
+                    {item.menu?.nonVegItems && item.menu.nonVegItems.length > 0 && (
+                        <>
+                            <span className="text-sm font-medium text-gray-700">Non-Veg:</span>
+                            {item.menu.nonVegItems.map((item, index) => (
+                                <Badge key={`nonveg-${index}`} variant="outline">{item}</Badge>
+                            ))}
+                        </>
+                    )}
+                    {(!item.menu?.vegItems || item.menu.vegItems.length === 0) &&
+                        (!item.menu?.nonVegItems || item.menu.nonVegItems.length === 0) && (
+                            <p className="text-gray-500 text-sm">No menu items listed</p>
+                        )}
+                </div>
+            </div>
+
+            <div className="space-y-2">
+                <h3 className="font-semibold text-gray-800">Description</h3>
+                <p className="text-gray-700">{item.description || 'No description available.'}</p>
+            </div>
         </div>
+    );
+};
+
+// Pricing Options Component
+const PricingOptions = ({ pricing, selectedOption, onSelectOption }) => {
+    const options = [
+        {
+            id: 'monthlyTwoTime_fullTiffin',
+            name: 'Full Tiffin (2 Times)',
+            description: 'Breakfast & Dinner',
+            price: pricing?.monthlyTwoTime?.fullTiffin || 0,
+            mealType: 'fullTiffin',
+            frequency: 'monthlyTwoTime'
+        },
+        {
+            id: 'monthlyTwoTime_halfTiffin',
+            name: 'Half Tiffin (2 Times)',
+            description: 'Dinner Only',
+            price: pricing?.monthlyTwoTime?.halfTiffin || 0,
+            mealType: 'halfTiffin',
+            frequency: 'monthlyTwoTime'
+        },
+        {
+            id: 'monthlyOneTime_fullTiffin',
+            name: 'Full Tiffin (1 Time)',
+            description: 'Dinner Only',
+            price: pricing?.monthlyOneTime?.fullTiffin || 0,
+            mealType: 'fullTiffin',
+            frequency: 'monthlyOneTime'
+        },
+        {
+            id: 'monthlyOneTime_halfTiffin',
+            name: 'Half Tiffin (1 Time)',
+            description: 'Limited Food',
+            price: pricing?.monthlyOneTime?.halfTiffin || 0,
+            mealType: 'halfTiffin',
+            frequency: 'monthlyOneTime'
+        }
+    ];
+
+    return (
+        <div className="space-y-3">
+            <div className="flex items-center gap-2">
+                <Package className="h-5 w-5 text-green-600" />
+                <h3 className="font-semibold text-gray-800 text-lg">Pricing Options</h3>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {options.map((option) => (
+                    <button
+                        key={option.id}
+                        onClick={() => onSelectOption(option)}
+                        className={`p-4 rounded-lg border-2 transition-all flex flex-col items-start ${selectedOption?.id === option.id
+                            ? 'border-green-500 bg-green-50 shadow-md'
+                            : 'border-gray-200 hover:border-green-300 hover:bg-gray-50'
+                            }`}
+                    >
+                        <div className="flex items-center justify-between w-full">
+                            <div>
+                                <h4 className="font-bold text-gray-800">{option.name}</h4>
+                                <p className="text-sm text-gray-500 mt-1">{option.description}</p>
+                            </div>
+                            <div className="bg-green-100 text-green-800 px-3 py-1 rounded-full font-bold">
+                                ₹{option.price}/month
+                            </div>
+                        </div>
+                    </button>
+                ))}
+            </div>
+            {selectedOption && (
+                <div className="mt-2 p-3 bg-green-50 rounded-lg border border-green-200">
+                    <p className="text-sm text-green-700 font-medium">
+                        Selected: {selectedOption.name} - ₹{selectedOption.price}/month
+                    </p>
+                </div>
+            )}
+        </div>
+    );
+};
+
+// Owner Contact Component
+const OwnerContact = ({ item }) => {
+    const [copied, setCopied] = useState(false);
+
+    const copyToClipboard = (text) => {
+        navigator.clipboard.writeText(text);
+        setCopied(true);
+        toast.success('Copied to clipboard!');
+        setTimeout(() => setCopied(false), 2000);
+    };
+
+    return (
+        <Card className="border-2 border-gray-200">
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-lg">
+                    <User className="h-5 w-5 text-primary" />
+                    Owner Information
+                </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                <div className="flex items-center justify-between">
+                    <span className="text-gray-600">Owner Name</span>
+                    <span className="font-medium">{item.ownerName || 'N/A'}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                    <span className="text-gray-600">Phone</span>
+                    <div className="flex items-center gap-2">
+                        <span className="font-medium">{item.ownerPhone || 'N/A'}</span>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => copyToClipboard(item.ownerPhone)}
+                            disabled={!item.ownerPhone}
+                        >
+                            {copied ? 'Copied!' : 'Copy'}
+                        </Button>
+                    </div>
+                </div>
+                <div className="flex items-center justify-between">
+                    <span className="text-gray-600">Email</span>
+                    <div className="flex items-center gap-2">
+                        <span className="font-medium">{item.ownerEmail || 'N/A'}</span>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => copyToClipboard(item.ownerEmail)}
+                            disabled={!item.ownerEmail}
+                        >
+                            {copied ? 'Copied!' : 'Copy'}
+                        </Button>
+                    </div>
+                </div>
+            </CardContent>
+            <CardFooter className="flex flex-col gap-2">
+                <Button className="w-full bg-green-600 hover:bg-green-700">
+                    <Phone className="h-4 w-4 mr-2" />
+                    Call Owner
+                </Button>
+                <Button variant="outline" className="w-full">
+                    <MessageSquare className="h-4 w-4 mr-2" />
+                    Message Owner
+                </Button>
+            </CardFooter>
+        </Card>
     );
 };
 
 // Main Page Component
 const MessDetailPage = () => {
     const { itemId } = useParams();
+    const navigate = useNavigate();
+    const { user } = useAuth(); // Get user from auth context
     const [item, setItem] = useState(null);
     const [loading, setLoading] = useState(true);
-    const [showModal, setShowModal] = useState(false);
     const [startDate, setStartDate] = useState('');
     const [bookingMessage, setBookingMessage] = useState('');
+    const [selectedOption, setSelectedOption] = useState(null);
+    const [showModal, setShowModal] = useState(false);
 
     const { isLoaded, loadError } = useLoadScript({
         googleMapsApiKey: process.env.REACT_APP_GOOGLE_MAPS_API_KEY,
@@ -69,11 +280,22 @@ const MessDetailPage = () => {
         const fetchItemDetails = async () => {
             setLoading(true);
             try {
-                // 'itemType' la 'mess' ne hardcode kele ahe
                 const data = await getItemById('mess', itemId);
                 setItem(data);
+                // Set default option if available
+                if (data?.pricing?.monthlyTwoTime?.fullTiffin) {
+                    setSelectedOption({
+                        id: 'monthlyTwoTime_fullTiffin',
+                        name: 'Full Tiffin (2 Times)',
+                        description: 'Breakfast & Dinner',
+                        price: data.pricing.monthlyTwoTime.fullTiffin,
+                        mealType: 'fullTiffin',
+                        frequency: 'monthlyTwoTime'
+                    });
+                }
             } catch (error) {
                 console.error("Failed to fetch mess details", error);
+                toast.error("Failed to load mess details");
             } finally {
                 setLoading(false);
             }
@@ -81,79 +303,259 @@ const MessDetailPage = () => {
         fetchItemDetails();
     }, [itemId]);
 
+    const handleBookingClick = () => {
+        // Check if user is logged in
+        if (!user) {
+            toast.error('Please login to book this mess');
+            navigate('/login');
+            return;
+        }
+
+        // Check if pricing option is selected
+        if (!selectedOption) {
+            toast.error('Please select a pricing option first');
+            return;
+        }
+
+        // If user is logged in and option is selected, open booking modal
+        setShowModal(true);
+    };
+
     const handleBookingSubmit = async (e) => {
         e.preventDefault();
+        
+        // Double check authentication (should already be handled by handleBookingClick)
+        if (!user) {
+            toast.error('Please login to book this mess');
+            navigate('/login');
+            return;
+        }
+
+        if (!selectedOption) {
+            toast.error('Please select a pricing option');
+            return;
+        }
+
         setBookingMessage('Processing...');
         try {
-            // 'itemType' la 'mess' ne hardcode kele ahe
-            const bookingData = { itemId, itemType: 'mess', startDate };
+            const bookingData = {
+                itemId,
+                itemType: 'mess',
+                startDate,
+                pricingOption: selectedOption
+            };
             const response = await createBooking(bookingData);
-            setBookingMessage(response.message || 'Booking request sent!');
-            setTimeout(() => setShowModal(false), 3000);
+            toast.success(response.message || 'Booking request sent!');
+            setShowModal(false);
+            setBookingMessage('');
         } catch (error) {
-            setBookingMessage(error.message || 'Failed to send request.');
+            toast.error(error.message || 'Failed to send request.');
+            setBookingMessage('');
         }
     };
 
-    if (loading || !isLoaded) return <div className="main-content"><Spinner /></div>;
-    if (loadError) return <div className="main-content"><div>Error loading maps</div></div>;
-    if (!item || !item.location) return <div className="main-content"><div>Mess not found or data is incomplete.</div></div>;
-    
+    if (loading || !isLoaded) {
+        return (
+            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+                <Spinner />
+            </div>
+        );
+    }
+
+    if (loadError) {
+        return (
+            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+                <p>Error loading maps</p>
+            </div>
+        );
+    }
+
+    if (!item || !item.location) {
+        return (
+            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+                <p>Mess not found or data is incomplete.</p>
+            </div>
+        );
+    }
+
     const center = { lat: item.location.lat, lng: item.location.long || item.location.lng };
 
+    // Create an array of images including cover photo and other photos
+    const imageUrls = [
+        item.cover_photo_url,
+        ...(item.other_photos_urls || [])
+    ];
+
     return (
-        <div className="main-content">
-            <div className="container details-page-content">
-                <div className="gallery-section">
-                    <ImageGallery
-                        coverPhoto={item.cover_photo_url}
-                        otherPhotos={item.other_photos_urls || []}
-                    />
+        <div className="min-h-screen bg-gray-50">
+            <div className="container mx-auto px-4 py-8">
+                <div className="mb-6">
+                    <Button variant="outline" onClick={() => navigate(-1)}>
+                        ← Back
+                    </Button>
                 </div>
-                <div className="main-details-grid">
-                    <div className="info-map-column">
-                        <MessDetails item={item} />
-                        <div className="reviews-section-card">
-                            <h3 className="section-heading"><FaStar /> Reviews & Ratings</h3>
-                            <p className="first-review-text">Be the first to leave a review!</p>
-                            <button className="btn-write-review">Write a Review</button>
-                        </div>
-                        <div className="map-and-address-card">
-                            <h3 className="section-heading"><FaMapMarkerAlt /> Location Details</h3>
-                            <p className="address-text">{item.address}</p>
-                            <div className="map-wrapper">
-                                <GoogleMap mapContainerStyle={mapContainerStyle} zoom={16} center={center}>
-                                    <Marker position={center} />
-                                </GoogleMap>
-                            </div>
-                        </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    {/* Left Column - Gallery and Map */}
+                    <div className="lg:col-span-2 space-y-8">
+                        {/* Image Carousel */}
+                        <Card className="border-2 border-gray-200">
+                            <CardContent className="p-0">
+                                <Carousel className="w-full">
+                                    <CarouselContent>
+                                        {imageUrls.map((url, index) => (
+                                            <CarouselItem key={index}>
+                                                <div className="p-1">
+                                                    <div className="aspect-video w-full overflow-hidden rounded-lg">
+                                                        <img
+                                                            src={url}
+                                                            alt={`${item.name} - View ${index + 1}`}
+                                                            className="w-full h-full object-cover"
+                                                        />
+                                                    </div>
+                                                </div>
+                                            </CarouselItem>
+                                        ))}
+                                    </CarouselContent>
+                                    <CarouselPrevious />
+                                    <CarouselNext />
+                                </Carousel>
+                            </CardContent>
+                        </Card>
+
+                        <Card className="border-2 border-gray-200">
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2">
+                                    <MapPin className="h-5 w-5 text-primary" />
+                                    Location
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                <p className="text-gray-700 mb-4">{item.address}</p>
+                                <div className="rounded-lg overflow-hidden">
+                                    <GoogleMap mapContainerStyle={mapContainerStyle} zoom={16} center={center}>
+                                        <Marker position={center} />
+                                    </GoogleMap>
+                                </div>
+                            </CardContent>
+                        </Card>
+
+                        <Tabs defaultValue="reviews" className="w-full">
+                            <TabsList className="grid w-full grid-cols-2">
+                                <TabsTrigger value="reviews">Reviews</TabsTrigger>
+                                <TabsTrigger value="details">Mess Details</TabsTrigger>
+                            </TabsList>
+                            <TabsContent value="reviews">
+                                <Card className="border-2 border-gray-200">
+                                    <CardHeader>
+                                        <CardTitle>Reviews & Ratings</CardTitle>
+                                    </CardHeader>
+                                    <CardContent>
+                                        <p className="text-gray-500 text-center py-8">No reviews yet. Be the first to review!</p>
+                                        <Button className="w-full bg-green-600 hover:bg-green-700">Write a Review</Button>
+                                    </CardContent>
+                                </Card>
+                            </TabsContent>
+                            <TabsContent value="details">
+                                <Card className="border-2 border-gray-200">
+                                    <CardHeader>
+                                        <CardTitle>Mess Specifications</CardTitle>
+                                    </CardHeader>
+                                    <CardContent>
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <div className="space-y-2">
+                                                <p className="text-gray-600">Mess Type</p>
+                                                <p className="font-medium capitalize">{item.menu?.type || 'N/A'}</p>
+                                            </div>
+                                            <div className="space-y-2">
+                                                <p className="text-gray-600">Status</p>
+                                                <p className="font-medium">{(item.status || '').toUpperCase()}</p>
+                                            </div>
+                                        </div>
+                                    </CardContent>
+                                </Card>
+                            </TabsContent>
+                        </Tabs>
                     </div>
-                    <div className="booking-card-column">
-                        <div className="action-booking-card">
-                            <h3 className="card-title">Secure Your Tiffin</h3>
-                            <button className="btn-book-now" onClick={() => setShowModal(true)}>Book Now</button>
-                            <p className="guarantee-text">Quickest way to confirm your spot!</p>
-                        </div>
+
+                    {/* Right Column - Details and Booking */}
+                    <div className="space-y-8">
+                        <Card className="border-2 border-gray-200">
+                            <CardHeader>
+                                <MessDetails item={item} />
+                            </CardHeader>
+                            <CardContent>
+                                <PricingOptions
+                                    pricing={item.pricing}
+                                    selectedOption={selectedOption}
+                                    onSelectOption={setSelectedOption}
+                                />
+                            </CardContent>
+                        </Card>
+
+                        <Card className="border-2 border-gray-200">
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2">
+                                    <Calendar className="h-5 w-5 text-primary" />
+                                    Book This Mess
+                                </CardTitle>
+                            </CardHeader>
+                            <CardFooter className="flex flex-col gap-4">
+                                <Button
+                                    className="w-full bg-green-600 hover:bg-green-700"
+                                    onClick={handleBookingClick}
+                                >
+                                    <Calendar className="h-4 w-4 mr-2" />
+                                    Request Booking
+                                </Button>
+                                <div className="flex items-center gap-2 text-sm text-gray-500">
+                                    <Clock className="h-4 w-4" />
+                                    <span>Response time: Within 24 hours</span>
+                                </div>
+                            </CardFooter>
+                        </Card>
+
+                        <OwnerContact item={item} />
                     </div>
                 </div>
             </div>
-            
-            {showModal && (
-                <div className="modal-backdrop">
-                    <div className="modal">
-                        <h2><FaCalendarAlt /> Confirm Your Booking</h2>
-                        <form onSubmit={handleBookingSubmit}>
-                            <div className="form-group">
-                                <label htmlFor="startDate">Select Start Date</label>
-                                <input type="date" id="startDate" value={startDate} onChange={(e) => setStartDate(e.target.value)} required />
-                            </div>
-                            <button type="submit" className="btn-primary">Confirm Booking</button>
-                            <button type="button" className="btn-secondary" onClick={() => setShowModal(false)}>Cancel</button>
-                        </form>
-                        {bookingMessage && <p className="booking-message">{bookingMessage}</p>}
-                    </div>
-                </div>
-            )}
+
+            {/* Booking Modal */}
+            <Dialog open={showModal} onOpenChange={setShowModal}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Confirm Booking</DialogTitle>
+                        <DialogDescription>
+                            Enter the start date for your mess subscription. The owner will review your request for {selectedOption?.name}.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <form onSubmit={handleBookingSubmit} className="space-y-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="startDate">Start Date</Label>
+                            <Input
+                                type="date"
+                                id="startDate"
+                                value={startDate}
+                                onChange={(e) => setStartDate(e.target.value)}
+                                required
+                                min={new Date().toISOString().split('T')[0]}
+                            />
+                        </div>
+                        <p className="text-sm text-gray-600 bg-green-50 p-3 rounded-lg">
+                            Selected Option: {selectedOption?.name} - ₹{selectedOption?.price}/month
+                        </p>
+                        <DialogFooter>
+                            <Button type="button" variant="outline" onClick={() => setShowModal(false)}>
+                                Cancel
+                            </Button>
+                            <Button type="submit" className="bg-green-600 hover:bg-green-700">
+                                Confirm Booking
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                    {bookingMessage && <p className="text-sm text-gray-500 mt-2">{bookingMessage}</p>}
+                </DialogContent>
+            </Dialog>
         </div>
     );
 };

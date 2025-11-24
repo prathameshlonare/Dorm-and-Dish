@@ -1,64 +1,80 @@
-import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import React, { Suspense, lazy } from 'react';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { Toaster } from 'react-hot-toast';
-import './App.css';
+import './index.css';
 
 // Layout and Protected Route
-import Layout from './components/common/Layout'; // Tumcha navin Layout component
+import Layout from './components/common/Layout';
 import ProtectedRoute from './components/layout/ProtectedRoute';
+import ErrorBoundary from './components/common/ErrorBoundary';
+import Spinner from './components/common/Spinner';
 
-// Page Components
-import LoginPage from './pages/LoginPage';
-import SignUpPage from './pages/SignUpPage';
-import ForgotPasswordPage from './pages/ForgotPassword';
-import RoomsPage from './pages/RoomsPage';
-import MessPage from './pages/MessPage';
-import DashboardPage from './pages/DashboardPage';
-import AdminPage from './pages/AdminPage';
-import RoomDetailPage from './pages/RoomDetailPage';
-import MessDetailPage from './pages/MessDetailPage';
+// Lazy Load Page Components
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const SignUpPage = lazy(() => import('./pages/SignUpPage'));
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPassword'));
+const HomePage = lazy(() => import('./pages/HomePage'));
+const RoomsPage = lazy(() => import('./pages/RoomsPage'));
+const MessPage = lazy(() => import('./pages/MessPage'));
+const RoomDetailPage = lazy(() => import('./pages/RoomDetailPage'));
+const MessDetailPage = lazy(() => import('./pages/MessDetailPage'));
+
+// Lazy Load Admin Components (New)
+const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard'));
+const ApproveListings = lazy(() => import('./components/admin/ApproveListings'));
+const UserManagement = lazy(() => import('./components/admin/UserManagement'));
+const BookingsManagement = lazy(() => import('./components/admin/BookingsManagement'));
+
+// Lazy Load Components used as Pages
+const CreateRoomForm = lazy(() => import('./components/listings/CreateRoomForm'));
+const CreateMessForm = lazy(() => import('./components/listings/CreateMessForm'));
+const OwnerBookings = lazy(() => import('./components/listings/OwnerBookings'));
+const StudentBookings = lazy(() => import('./components/listings/StudentBookings'));
 
 function App() {
   return (
     <AuthProvider>
-      <Toaster position="top-center" />
-      <Router>
-        {/* '<main>' tag ithe thevnyachi garaj nahi, to Layout madhe manage hoil */}
-        <Routes>
-          {/* === PUBLIC ROUTES (Layout chya baher) === */}
-          {/* Ya pages var header/sidebar disnar nahi */}
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/signup" element={<SignUpPage />} />
-          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Toaster position="bottom-right" />
+      <ErrorBoundary>
+        <Suspense fallback={<div className="flex justify-center items-center h-screen"><Spinner /></div>}>
+          <Routes>
+            {/* === PUBLIC ROUTES === */}
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/signup" element={<SignUpPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
-          {/* === PROTECTED ROUTES (Layout chya aat) === */}
-          {/* Ha parent Route sangto ki khaliil sarva routes na <Layout> madhe render kara */}
-          <Route element={<Layout />}>
-            
-            {/* Pratyek route la apan tumchya ProtectedRoute ne wrap karu */}
-            <Route path="/" element={<ProtectedRoute><RoomsPage /></ProtectedRoute>} />
-            <Route path="/mess" element={<ProtectedRoute><MessPage /></ProtectedRoute>} />
-            <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
-            <Route path="/room/:itemId" element={<ProtectedRoute><RoomDetailPage /></ProtectedRoute>} />
-            <Route path="/mess/:itemId" element={<ProtectedRoute><MessDetailPage /></ProtectedRoute>} />
+            {/* === PUBLIC ROUTES WITH LAYOUT === */}
+            <Route element={<Layout />}>
+              {/* Public pages accessible to everyone */}
+              <Route path="/homepage" element={<HomePage />} />
+              <Route path="/rooms" element={<RoomsPage />} />
+              <Route path="/mess" element={<MessPage />} />
+              <Route path="/room/:itemId" element={<RoomDetailPage />} />
+              <Route path="/mess/:itemId" element={<MessDetailPage />} />
 
-            {/* Admin route la special role-based protection ahe */}
-            <Route 
-              path="/admin" 
-              element={
-                <ProtectedRoute roles={['admin']}>
-                  <AdminPage />
-                </ProtectedRoute>
-              } 
-            />
-          </Route>
-          
-          {/* Tumhi ithe 404 Not Found page sathi pan ek route add karu shakta */}
-          {/* <Route path="*" element={<NotFoundPage />} /> */}
-          
-        </Routes>
-      </Router>
+              {/* === PROTECTED ROUTES === */}
+              {/* Owner-specific routes */}
+              <Route path="/dashboard/bookings" element={<ProtectedRoute roles={['owner']}><OwnerBookings /></ProtectedRoute>} />
+              <Route path="/dashboard/create-room" element={<ProtectedRoute roles={['owner']}><CreateRoomForm /></ProtectedRoute>} />
+              <Route path="/dashboard/create-mess" element={<ProtectedRoute roles={['owner']}><CreateMessForm /></ProtectedRoute>} />
+
+              {/* Student-specific routes */}
+              <Route path="/student/bookings" element={<ProtectedRoute roles={['student']}><StudentBookings /></ProtectedRoute>} />
+
+              {/* Admin-specific routes */}
+              <Route path="/admin/dashboard" element={<ProtectedRoute roles={['admin']}><AdminDashboard /></ProtectedRoute>} />
+              <Route path="/admin/listings" element={<ProtectedRoute roles={['admin']}><ApproveListings /></ProtectedRoute>} />
+              <Route path="/admin/users" element={<ProtectedRoute roles={['admin']}><UserManagement /></ProtectedRoute>} />
+              <Route path="/admin/bookings" element={<ProtectedRoute roles={['admin']}><BookingsManagement /></ProtectedRoute>} />
+            </Route>
+
+            {/* Redirect unknown routes to homepage */}
+            <Route path="*" element={<Navigate to="/homepage" replace />} />
+            <Route path="/" element={<Navigate to="/homepage" replace />} />
+          </Routes>
+        </Suspense>
+      </ErrorBoundary>
     </AuthProvider>
   );
 }

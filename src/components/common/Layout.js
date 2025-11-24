@@ -1,98 +1,97 @@
-// src/components/layout/Layout.js (Update Kelela Code)
-
+// src/components/common/Layout.js
 import React, { useState } from 'react';
-import { Link, useNavigate, Outlet } from 'react-router-dom'; // '<Outlet />' la import kara
-import { FaBars, FaHome, FaUtensils, FaCalendarCheck, FaThLarge, FaTimes } from 'react-icons/fa';
-import { useAuth } from '../../hooks/useAuth';
+import { Link, useNavigate, Outlet, useLocation } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import { signOut } from 'aws-amplify/auth';
-import '../../pages/HomePage.css'; // Path barobar ahe ka check kara
+import Sidebar from './Sidebar';
+import { FaBars, FaUserCircle } from 'react-icons/fa';
+import { cn } from '../../lib/utils';
+import { Button } from '../../components/ui/button';
 
 const Layout = () => {
-    const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+    const [isSidebarOpen, setIsSidebarOpen] = useState(true);
     const { user } = useAuth();
     const navigate = useNavigate();
+    const location = useLocation();
 
-    let roleInfo = { text: 'Student', className: 'role-badge-student' }; // Default role
-    
-    const isOwner = user?.groups?.includes('owner');
-    const isAdmin = user?.groups?.includes('admin');
-
-    if (isAdmin) {
-        roleInfo = { text: 'Admin', className: 'role-badge-admin' };
-    } else if (isOwner) {
-        roleInfo = { text: 'Owner', className: 'role-badge-owner' };
+    // User Role Olakha
+    let role = null;
+    if (user) {
+        if (user.groups?.includes('admin')) role = 'admin';
+        else if (user.groups?.includes('owner')) role = 'owner';
+        else role = 'student';
     }
 
-    const dashboardLink = {
-        path: '/dashboard',
-        text: isOwner ? 'Dashboard' : 'My Bookings',
-        icon: isOwner ? <FaThLarge size={18} /> : <FaCalendarCheck size={18} />
-    };
-
-    const toggleSidebar = () => setIsSidebarOpen(!isSidebarOpen);
-
     const handleLogout = async () => {
-        try {
-            await signOut();
-            navigate('/login');
-        } catch (error) {
-            console.error('Error signing out: ', error);
-        }
+        try { await signOut(); navigate('/login'); }
+        catch (error) { console.error('Error signing out: ', error); }
     };
+
+    // Header cha title dynamically page nusar set kara
+    let headerTitle = "Find Your Perfect Stay";
+    if (location.pathname.includes('/create-room')) headerTitle = "Create a New Room Listing";
+    if (location.pathname.includes('/create-mess')) headerTitle = "Create a New Mess Listing";
+    if (location.pathname.startsWith('/admin')) headerTitle = "Admin Panel";
+    if (location.pathname === '/dashboard') headerTitle = "My Bookings";
 
     return (
-        <div className="home-layout">
-            {/* Sidebar (ha code barobar ahe) */}
-            <div className={`sidebar ${isSidebarOpen ? 'open' : ''}`}>
-                <button className="sidebar-close-btn" onClick={toggleSidebar}><FaTimes size={20} /></button>
-                <div className="sidebar-nav">
-                    {isAdmin ? (
-                        <>
-                            <h3>Admin</h3>
-                            <Link to="/admin" className="sidebar-item" onClick={toggleSidebar}><FaThLarge size={18} /> Admin Panel</Link>
-                            <h3>Navigation</h3>
-                            <Link to="/" className="sidebar-item" onClick={toggleSidebar}><FaHome size={18} /> Rooms</Link>
-                            <Link to="/mess" className="sidebar-item" onClick={toggleSidebar}><FaUtensils size={18} /> Mess</Link>
-                        </>
-                    ) : (
-                        <>
-                            <h3>Navigation</h3>
-                            <Link to="/" className="sidebar-item" onClick={toggleSidebar}><FaHome size={18} /> Rooms</Link>
-                            <Link to="/mess" className="sidebar-item" onClick={toggleSidebar}><FaUtensils size={18} /> Mess</Link>
-                            {user && (<Link to={dashboardLink.path} className="sidebar-item" onClick={toggleSidebar}>{dashboardLink.icon} {dashboardLink.text}</Link>)}
-                        </>
-                    )}
-                </div>
+        <div className="min-h-screen bg-gray-100 flex">
+            {/* Sidebar - SLIDE ANIMATION ONLY */}
+            <div className={cn(
+                "fixed h-full z-50 transition-all duration-300 ease-in-out",
+                isSidebarOpen ? "w-[280px] left-0" : "w-[280px] -left-[280px]"
+            )}>
+                <Sidebar userRole={role} handleLogout={handleLogout} />
             </div>
 
-            {isSidebarOpen && <div className="sidebar-overlay" onClick={toggleSidebar}></div>}
+            {/* Main Content */}
+            <div className={cn(
+                "flex-1 transition-all duration-300 ease-in-out min-w-0",
+                isSidebarOpen ? "ml-[280px]" : "ml-0"
+            )}>
 
-            {/* Main Content Area */}
-            <div className="main-content-wrapper"> {/* Ek wrapper div add kela */}
-                {/* Header ata hamesha ithe disel */}
-                <header className="page-header-title-bar">
-                    <div className="title-and-menu">
-                        <button className="menu-button" onClick={toggleSidebar}><FaBars size={24} /></button>
-                        <h1 className="page-title">Find Your Perfect Stay</h1>
+                <header className="bg-sidebar-dark text-white p-4 flex justify-between items-center sticky top-0 z-40 shadow-lg">
+                    <div className="flex items-center gap-4">
+                        {/* MENU BUTTON - ALWAYS VISIBLE AND CLICKABLE */}
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+                            className="text-white hover:bg-white/10 transition-colors duration-200"
+                        >
+                            <FaBars />
+                        </Button>
+                        <h1 className="text-xl font-semibold">{headerTitle}</h1>
                     </div>
-                    <div className="header-nav-links">
-                        <Link to="/" className="header-nav-link">Home</Link>
-                        {user && (
-                            <>
-                                {/* ===== NAVIN ROLE BADGE ITHE ADD KELA AHE ===== */}
-                                <span className={`role-badge ${roleInfo.className}`}>
-                                    {roleInfo.text}
-                                </span>
 
-                                <button onClick={handleLogout} className="header-logout-btn">Logout</button>
+                    <div className="flex items-center gap-4">
+                        {user ? (
+                            <>
+                                <Link to="/" className="text-sm font-medium text-white/80 hover:text-white transition-colors duration-200">Home</Link>
+                                <span className={cn(
+                                    "px-3 py-1 text-xs font-semibold rounded-full text-white transition-colors duration-200",
+                                    role === 'admin' ? 'bg-red-600' :
+                                        role === 'owner' ? 'bg-blue-600' : 'bg-green-600'
+                                )}>
+                                    {role.toUpperCase()}
+                                </span>
+                                <Button variant="ghost" onClick={handleLogout} className="text-white/80 hover:text-white transition-colors duration-200">Logout</Button>
+                                <FaUserCircle size={28} className="text-white/80" />
+                            </>
+                        ) : (
+                            <>
+                                <Link to="/login" className="text-sm font-medium text-white/80 hover:text-white transition-colors duration-200">
+                                    Login / Signup
+                                </Link>
+                                <span className="px-3 py-1 text-xs font-semibold rounded-full bg-gray-600 text-white transition-colors duration-200">
+                                    GUEST
+                                </span>
                             </>
                         )}
                     </div>
                 </header>
 
-                {/* ===== HA SARVAT MAHATVACHA BADAL AHE ===== */}
-                {/* Router je page sangel, te ithe render hoil */}
-                <main className="page-content">
+                <main className="p-6 animate-in fade-in duration-300">
                     <Outlet />
                 </main>
             </div>

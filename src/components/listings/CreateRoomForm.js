@@ -2,10 +2,15 @@ import React, { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createRoom, getUploadUrl } from '../../api/listingService';
 import toast from 'react-hot-toast';
-import './CreateForm.css';
 import { useLoadScript, Autocomplete } from '@react-google-maps/api';
-import { FaWifi, FaBolt, FaTint, FaShower, FaTshirt, FaCar, FaBed, FaLaptopHouse, FaShieldAlt, FaPlus, FaSnowflake } from 'react-icons/fa';
+import { FaWifi, FaBolt, FaTint, FaShower, FaTshirt, FaCar, FaBed, FaLaptopHouse, FaShieldAlt, FaPlus, FaSnowflake, FaTimes, FaRupeeSign, FaBath, FaInfoCircle } from 'react-icons/fa';
 import { FaKitchenSet } from 'react-icons/fa6';
+import { Button } from "../../components/ui/button";
+import { Input } from "../../components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select";
+import { Textarea } from "../../components/ui/textarea";
+import { cn } from "../../lib/utils";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "../../components/ui/dialog";
 
 const libraries = ['places'];
 
@@ -20,12 +25,33 @@ const FACILITY_OPTIONS = [
     { key: 'bed', name: 'Bed', icon: FaBed },
     { key: 'study_table', name: 'Study Table', icon: FaLaptopHouse },
     { key: 'security', name: 'Security', icon: FaShieldAlt },
-    { key: 'kitchen', name: 'Kitchen', icon: FaKitchenSet },
+    { key: 'kitchen', name: 'Kitchen', icon: FaKitchenSet }
 ];
+
+const CustomRadioToggle = ({ label, isActive, onClick, icon: Icon }) => (
+    <div
+        onClick={onClick}
+        className={cn(
+            "flex items-center gap-2 p-3 rounded-xl border-2 transition-all cursor-pointer shadow-md",
+            isActive
+                ? "border-amber-500 bg-gradient-to-r from-green-600 to-green-700 text-white scale-[1.03]"
+                : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
+        )}
+    >
+        <div className={cn(
+            "w-8 h-8 rounded-full flex items-center justify-center",
+            isActive ? "bg-white" : "bg-gray-100"
+        )}>
+            <Icon size={18} className={isActive ? "text-green-600" : "text-gray-600"} />
+        </div>
+        <p className="font-bold text-lg">{label}</p>
+    </div>
+);
 
 const CreateRoomForm = () => {
     const navigate = useNavigate();
 
+    // Basic States
     const [title, setTitle] = useState('');
     const [rent, setRent] = useState('');
     const [description, setDescription] = useState('');
@@ -36,15 +62,55 @@ const CreateRoomForm = () => {
     const [coverPhoto, setCoverPhoto] = useState(null);
     const [otherPhotos, setOtherPhotos] = useState([]);
     const searchBoxRef = useRef(null);
-    const [gender, setGender] = useState('any');
+    const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+
+    // Navin States
     const [roomType, setRoomType] = useState('single');
-    const [bathroom, setBathroom] = useState('shared');
-    const [lightBillIncluded, setLightBillIncluded] = useState(false);
+    const [gender, setGender] = useState('any');
+    const [lightBillIncluded, setLightBillIncluded] = useState(true);
+    const [bathroom, setBathroom] = useState('attached');
+
+    // Preview States
+    const [coverPhotoPreview, setCoverPhotoPreview] = useState(null);
+    const [otherPhotosPreviews, setOtherPhotosPreviews] = useState([]);
 
     const { isLoaded, loadError } = useLoadScript({
         googleMapsApiKey: process.env.REACT_APP_GOOGLE_MAPS_API_KEY,
         libraries,
     });
+
+    const handleCoverPhotoChange = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            setCoverPhoto(file);
+            setCoverPhotoPreview(URL.createObjectURL(file));
+        }
+    };
+
+    const handleOtherPhotosChange = (e) => {
+        const files = Array.from(e.target.files);
+
+        // Check total photos after adding new ones
+        if (otherPhotos.length + files.length > 6) {
+            toast.error('You can only upload up to 6 additional photos');
+            return;
+        }
+
+        setOtherPhotos(prev => [...prev, ...files]);
+        const newPreviews = files.map(file => URL.createObjectURL(file));
+        setOtherPhotosPreviews(prev => [...prev, ...newPreviews]);
+    };
+
+    const removeOtherPhoto = (indexToRemove) => {
+        setOtherPhotos(prev => prev.filter((_, index) => index !== indexToRemove));
+        setOtherPhotosPreviews(prev => prev.filter((_, index) => index !== indexToRemove));
+    };
+
+    const handleFacilityToggle = (key) => {
+        setSelectedFacilities(prev =>
+            prev.includes(key) ? prev.filter(f => f !== key) : [...prev, key]
+        );
+    };
 
     const handlePlaceSelect = () => {
         const place = searchBoxRef.current.getPlace();
@@ -57,49 +123,57 @@ const CreateRoomForm = () => {
         }
     };
 
-    const handleFacilityToggle = (key) => {
-        setSelectedFacilities(prev =>
-            prev.includes(key) ? prev.filter(f => f !== key) : [...prev, key]
-        );
-    };
-
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (!location || !coverPhoto) {
             toast.error('Please select a location and a cover photo.');
             return;
         }
+        if (!title || !rent) {
+            toast.error('Please fill in all required fields.');
+            return;
+        }
+
+        setIsConfirmOpen(true);
+    };
+
+    const handleConfirmSubmit = async () => {
         setIsLoading(true);
+        setIsConfirmOpen(false);
 
         try {
-            // --- Step 1: Cover Photo la S3 var Upload Karne ---
+            // Upload cover photo
             toast.loading('Uploading cover photo...');
             const { uploadUrl: coverUploadUrl, imageUrl: finalCoverUrl } = await getUploadUrl(coverPhoto.type, 'rooms');
-            await fetch(coverUploadUrl, { method: 'PUT', body: coverPhoto, headers: { 'Content-Type': coverPhoto.type } });
-
             await fetch(coverUploadUrl, {
                 method: 'PUT',
                 body: coverPhoto,
                 headers: { 'Content-Type': coverPhoto.type }
             });
 
-            // --- Step 2: Baki chya Photos na S3 var Upload Karne ---
+            // Upload other photos
             let finalOtherUrls = [];
             if (otherPhotos.length > 0) {
-                toast.loading(`Uploading ${otherPhotos.length} more photos...`);
+                toast.loading(`Uploading ${otherPhotos.length} additional photos...`);
                 finalOtherUrls = await Promise.all(
                     otherPhotos.map(async (photo) => {
                         const { uploadUrl, imageUrl } = await getUploadUrl(photo.type, 'rooms');
-                        await fetch(uploadUrl, { method: 'PUT', body: photo, headers: { 'Content-Type': photo.type } });
-                        return imageUrl; // Fakt final URL return kara
+                        await fetch(uploadUrl, {
+                            method: 'PUT',
+                            body: photo,
+                            headers: { 'Content-Type': photo.type }
+                        });
+                        return imageUrl;
                     })
                 );
             }
 
-            // --- Step 3: Sarva URLs milalyavar, DynamoDB madhe entry Create Karne ---
-            toast.loading('Saving listing details...');
+            // Prepare final data
             const roomData = {
-                title, rent: Number(rent), description, address,
+                title,
+                rent: Number(rent),
+                description,
+                address,
                 facilities: selectedFacilities,
                 location: { lat: location.lat, long: location.lng },
                 cover_photo_url: finalCoverUrl,
@@ -111,155 +185,470 @@ const CreateRoomForm = () => {
                 lightBillIncluded
             };
 
+            // Submit to backend
+            toast.loading('Saving room details...');
             await createRoom(roomData);
 
-            toast.dismiss(); // Sarva loading toasts band kara
-            toast.success('Your listing has been submitted for approval.');
-            // ... (form clear logic) ...
+            toast.success('Your room listing has been submitted for approval!');
             navigate('/dashboard');
 
         } catch (error) {
-            toast.dismiss();
-            toast.error(error.message || 'Failed to create room. Please try again.');
+            toast.error(error.message || 'Failed to create room listing. Please try again.');
+            console.error("Create Room Error:", error);
         } finally {
             setIsLoading(false);
         }
     };
 
-    if (loadError) return "Error loading maps";
-    if (!isLoaded) return "Loading Maps...";
+    const clearForm = () => {
+        setTitle('');
+        setRent('');
+        setDescription('');
+        setLocation(null);
+        setAddress('');
+        setSelectedFacilities([]);
+        setCoverPhoto(null);
+        setOtherPhotos([]);
+        setCoverPhotoPreview(null);
+        setOtherPhotosPreviews([]);
+        setRoomType('single');
+        setGender('any');
+        setLightBillIncluded(true);
+        setBathroom('attached');
+    };
+
+    if (loadError) return <div className="text-center py-12">Error loading maps</div>;
+    if (!isLoaded) return <div className="text-center py-12">Loading Maps...</div>;
 
     return (
-        <div className="full-form-page">
-            <form onSubmit={handleSubmit} className="create-room-grid">
-                {/* LEFT COLUMN: Image Uploads */}
-                <div className="left-column-media">
-                    <div className="image-upload-card cover-photo-card">
-                        {coverPhoto ? (
-                            <img src={URL.createObjectURL(coverPhoto)} alt="Cover preview" className="image-preview" />
-                        ) : (
-                            <>
-                                <FaPlus size={30} />
-                                <p>Add Cover Photo</p>
-                            </>
-                        )}
-                        <input type="file" onChange={(e) => setCoverPhoto(e.target.files[0])} accept="image/*" required />
-                    </div>
-                    <div className="image-upload-card more-photos-card">
-                        {otherPhotos.length > 0 ? (
-                            <div className="more-photos-preview">
-                                {otherPhotos.map((photo, index) => (
-                                    <img key={index} src={URL.createObjectURL(photo)} alt={`Preview ${index + 1}`} />
-                                ))}
-                            </div>
-                        ) : (
-                            <>
-                                <FaPlus size={30} />
-                                <p>Add More Photos</p>
-                            </>
-                        )}
-                        <input type="file" multiple onChange={(e) => setOtherPhotos(Array.from(e.target.files))} accept="image/*" />
-                    </div>
-                </div>
+        <div className="min-h-[calc(100vh-64px)] py-8 px-4 bg-[#d4c6a6]">
+            {/* Header */}
+            <div className="text-center mb-8">
+                <h1 className="text-4xl md:text-5xl font-serif font-bold text-gray-800 mb-2">
+                    Create Your Room Listing
+                </h1>
+                <p className="text-gray-600 max-w-2xl mx-auto">
+                    Fill in the details below to create your room listing. All fields marked with * are required.
+                </p>
+            </div>
 
-                {/* RIGHT COLUMN: Form Fields */}
-                <div className="right-column-fields">
-                    {/* Title */}
-                    <div className="form-group">
-                        <label className="input-label">Title</label>
-                        <input type="text" placeholder="e.g., 'Spacious room near university'" value={title} onChange={e => setTitle(e.target.value)} required />
-                    </div>
-
-                    {/* Location */}
-                    <div className="form-group">
-                        <label className="input-label">Location Address</label>
-                        <Autocomplete onLoad={(ref) => (searchBoxRef.current = ref)} onPlaceChanged={handlePlaceSelect}>
-                            <input type="text" placeholder="Search for address" value={address} onChange={(e) => setAddress(e.target.value)} required />
-                        </Autocomplete>
-                    </div>
-
-                    {/* Rent */}
-                    <div className="form-group">
-                        <label className="input-label">Rent per month (₹)</label>
-                        <input type="number" placeholder="e.g., 8500" value={rent} onChange={e => setRent(e.target.value)} required />
-                    </div>
-
-                    {/* Gender */}
-                    <div className="form-group">
-                        <label className="input-label">Gender Preference</label>
-                        <div className="radio-group">
-                            <label><input type="radio" value="boys" checked={gender === 'boys'} onChange={(e) => setGender(e.target.value)} /> Boys</label>
-                            <label><input type="radio" value="girls" checked={gender === 'girls'} onChange={(e) => setGender(e.target.value)} /> Girls</label>
-                            <label><input type="radio" value="any" checked={gender === 'any'} onChange={(e) => setGender(e.target.value)} /> Any</label>
-                        </div>
-                    </div>
-
-                    {/* --- ROOM TYPE & BATHROOM (Ekach line madhe) --- */}
-                    <div className="form-group-row">
-                        <div className="form-group">
-                            <label className="input-label">Room Type / Sharing</label>
-                            <select value={roomType} onChange={(e) => setRoomType(e.target.value)} className="form-select">
-                                <option value="single">Single Occupancy</option>
-                                <option value="double">Double Sharing</option>
-                                <option value="triple">Triple Sharing</option>
-                            </select>
-                        </div>
-                        <div className="form-group">
-                            <label className="input-label">Bathroom</label>
-                            <div className="radio-group">
-                                <label><input type="radio" value="attached" checked={bathroom === 'attached'} onChange={(e) => setBathroom(e.target.value)} /> Attached</label>
-                                <label><input type="radio" value="shared" checked={bathroom === 'shared'} onChange={(e) => setBathroom(e.target.value)} /> Shared</label>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="form-group">
-                        <label className="input-label">Light Bill Included in Rent?</label>
-                        <div className="radio-group">
-                            <label><input type="radio" value="yes" checked={lightBillIncluded === true} onChange={() => setLightBillIncluded(true)} /> Yes</label>
-                            <label><input type="radio" value="no" checked={lightBillIncluded === false} onChange={() => setLightBillIncluded(false)} /> No</label>
-                        </div>
-                    </div>
-                    
-                    {/* Facilities Section */}
-                    <div className="form-group">
-                        <label className="input-label">Facilities:</label>
-                        <div className="facility-select-grid">
-                            {FACILITY_OPTIONS.map(opt => (
-                                <div
-                                    key={opt.key}
-                                    className={`facility-option ${selectedFacilities.includes(opt.key) ? 'selected' : ''}`}
-                                    onClick={() => handleFacilityToggle(opt.key)}
-                                >
-                                    <div className="facility-icon-wrapper">{opt.icon({ size: 24 })}</div>
-                                    <p>{opt.name}</p>
+            {/* Main Form Container */}
+            <div className="w-full max-w-full mx-auto px-4">
+                <div className="bg-white rounded-3xl shadow-xl overflow-hidden border-4 border-[#e9d29f]">
+                    {/* Cover Photo Section */}
+                    <div className="bg-gradient-to-r from-green-50 to-sky-50 py-6 px-4 md:px-6 border-b border-gray-200">
+                        <div className="flex flex-col md:flex-row gap-6 items-center">
+                            {/* Cover Photo */}
+                            <div className="w-full flex flex-col items-center">
+                                <div className="relative w-full h-72 md:h-96 bg-gray-100 rounded-2xl border-2 border-dashed border-gray-400 flex flex-col items-center justify-center overflow-hidden">
+                                    {coverPhotoPreview ? (
+                                        <>
+                                            <img
+                                                src={coverPhotoPreview}
+                                                alt="Cover Preview"
+                                                className="w-full h-full object-cover"
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setCoverPhoto(null);
+                                                    setCoverPhotoPreview(null);
+                                                }}
+                                                className="absolute top-2 right-2 bg-red-500 text-white rounded-full p-1 shadow-md hover:bg-red-600 transition-colors"
+                                            >
+                                                <FaTimes size={14} />
+                                            </button>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <input
+                                                type="file"
+                                                id="coverPhoto"
+                                                className="sr-only"
+                                                onChange={handleCoverPhotoChange}
+                                                accept="image/*"
+                                                max="6"
+                                                required
+                                            />
+                                            <label
+                                                htmlFor="coverPhoto"
+                                                className="flex flex-col items-center justify-center w-full h-full cursor-pointer"
+                                            >
+                                                <FaPlus size={64} className="text-gray-400 mb-2" />
+                                                <p className="text-gray-600 font-medium">Add Cover Photo</p>
+                                                <p className="text-xs text-gray-500 mt-1">Recommended: 1200x800px</p>
+                                            </label>
+                                        </>
+                                    )}
                                 </div>
-                            ))}
+                                <p className="text-xs text-gray-500 mt-2 text-center">
+                                    This will be the main photo for your listing. Make sure it's well-lit and shows your room clearly.
+                                </p>
+                            </div>
+
+                            {/* Other Photos */}
+                            {/* Other Photos - Full width */}
+                            <div className="w-full">
+                                <div className="bg-white rounded-2xl border border-gray-200 p-4 flex flex-col">
+                                    <div className="flex items-center justify-between mb-4">
+                                        <h3 className="font-serif text-xl font-bold text-gray-800">Additional Photos</h3>
+                                        <label
+                                            htmlFor="otherPhotos"
+                                            className="cursor-pointer transition-all bg-[#0a3d2e] text-white px-4 py-2 rounded-lg text-sm font-bold tracking-wide hover:brightness-110 hover:-translate-y-[1px] hover:border-b-[4px] active:border-b-[2px] active:brightness-90 active:translate-y-[1px] hover:shadow-xl hover:shadow-green-300/30 shadow-green-300/20 active:shadow-none border-b-[3px] border-[#33994c] flex items-center gap-1"
+                                        >
+                                            <FaPlus size={14} /> Add Photos
+                                            <input
+                                                type="file"
+                                                id="otherPhotos"
+                                                className="sr-only"
+                                                multiple
+                                                onChange={handleOtherPhotosChange}
+                                                accept="image/*"
+                                            />
+                                        </label>
+                                    </div>
+
+                                    {otherPhotosPreviews.length > 0 ? (
+                                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 flex-1 min-h-[150px] overflow-y-auto pr-2">
+                                            {otherPhotosPreviews.map((url, index) => (
+                                                <div key={index} className="relative aspect-square rounded-lg overflow-hidden border border-gray-200">
+                                                    <img
+                                                        src={url}
+                                                        alt={`Preview ${index}`}
+                                                        className="w-full h-full object-cover"
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => removeOtherPhoto(index)}
+                                                        className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 shadow-md hover:bg-red-600 transition-colors"
+                                                    >
+                                                        <FaTimes size={12} />
+                                                    </button>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <div className="flex-1 flex flex-col items-center justify-center text-center text-gray-500">
+                                            <FaPlus size={32} className="mb-2 opacity-50" />
+                                            <p>Add photos of your room, bathroom, common areas, and amenities</p>
+                                        </div>
+                                    )}
+
+                                    <p className="text-xs text-gray-500 mt-3">
+                                        You can add up to 6 additional photos. Show your room from different angles!
+                                    </p>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
-                    {/* Description Area */}
-                    <div className="form-group description-group">
-                        <label className="input-label">Add Description:</label>
-                        <textarea
-                            placeholder="Provide a detailed description of the room and amenities..."
-                            value={description}
-                            onChange={e => setDescription(e.target.value)}
-                            rows="5"
-                        />
-                    </div>
+                    {/* Form Content - Two Column Layout */}
+                    <div className="p-4 md:p-6">
+                        <form onSubmit={handleSubmit} className="space-y-6">
+                            {/* Two Column Layout */}
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                {/* Left Column - Room Details */}
+                                <div className="space-y-4">
+                                    {/* Room Configuration */}
+                                    <div className="space-y-4">
+                                        <h2 className="font-serif text-2xl font-bold text-gray-800 flex items-center gap-2">
+                                            <span className="bg-green-100 text-green-800 rounded-full p-1">
+                                                <FaBed size={20} />
+                                            </span>
+                                            Room Configuration
+                                        </h2>
 
-                    {/* Action Buttons */}
-                    <div className="form-actions-row">
-                        <button type="submit" className="btn-action create-btn" disabled={isLoading}>
-                            {isLoading ? 'Submitting...' : 'Create Room'}
-                        </button>
-                        {/* <<< CORRECTED navigation call >>> */}
-                        <button type="button" className="btn-action cancel-btn" onClick={() => navigate('/dashboard')}>Cancel</button>
+                                        {/* Room Type Selection */}
+                                        <div className="space-y-1">
+                                            <label className="font-serif text-lg font-bold text-gray-800 flex items-center gap-1">
+                                                Room Type <span className="text-red-500">*</span>
+                                            </label>
+                                            <Select onValueChange={setRoomType} value={roomType} required>
+                                                <SelectTrigger className="w-full border-2 focus:border-primary focus:ring-2 focus:ring-primary/20">
+                                                    <SelectValue placeholder="Select room type" />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="single">Single Occupancy</SelectItem>
+                                                    <SelectItem value="double">Double Sharing</SelectItem>
+                                                    <SelectItem value="triple">Triple Sharing</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+
+                                        {/* Gender Selection */}
+                                        <div className="space-y-1">
+                                            <label className="font-serif text-lg font-bold text-gray-800 flex items-center gap-1">
+                                                Gender Preference <span className="text-red-500">*</span>
+                                            </label>
+                                            <Select onValueChange={setGender} value={gender} required>
+                                                <SelectTrigger className="w-full border-2 focus:border-primary focus:ring-2 focus:ring-primary/20">
+                                                    <SelectValue placeholder="Select gender preference" />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="any">Any Gender</SelectItem>
+                                                    <SelectItem value="boys">Boys Only</SelectItem>
+                                                    <SelectItem value="girls">Girls Only</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+
+                                        {/* Bathroom Type */}
+                                        <div className="space-y-3 pt-2">
+                                            <label className="font-serif text-lg font-bold text-gray-800">
+                                                Bathroom Type
+                                            </label>
+                                            <div className="flex flex-wrap gap-3">
+                                                <CustomRadioToggle
+                                                    label="Attached Bathroom"
+                                                    isActive={bathroom === 'attached'}
+                                                    onClick={() => setBathroom('attached')}
+                                                    icon={FaShower}
+                                                />
+                                                <CustomRadioToggle
+                                                    label="Shared Bathroom"
+                                                    isActive={bathroom === 'shared'}
+                                                    onClick={() => setBathroom('shared')}
+                                                    icon={FaBath}
+                                                />
+                                            </div>
+                                        </div>
+
+                                        {/* Electricity Bill */}
+                                        <div className="space-y-3 pt-2">
+                                            <label className="font-serif text-lg font-bold text-gray-800">
+                                                Electricity Bill
+                                            </label>
+                                            <div className="flex flex-wrap gap-3">
+                                                <CustomRadioToggle
+                                                    label="Included in Rent"
+                                                    isActive={lightBillIncluded}
+                                                    onClick={() => setLightBillIncluded(true)}
+                                                    icon={FaBolt}
+                                                />
+                                                <CustomRadioToggle
+                                                    label="Not Included"
+                                                    isActive={!lightBillIncluded}
+                                                    onClick={() => setLightBillIncluded(false)}
+                                                    icon={FaBolt}
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Right Column - Basic Info & Facilities */}
+                                <div className="space-y-4">
+                                    {/* Basic Information */}
+                                    <div className="space-y-4">
+                                        <h2 className="font-serif text-2xl font-bold text-gray-800 flex items-center gap-2">
+                                            <span className="bg-amber-100 text-amber-800 rounded-full p-1">
+                                                <FaInfoCircle size={20} />
+                                            </span>
+                                            Basic Information
+                                        </h2>
+
+                                        <div className="space-y-4">
+                                            <div className="space-y-1">
+                                                <label className="font-serif text-lg font-bold text-gray-800 flex items-center gap-1">
+                                                    Room Title <span className="text-red-500">*</span>
+                                                </label>
+                                                <Input
+                                                    placeholder="e.g., Spacious AC Room near University"
+                                                    value={title}
+                                                    onChange={e => setTitle(e.target.value)}
+                                                    required
+                                                    className="border-2 focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                                />
+                                            </div>
+
+                                            <div className="space-y-1">
+                                                <label className="font-serif text-lg font-bold text-gray-800 flex items-center gap-1">
+                                                    Location Address <span className="text-red-500">*</span>
+                                                </label>
+                                                <Autocomplete
+                                                    onLoad={(ref) => (searchBoxRef.current = ref)}
+                                                    onPlaceChanged={handlePlaceSelect}
+                                                >
+                                                    <Input
+                                                        placeholder="Search for your room address..."
+                                                        value={address}
+                                                        onChange={e => setAddress(e.target.value)}
+                                                        required
+                                                        className="border-2 focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                                    />
+                                                </Autocomplete>
+                                            </div>
+
+                                            <div className="space-y-1">
+                                                <label className="font-serif text-lg font-bold text-gray-800 flex items-center gap-1">
+                                                    Description <span className="text-red-500">*</span>
+                                                </label>
+                                                <Textarea
+                                                    placeholder="Describe your room, amenities, rules, nearby places, etc."
+                                                    value={description}
+                                                    onChange={e => setDescription(e.target.value)}
+                                                    className="min-h-[120px] border-2 focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                                    required
+                                                />
+                                                <p className="text-xs text-gray-500">
+                                                    Include details like room size, furniture, nearby landmarks, and any special rules.
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Pricing Section */}
+                                    <div className="space-y-4 pt-6 border-t border-gray-200">
+                                        <h2 className="font-serif text-2xl font-bold text-gray-800 flex items-center gap-2">
+                                            <span className="bg-rose-100 text-rose-800 rounded-full p-1">
+                                                <FaRupeeSign size={20} />
+                                            </span>
+                                            Pricing Details
+                                        </h2>
+
+                                        <div className="space-y-1">
+                                            <label className="font-serif text-lg font-bold text-gray-800 flex items-center gap-2">
+                                                <span>💰</span> Monthly Rent (₹)
+                                            </label>
+                                            <div className="relative">
+                                                <Input
+                                                    type="number"
+                                                    value={rent}
+                                                    onChange={(e) => setRent(e.target.value)}
+                                                    placeholder="8500"
+                                                    className="pl-12 text-2xl font-bold text-gray-800 border-2 border-gray-300 focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                                    required
+                                                />
+                                                <span className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-500 font-bold text-lg">₹</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Facilities Section */}
+                                    <div className="space-y-4 pt-6 border-t border-gray-200">
+                                        <h2 className="font-serif text-2xl font-bold text-gray-800 flex items-center gap-2">
+                                            <span className="bg-green-100 text-green-800 rounded-full p-1">
+                                                <FaPlus size={20} />
+                                            </span>
+                                            Available Facilities
+                                        </h2>
+
+                                        <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
+                                            {FACILITY_OPTIONS.map(opt => {
+                                                const Icon = opt.icon;
+                                                return (
+                                                    <div
+                                                        key={opt.key}
+                                                        onClick={() => handleFacilityToggle(opt.key)}
+                                                        className={cn(
+                                                            "flex flex-col items-center justify-center p-3 rounded-xl border-2 transition-all cursor-pointer",
+                                                            selectedFacilities.includes(opt.key)
+                                                                ? "border-green-500 bg-green-50 text-green-700 shadow-md scale-[1.02]"
+                                                                : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
+                                                        )}
+                                                    >
+                                                        <div className={cn(
+                                                            "w-10 h-10 rounded-full flex items-center justify-center mb-2",
+                                                            selectedFacilities.includes(opt.key) ? "bg-green-100" : "bg-gray-100"
+                                                        )}>
+                                                            <Icon size={20} />
+                                                        </div>
+                                                        <p className="text-xs font-medium text-center">{opt.name}</p>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Form Actions */}
+                            <div className="pt-6 border-t border-gray-200 flex flex-col sm:flex-row justify-between gap-4">
+                                <div className="flex gap-3">
+                                    <Button
+                                        type="button"
+                                        variant="destructive"
+                                        onClick={clearForm}
+                                        className="bg-red-500 hover:bg-red-600 text-white font-semibold px-4 py-2"
+                                    >
+                                        Clear Form
+                                    </Button>
+                                </div>
+                                <Button
+                                    type="submit"
+                                    className="bg-primary hover:bg-primary/90 font-bold text-lg px-8 py-3 shadow-lg"
+                                    disabled={isLoading}
+                                >
+                                    {isLoading ? 'Creating...' : 'Create Room Listing'}
+                                </Button>
+                            </div>
+                        </form>
                     </div>
                 </div>
-            </form>
+            </div>
 
+            {/* Confirmation Modal */}
+            <Dialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle className="text-2xl font-serif font-bold text-gray-800">
+                            Confirm Room Listing
+                        </DialogTitle>
+                    </DialogHeader>
+
+                    <div className="py-4 space-y-4">
+                        <p className="text-gray-600">
+                            You're about to submit your room listing for approval. Please review the details below:
+                        </p>
+
+                        <div className="space-y-3 bg-gray-50 p-4 rounded-lg">
+                            <div className="flex justify-between">
+                                <span className="font-medium">Room Title:</span>
+                                <span>{title || 'Not provided'}</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="font-medium">Room Type:</span>
+                                <span className="text-green-600 font-medium capitalize">{roomType}</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="font-medium">Monthly Rent:</span>
+                                <span className="font-bold text-primary">₹{rent}</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="font-medium">Facilities:</span>
+                                <span>{selectedFacilities.length} selected</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="font-medium">Photos:</span>
+                                <span>{1 + otherPhotos.length} photos</span>
+                            </div>
+                        </div>
+
+                        <div className="bg-amber-50 border-l-4 border-amber-400 p-3 rounded-r-lg">
+                            <p className="text-sm text-amber-800 font-medium">
+                                Note: Your listing will be reviewed by our team before going live. You'll receive an email notification once approved.
+                            </p>
+                        </div>
+                    </div>
+
+                    <DialogFooter className="gap-3">
+                        <Button
+                            variant="outline"
+                            onClick={() => setIsConfirmOpen(false)}
+                            className="border-gray-300 hover:bg-gray-50"
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            onClick={handleConfirmSubmit}
+                            className="bg-primary hover:bg-primary/90 min-w-[120px]"
+                            disabled={isLoading}
+                        >
+                            {isLoading ? 'Submitting...' : 'Confirm & Submit'}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 };

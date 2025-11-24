@@ -2,7 +2,7 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import { Link } from 'react-router-dom';
 import { FaStar } from 'react-icons/fa';
-import './Card.css';
+
 
 const MessCard = ({ mess }) => {
     if (!mess) return null;
