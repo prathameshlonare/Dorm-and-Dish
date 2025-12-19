@@ -1,88 +1,56 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { motion } from 'framer-motion';
 import { getRooms } from '../api/listingService';
 import { Input } from '../components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Button } from '../components/ui/button';
-import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '../components/ui/Sheet';
-import { FaFilter, FaBed, FaMale, FaFemale, FaRupeeSign, FaSearch } from 'react-icons/fa';
-import { Link } from 'react-router-dom';
+import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '../components/ui/sheet';
+import { FaFilter, FaBed, FaMale, FaFemale, FaRupeeSign, FaSearch, FaMapMarkerAlt } from 'react-icons/fa';
+import { Link, useNavigate } from 'react-router-dom';
+import RoomCard from '../components/listings/RoomCard';
+import Spinner from '../components/common/Spinner';
+import { useAuth } from '../context/AuthContext';
 
-// Room Card Component (uiverse inspired design)
-const RoomCard = ({ room }) => {
-    // Helper function to get gender icon
-    const getGenderIcon = (gender) => {
-        switch (gender) {
-            case 'boys': return <FaMale className="text-blue-500" title="For Boys" />;
-            case 'girls': return <FaFemale className="text-pink-500" title="For Girls" />;
-            default: return null; // Jar 'any' asel tar icon dakhvu naka
-        }
-    };
+// Debounce Hook (specifically for search)
+const useDebounce = (value, delay) => {
+    const [debouncedValue, setDebouncedValue] = useState(value);
 
-    // Helper function to format room type
-    const getRoomTypeLabel = (type) => {
-        if (!type) return '';
-        return type.charAt(0).toUpperCase() + type.slice(1); // 'single' -> 'Single'
-    };
+    useEffect(() => {
+        const handler = setTimeout(() => {
+            setDebouncedValue(value);
+        }, delay);
 
-    return (
-        <div className="group relative flex flex-col bg-white rounded-xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden border border-gray-100">
-            {/* Cover Photo */}
-            <div className="relative h-48 w-full overflow-hidden">
-                <Link to={`/room/${room.room_id}`}>
-                    <img
-                        src={room.cover_photo_url}
-                        alt={room.title}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                </Link>
-                <div className="absolute top-3 right-3 bg-white/80 backdrop-blur-sm px-2 py-1 rounded-full text-xs font-semibold text-gray-800">
-                    ₹{room.rent}
-                </div>
-            </div>
+        // Cleanup function to clear timeout if value or delay changes
+        return () => {
+            clearTimeout(handler);
+        };
+    }, [value, delay]);
 
-            {/* Card Content */}
-            <div className="p-4 flex-grow">
-                <h3 className="font-bold text-lg text-gray-800 truncate" title={room.title}>{room.title}</h3>
-                <p className="text-gray-600 text-sm mt-1 line-clamp-2 h-10">{room.description}</p>
-
-                <div className="flex items-center justify-between mt-3 text-sm">
-                    <div className="flex items-center gap-1 text-gray-700">
-                        <FaBed className="text-gray-400" />
-                        <span>{getRoomTypeLabel(room.roomType)}</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                        {getGenderIcon(room.gender)}
-                    </div>
-                </div>
-
-                <div className="flex flex-wrap gap-1 mt-3">
-                    {room.facilities?.slice(0, 3).map((facility, index) => (
-                        <span key={index} className="bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded-full">
-                            {facility}
-                        </span>
-                    ))}
-                    {room.facilities?.length > 3 && (
-                        <span className="bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded-full">
-                            +{room.facilities.length - 3} more
-                        </span>
-                    )}
-                </div>
-            </div>
-
-            {/* Action Button - Updated with asChild prop */}
-            <Button asChild className="w-full bg-gradient-to-r from-green-500 to-green-700 hover:from-green-600 hover:to-green-800 text-white py-2 rounded-t-none h-12 text-base font-semibold">
-                <Link to={`/room/${room.room_id}`}>
-                    View Details
-                </Link>
-            </Button>
-        </div>
-    );
+    return debouncedValue;
 };
 
 // Filter Controls Component (Mobile & Desktop)
-const FilterControls = ({ filters, setFilters }) => {
+const FilterControls = ({ filters, setFilters, userLocation }) => {
     const handleFilterChange = (key, value) => {
         setFilters(prev => ({ ...prev, [key]: value }));
+    };
+
+    const handleLocationSearch = () => {
+        if (userLocation) {
+            setFilters(prev => ({
+                ...prev,
+                userLat: userLocation.lat,
+                userLng: userLocation.lng,
+                maxDistance: prev.maxDistance || 5
+            }));
+        } else {
+            setFilters(prev => ({
+                ...prev,
+                userLat: null,
+                userLng: null,
+                maxDistance: null
+            }));
+        }
     };
 
     return (
@@ -91,8 +59,9 @@ const FilterControls = ({ filters, setFilters }) => {
             <div className="hidden md:flex flex-wrap items-center gap-4 p-4 bg-gray-50 rounded-xl border border-gray-200">
                 <div className="flex items-center gap-2">
                     <FaSearch className="text-gray-400" />
+                    {/* CHANGED: Use debounced search input */}
                     <Input
-                        placeholder="Search by location..."
+                        placeholder="Search by location or title..."
                         value={filters.searchQuery}
                         onChange={(e) => handleFilterChange('searchQuery', e.target.value)}
                         className="max-w-xs"
@@ -125,6 +94,7 @@ const FilterControls = ({ filters, setFilters }) => {
                             <SelectValue placeholder="Room Type" />
                         </SelectTrigger>
                         <SelectContent>
+                            <SelectItem value="all">All Types</SelectItem>
                             <SelectItem value="single">Single</SelectItem>
                             <SelectItem value="double">Double</SelectItem>
                             <SelectItem value="triple">Triple</SelectItem>
@@ -148,6 +118,14 @@ const FilterControls = ({ filters, setFilters }) => {
                     </Select>
                 </div>
 
+                {/* Location-Based Search Button */}
+                {userLocation && (
+                    <Button variant="outline" size="sm" onClick={handleLocationSearch}>
+                        <FaMapMarkerAlt className="mr-2" />
+                        Near Me
+                    </Button>
+                )}
+
                 <div className="flex items-center gap-2">
                     <Select value={filters.sortBy} onValueChange={(value) => handleFilterChange('sortBy', value)}>
                         <SelectTrigger className="w-[150px]">
@@ -158,6 +136,7 @@ const FilterControls = ({ filters, setFilters }) => {
                             <SelectItem value="oldest_first">Oldest First</SelectItem>
                             <SelectItem value="price_low_high">Price: Low to High</SelectItem>
                             <SelectItem value="price_high_low">Price: High to Low</SelectItem>
+                            {userLocation && <SelectItem value="distance_closest">Distance: Closest First</SelectItem>}
                         </SelectContent>
                     </Select>
                 </div>
@@ -176,9 +155,10 @@ const FilterControls = ({ filters, setFilters }) => {
 
                         <div className="space-y-4">
                             <div>
-                                <label className="block text-sm font-medium mb-1">Search Location</label>
+                                <label className="block text-sm font-medium mb-1">Search Location/Title</label>
+                                {/* CHANGED: Use debounced search input */}
                                 <Input
-                                    placeholder="Search by location..."
+                                    placeholder="Search by location or title..."
                                     value={filters.searchQuery}
                                     onChange={(e) => handleFilterChange('searchQuery', e.target.value)}
                                 />
@@ -212,6 +192,7 @@ const FilterControls = ({ filters, setFilters }) => {
                                         <SelectValue placeholder="Select Room Type" />
                                     </SelectTrigger>
                                     <SelectContent>
+                                        <SelectItem value="all">All Types</SelectItem>
                                         <SelectItem value="single">Single</SelectItem>
                                         <SelectItem value="double">Double</SelectItem>
                                         <SelectItem value="triple">Triple</SelectItem>
@@ -233,6 +214,14 @@ const FilterControls = ({ filters, setFilters }) => {
                                 </Select>
                             </div>
 
+                            {/* Location-Based Search Button */}
+                            {userLocation && (
+                                <Button variant="outline" onClick={handleLocationSearch} className="w-full">
+                                    <FaMapMarkerAlt className="mr-2" />
+                                    Search Near My Location
+                                </Button>
+                            )}
+
                             <div>
                                 <label className="block text-sm font-medium mb-1">Sort By</label>
                                 <Select value={filters.sortBy} onValueChange={(value) => handleFilterChange('sortBy', value)}>
@@ -244,6 +233,7 @@ const FilterControls = ({ filters, setFilters }) => {
                                         <SelectItem value="oldest_first">Oldest First</SelectItem>
                                         <SelectItem value="price_low_high">Price: Low to High</SelectItem>
                                         <SelectItem value="price_high_low">Price: High to Low</SelectItem>
+                                        {userLocation && <SelectItem value="distance_closest">Distance: Closest First</SelectItem>}
                                     </SelectContent>
                                 </Select>
                             </div>
@@ -261,21 +251,71 @@ const RoomsPage = ({ headerContent }) => {
     const [error, setError] = useState(null);
 
     const [filters, setFilters] = useState({
-        searchQuery: '',
+        searchQuery: '', // This will be debounced
         minPrice: '',
         maxPrice: '',
         gender: 'any',
-        roomType: '',
-        bathroom: 'any',
-        kitchen: false,
+        roomType: 'all',
         sortBy: 'newest_first',
+        // Location-based search filters
+        userLat: null,
+        userLng: null,
+        maxDistance: 5, // Default 5km
     });
 
+    const { user } = useAuth(); // Get user context
+    const [userLocation, setUserLocation] = useState(null);
+
+    // Get user's location from their profile (assuming it's stored)
+    useEffect(() => {
+        if (user?.profile?.college_location) {
+            setUserLocation({
+                lat: user.profile.college_location.lat,
+                lng: user.profile.college_location.lng
+            });
+        } else if (user?.profile?.current_location) {
+            setUserLocation({
+                lat: user.profile.current_location.lat,
+                lng: user.profile.current_location.lng
+            });
+        }
+    }, [user]);
+
+    // Debounced searchQuery (only this value is debounced)
+    const debouncedSearchQuery = useDebounce(filters.searchQuery, 500); // 500ms delay
+
+    // Memoized filters object (excluding searchQuery which is debounced)
+    const memoizedFilters = useMemo(() => {
+        return {
+            searchQuery: debouncedSearchQuery, // Use debounced value
+            minPrice: filters.minPrice,
+            maxPrice: filters.maxPrice,
+            gender: filters.gender,
+            roomType: filters.roomType,
+            sortBy: filters.sortBy,
+            userLat: filters.userLat,
+            userLng: filters.userLng,
+            maxDistance: filters.maxDistance,
+        };
+    }, [
+        debouncedSearchQuery, // Dependency: when this changes, memoizedFilters recalculates
+        filters.minPrice,
+        filters.maxPrice,
+        filters.gender,
+        filters.roomType,
+        filters.sortBy,
+        filters.userLat,
+        filters.userLng,
+        filters.maxDistance
+    ]);
+
+    // Fetch rooms effect - depends on memoizedFilters
     useEffect(() => {
         const fetchRooms = async () => {
+            setLoading(true);
             try {
-                setLoading(true);
-                const results = await getRooms(filters);
+                // Pass all filters including location to the API
+                const results = await getRooms(memoizedFilters);
                 setRooms(results || []);
             } catch (err) {
                 setError('Failed to fetch rooms. Please try again later.');
@@ -286,7 +326,7 @@ const RoomsPage = ({ headerContent }) => {
         };
 
         fetchRooms();
-    }, [filters]);
+    }, [memoizedFilters]); // Dependency: only runs when memoizedFilters changes
 
     return (
         <div className="min-h-screen bg-gray-50">
@@ -299,7 +339,7 @@ const RoomsPage = ({ headerContent }) => {
                     </p>
                 </div>
 
-                <FilterControls filters={filters} setFilters={setFilters} />
+                <FilterControls filters={filters} setFilters={setFilters} userLocation={userLocation} />
 
                 {loading ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -326,11 +366,32 @@ const RoomsPage = ({ headerContent }) => {
                                 Showing <span className="font-semibold">{rooms.length}</span> results
                             </p>
                         </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <motion.div
+                            initial="hidden"
+                            animate="visible"
+                            variants={{
+                                hidden: { opacity: 0 },
+                                visible: {
+                                    opacity: 1,
+                                    transition: {
+                                        staggerChildren: 0.1
+                                    }
+                                }
+                            }}
+                            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+                        >
                             {rooms.map(room => (
-                                <RoomCard key={room.room_id} room={room} />
+                                <motion.div
+                                    key={room.room_id}
+                                    variants={{
+                                        hidden: { opacity: 0, y: 20 },
+                                        visible: { opacity: 1, y: 0 }
+                                    }}
+                                >
+                                    <RoomCard room={room} />
+                                </motion.div>
                             ))}
-                        </div>
+                        </motion.div>
                     </>
                 ) : (
                     <div className="text-center py-12">
@@ -344,10 +405,11 @@ const RoomsPage = ({ headerContent }) => {
                             minPrice: '',
                             maxPrice: '',
                             gender: 'any',
-                            roomType: '',
-                            bathroom: 'any',
-                            kitchen: false,
+                            roomType: 'all',
                             sortBy: 'newest_first',
+                            userLat: null,
+                            userLng: null,
+                            maxDistance: 5,
                         })}>
                             Reset Filters
                         </Button>

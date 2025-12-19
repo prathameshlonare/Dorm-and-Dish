@@ -14,7 +14,10 @@ module.exports = {
     extend: {
       colors: {
         // Navin HSL colors sathi CSS variables vapru, jeणेकरून ekach thikani HSL value asel
-        
+        'custom-green': {
+          500: 'rgb(22, 163, 74)',
+          600: 'rgb(16, 128, 55)',
+        },
         // 1. Sidebar Colors (Used Directly)
         'sidebar-dark': 'hsl(168 59% 14%)',      // Dark Green
         'sidebar-accent': 'hsl(95 24% 51%)',     // Light Green/Moss Green

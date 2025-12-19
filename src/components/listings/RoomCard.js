@@ -1,82 +1,99 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { FaStar } from 'react-icons/fa';
-
+import { FaBed } from 'react-icons/fa'; 
+// Shadcn components
+import { Card, CardContent } from "components/ui/card";
+import { Badge } from "components/ui/badge";
+import { Button } from "components/ui/button";
 
 const RoomCard = ({ room }) => {
-    // --- STATUS LOGIC (He barobar ahe) ---
-    const rawStatus = (room.status || '').toLowerCase();
-    let isAvailable = rawStatus === 'approved' || rawStatus === 'available';
-    const availabilityText = isAvailable ? 'Available' : 'Booked';
-    const statusColor = isAvailable ? '#4CAF50' : '#F44336';
+    // Basic details kadhun ghya
+    const { 
+        room_id, 
+        cover_photo_url, 
+        title, 
+        description, 
+        rent, 
+        roomType, 
+        facilities = [] 
+    } = room;
 
-    // --- RATING LOGIC (He barobar ahe) ---
-    const rating = room.rating || 0;
-    const fullStars = Math.floor(rating);
-    const hasHalfStar = rating % 1 !== 0;
+    // Kahi mukhya facilities dakhva
+    const highlightFacilities = facilities.slice(0, 3);
+    const remainingCount = facilities.length - highlightFacilities.length;
 
-    // --- IMAGE DISPLAY LOGIC (Ha bhag thik kela ahe) ---
-    const getCoverImage = () => {
-        // <<< BADAL ITHE AHE >>>
-        // Apan ata 'cover_photo_url' he barobar nav vaprat ahot
-        if (room.cover_photo_url && typeof room.cover_photo_url === 'string') {
-            return room.cover_photo_url;
-        }
-        
-        // Ha fallback code juna project sathi asu shakto, to tasach thevuya
-        if (room.photos && Array.isArray(room.photos) && room.photos.length > 0) {
-            const firstPhoto = room.photos[0];
-            return typeof firstPhoto === 'string' ? firstPhoto : firstPhoto.S;
-        }
-        
-        return null; // Jar kahi sapadle nahi tar null
-    };
-
-    const coverImageUrl = getCoverImage();
+    // Room type sathi icon select kara
+    const RoomTypeIcon = FaBed; 
 
     return (
-        <div className="card">
-            <div className="room-status" style={{ backgroundColor: statusColor }}>
-                {availabilityText} 
-            </div>
-
-            {/* Actual Image Display */}
-            {coverImageUrl ? (
-                // Jar URL sapadli tar <img> tag dakhva
-                <img 
-                    src={coverImageUrl} 
-                    alt={room.title || 'Room Image'}
-                    className="card-image"
-                    loading='lazy'
-                />
-            ) : (
-                // Jar URL sapadli nahi tar placeholder dakhva
-                <div className="card-image-placeholder"></div>
-            )}
-
-            <div className="card-body">
-                <h3>{room.title}</h3>
-
-                <div className="room-rating">
-                    {[...Array(5)].map((_, i) => (
-                        <FaStar
-                            key={i}
-                            color={i < fullStars ? "#FFC107" : "#e4e5e9"}
-                            size={16}
-                            style={{ opacity: (i < rating && i >= fullStars && hasHalfStar) ? 0.5 : 1 }}
+        <Card className="overflow-hidden shadow-md hover:shadow-lg transition-shadow duration-300 group border border-gray-200 bg-white">
+            <div className="relative">
+                {/* Image */}
+                <Link to={`/room/${room_id}`} className="block">
+                    {cover_photo_url ? (
+                        <img 
+                            src={cover_photo_url} 
+                            alt={title || 'Room Image'}
+                            className="w-full h-52 object-cover"
+                            loading='lazy'
                         />
-                    ))}
-                    <span className="rating-value">{rating > 0 ? rating.toFixed(1) : 'No Rating'}</span>
+                    ) : (
+                        <div className="w-full h-52 bg-gray-200 flex items-center justify-center">
+                            <span className="text-gray-500">No Image Available</span>
+                        </div>
+                    )}
+                </Link>
+                
+                {/* Rent Badge (Image chya var) */}
+                <Badge 
+                    variant="secondary" 
+                    className="absolute top-3 right-3 bg-green-900/80 text-white font-bold border-none text-sm py-1 px-3"
+                >
+                    ₹{rent.toLocaleString('en-IN')}
+                </Badge>
+            </div>
+            
+            {/* Custom Padding for Card Content */}
+            <CardContent className="p-4 space-y-3">
+                {/* Title */}
+                <h3 className="text-lg font-bold text-gray-800 truncate group-hover:text-primary transition-colors">
+                    <Link to={`/room/${room_id}`}>{title}</Link>
+                </h3>
+
+                {/* Description */}
+                <p className="text-sm text-gray-600 line-clamp-2 h-[40px]">
+                    {description || "No description available."}
+                </p>
+
+                {/* Room Type (Icon sobat) */}
+                <div className="flex items-center gap-2 text-gray-500 text-sm">
+                    <RoomTypeIcon className="w-4 h-4" />
+                    <span className="capitalize">{roomType} Sharing</span>
                 </div>
 
-                <p className="rent">₹{room.rent} / month</p>
-                <p className="facilities">Facilities: {Array.isArray(room.facilities) ? room.facilities.join(', ') : 'N/A'}</p>
-
-                <Link to={`/room/${room.room_id}`} className="btn-card">
-                    View Details
+                {/* Facilities (Icons sobat) */}
+                <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500 border-t pt-3 mt-3">
+                    {highlightFacilities.map((facility, index) => (
+                        <Badge key={index} variant="outline" className="py-1 px-2 font-normal">
+                            {facility}
+                        </Badge>
+                    ))}
+                    {remainingCount > 0 && (
+                        <span className="font-semibold text-gray-400">+{remainingCount} more</span>
+                    )}
+                </div>
+                
+                {/* View Details Button */}
+                <Link to={`/room/${room_id}`} className="block w-full pt-2">
+                    <Button 
+                        variant="default" 
+                        className="w-full bg-green-700 hover:bg-green-800 text-white font-semibold rounded-lg"
+                    >
+                        View Details
+                    </Button>
                 </Link>
-            </div>
-        </div>
+            </CardContent>
+        </Card>
     );
 };
 

@@ -83,50 +83,57 @@ async function apiRequest(method, path, body = null, requireAuth = true) {
 
 // ===== PUBLIC GET REQUESTS (no auth required) =====
 export const getRooms = (filters) => {
-    // Ek helper object banva jyatch fakt active filters astil
-    const activeFilters = {};
+    // Construct query parameters object
+    const queryParams = new URLSearchParams();
+    
+    // Add all filters to query params
+    if (filters.searchQuery) queryParams.append('search', filters.searchQuery);
+    if (filters.minPrice) queryParams.append('minPrice', filters.minPrice);
+    if (filters.maxPrice) queryParams.append('maxPrice', filters.maxPrice);
+    if (filters.gender && filters.gender !== 'any') queryParams.append('gender', filters.gender);
+    if (filters.roomType && filters.roomType !== 'all') queryParams.append('roomType', filters.roomType);
+    if (filters.bathroom && filters.bathroom !== 'any') queryParams.append('bathroom', filters.bathroom);
+    if (filters.sortBy) queryParams.append('sortBy', filters.sortBy);
+    
+    // Add location-based search parameters
+    if (filters.userLat) queryParams.append('userLat', filters.userLat);
+    if (filters.userLng) queryParams.append('userLng', filters.userLng);
+    if (filters.maxDistance) queryParams.append('maxDistance', filters.maxDistance);
 
-    // Pratyek filter check kara ani jar to set asel tarach object madhe add kara
-    if (filters.searchQuery) activeFilters.search = filters.searchQuery;
-    if (filters.minPrice) activeFilters.minPrice = filters.minPrice;
-    if (filters.maxPrice) activeFilters.maxPrice = filters.maxPrice;
-    if (filters.gender && filters.gender !== 'any') activeFilters.gender = filters.gender;
-    if (filters.bathroom && filters.bathroom !== 'any') activeFilters.bathroom = filters.bathroom;
-    if (filters.sortBy) activeFilters.sortBy = filters.sortBy;
+    // Add kitchen filter
+    if (filters.kitchen) queryParams.append('kitchen', 'true');
 
-    // Checkbox groups (arrays) sathi
-    if (filters.roomType && filters.roomType.length > 0) {
-        activeFilters.roomType = filters.roomType.join(','); // e.g., "single,double"
-    }
-
-    // Single checkbox sathi
-    if (filters.kitchen) activeFilters.kitchen = 'true';
-
-    // Helper object la URL query string madhe convert kara
-    const queryParams = new URLSearchParams(activeFilters);
-
-    // Final path banva
     const path = `/rooms?${queryParams.toString()}`;
-
+    
     // Public request - requireAuth: false
     return apiRequest(get, path, null, false);
 };
 
-export const getMess = () => {
-    // Public request - requireAuth: false
-    return apiRequest(get, '/mess', null, false);
+
+export const getMess = (filters) => {
+    const activeFilters = {};
+
+    if (filters.searchQuery) activeFilters.searchQuery = filters.searchQuery;
+    if (filters.minPrice) activeFilters.minPrice = filters.minPrice;
+    if (filters.maxPrice) activeFilters.maxPrice = filters.maxPrice;
+    if (filters.messType && filters.messType !== 'all') activeFilters.messType = filters.messType;
+    if (filters.sortBy) activeFilters.sortBy = filters.sortBy;
+
+    const queryParams = new URLSearchParams(activeFilters);
+    const path = `/mess?${queryParams.toString()}`;
+
+    return apiRequest(get, path, null, false); // Public request - requireAuth: false
 };
 
 export const getItemById = (itemType, itemId) => {
     const basePath = itemType === 'mess' ? 'mess' : `${itemType}s`;
     const path = `/${basePath}/${itemId}`;
-    // Public request - requireAuth: false
     return apiRequest(get, path, null, false);
 };
 
 // ===== PROTECTED REQUESTS (auth required) =====
 export const createRoom = (roomData) => {
-    return apiRequest(post, '/rooms', roomData, true); // requireAuth: true
+    return apiRequest(post, '/rooms', roomData, true);
 };
 
 export const createMess = (messData) => {
