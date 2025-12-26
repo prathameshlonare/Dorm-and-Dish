@@ -148,7 +148,7 @@ const HomePage = () => {
     return (
         <div className="min-h-screen bg-white overflow-x-hidden font-times">
             {/* Search Bar Section - MOVED ABOVE HERO SECTION */}
-            <div className="w-full px-4 sm:px-6 lg:px-8 relative z-20 mt-0 md:mt-12 mb-0"
+            <div className="w-full px-4 sm:px-6 lg:px-8 relative z-20 mt-0 md:mt-0 mb-0"
                 style={{
                     background: 'linear-gradient(to bottom right, hsla(147, 39%, 45%, 1.00), hsl(168 59% 14%))'
                 }}>
@@ -302,7 +302,7 @@ const HomePage = () => {
                 initial={{ opacity: 0, y: 50 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.8, ease: "easeOut", delay: 0.2 }}
-                className="relative min-h-[70vh] pt-12 pb-16 overflow-hidden" // Changed from min-h-[90vh] and pb-32
+                className="relative min-h-[60vh] pt-12 pb-16 overflow-hidden" // Changed from min-h-[90vh] and pb-32
                 style={{
                     background: 'linear-gradient(to bottom right, hsla(147, 39%, 45%, 1.00), hsl(168 59% 14%))'
                 }}

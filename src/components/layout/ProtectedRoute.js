@@ -1,7 +1,7 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
-import Spinner from '../common/Spinner'; // Apan ha component banavu
+import Spinner from '../common/Spinner'; 
 
 const ProtectedRoute = ({ children, roles }) => {
     const { user, loading } = useAuth();

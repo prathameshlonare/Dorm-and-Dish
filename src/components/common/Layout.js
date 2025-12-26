@@ -4,10 +4,13 @@ import { Link, useNavigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { signOut } from 'aws-amplify/auth';
 import Sidebar from './Sidebar';
-import { FaBars, FaUserCircle } from 'react-icons/fa';
+import { FaBars, FaUserCircle, FaSignOutAlt, FaCalendarAlt, FaCog, FaQuestionCircle, FaStar } from 'react-icons/fa';
 import { cn } from '../../lib/utils';
 import { Button } from '../../components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '../ui/sheet';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '../../components/ui/dropdown-menu';
+import { Badge } from '../../components/ui/badge';
+import ProfileCompletionNotification from '../../components/profile/ProfileCompletionNotification';
 
 const Layout = () => {
     const { user } = useAuth();
@@ -29,18 +32,29 @@ const Layout = () => {
     };
 
     // Header cha title dynamically page nusar set kara
-    let headerTitle = "Find Your Perfect Stay";
+    let headerTitle = "Dorm & Dish";
     if (location.pathname.includes('/create-room')) headerTitle = "Create a New Room Listing";
     if (location.pathname.includes('/create-mess')) headerTitle = "Create a New Mess Listing";
     if (location.pathname.startsWith('/admin')) headerTitle = "Admin Panel";
     if (location.pathname === '/dashboard') headerTitle = "My Bookings";
 
+    // Get user name from attributes (if available)
+    const givenName = user?.attributes?.given_name || '';
+    const familyName = user?.attributes?.family_name || '';
+    const userName = (givenName && familyName)
+        ? `${givenName} ${familyName}`
+        : (user?.attributes?.name || user?.username || "User");
+
+    const userRole = role?.charAt(0).toUpperCase() + role?.slice(1) || "Guest";
+
     return (
         <div className="min-h-screen bg-gray-100 flex flex-col">
+            {/* Reserve space for absolute header — this ensures consistent spacing across ALL pages */}
+            <div className="h-16" aria-hidden="true"></div>
 
             {/* Header - Globally Transparent & Absolute */}
             <header className={cn(
-                "absolute top-0 left-0 right-0 bg-[rgb(216,179,118)] p-4 flex justify-between items-center z-40 transition-all duration-300",
+                "fixed top-0 left-0 right-0 bg-[rgb(216,179,118)] p-4 flex justify-between items-center z-40 transition-all duration-300",
                 isHomepage ? "text-brown/90" : "text-gray-800"
             )}>
                 <div className="flex items-center gap-4">
@@ -76,15 +90,120 @@ const Layout = () => {
                 <div className="flex items-center gap-4">
                     {user ? (
                         <>
-                            <span className={cn(
-                                "px-3 py-1 text-xs font-semibold rounded-full text-white transition-colors duration-200 hidden sm:inline-block",
-                                role === 'admin' ? 'bg-red-600' :
-                                    role === 'owner' ? 'bg-blue-600' : 'bg-green-600'
-                            )}>
-                                {role.toUpperCase()}
-                            </span>
-                            <Button variant="ghost" onClick={handleLogout} className={cn("transition-colors duration-200 hidden sm:flex", isHomepage ? "text-white/80 hover:text-white" : "text-gray-600 hover:text-gray-900")}>Logout</Button>
-                            <FaUserCircle size={28} className={cn(isHomepage ? "text-white/80" : "text-gray-600")} />
+                            {/* User Profile Dropdown */}
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button
+                                        variant="ghost"
+                                        className="relative h-10 w-10 rounded-full p-0"
+                                    >
+                                        <div className="absolute top-0 right-0 h-2 w-2 rounded-full bg-green-500" />
+                                        <FaUserCircle size={24} className="text-gray-600" />
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent className="w-80" align="end" forceMount>
+                                    {/* User Header */}
+                                    <div className="flex items-center p-4">
+                                        <div className="flex-shrink-0">
+                                            <div className="w-12 h-12 rounded-full bg-gray-200 flex items-center justify-center">
+                                                <span className="text-sm">{userName.charAt(0).toUpperCase()}</span>
+                                            </div>
+                                        </div>
+                                        <div className="ml-3">
+                                            <p className="font-medium">{userName}</p>
+                                            <p className="text-xs text-gray-500">{userRole} Member</p>
+                                            <Link to="/profile/complete" className="text-green-600 text-xs">View Profile →</Link>
+                                        </div>
+                                    </div>
+                                    <DropdownMenuSeparator />
+
+                                    {/* Menu Items */}
+                                    <DropdownMenuItem>
+                                        <div className="flex items-center w-full">
+                                            <div className="w-5 h-5 mr-2">
+                                                <FaUserCircle className="text-gray-500" />
+                                            </div>
+                                            <span>My Profile</span>
+                                        </div>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem>
+                                        <div className="flex items-center w-full">
+                                            <div className="w-5 h-5 mr-2">
+                                                <FaCalendarAlt className="text-gray-500" />
+                                            </div>
+                                            <span>My Bookings</span>
+                                            <Badge variant="secondary" className="ml-auto">2 Active</Badge>
+                                        </div>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem>
+                                        <div className="flex items-center w-full">
+                                            <div className="w-5 h-5 mr-2">
+                                                <FaCog className="text-gray-500" />
+                                            </div>
+                                            <span>Settings</span>
+                                        </div>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+
+                                    {/* Saved Spaces
+                                    <DropdownMenuLabel>Saved Spaces</DropdownMenuLabel>
+                                    <DropdownMenuItem>
+                                        <div className="flex items-center w-full">
+                                            <div className="w-10 h-10 rounded-md bg-gray-100 mr-2 flex items-center justify-center">
+                                                <img
+                                                    src="/images/room-placeholder.jpg"
+                                                    alt="Greenwood Dorms"
+                                                    className="w-10 h-10 rounded-md object-cover"
+                                                />
+                                            </div>
+                                            <div className="flex-1">
+                                                <p className="text-sm font-medium">Greenwood Dorms</p>
+                                                <div className="flex items-center text-xs text-yellow-500">
+                                                    <FaStar className="text-xs" />
+                                                    <span className="ml-1">4.8 (120)</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem>
+                                        <div className="flex items-center w-full">
+                                            <div className="w-10 h-10 rounded-md bg-gray-100 mr-2 flex items-center justify-center">
+                                                <img
+                                                    src="/images/mess-placeholder.jpg"
+                                                    alt="Mom's Tiffin Svc"
+                                                    className="w-10 h-10 rounded-md object-cover"
+                                                />
+                                            </div>
+                                            <div className="flex-1">
+                                                <p className="text-sm font-medium">Mom's Tiffin Svc</p>
+                                                <div className="flex items-center text-xs text-yellow-500">
+                                                    <FaStar className="text-xs" />
+                                                    <span className="ml-1">4.9 (85)</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </DropdownMenuItem> */}
+                                    <DropdownMenuSeparator />
+
+                                    {/* Help & Logout */}
+                                    <DropdownMenuItem>
+                                        <div className="flex items-center w-full">
+                                            <div className="w-5 h-5 mr-2">
+                                                <FaQuestionCircle className="text-gray-500" />
+                                            </div>
+                                            <span>Help & Support</span>
+                                        </div>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem className="text-red-600" onClick={handleLogout}>
+                                        <div className="flex items-center w-full">
+                                            <div className="w-5 h-5 mr-2">
+                                                <FaSignOutAlt className="text-red-600" />
+                                            </div>
+                                            <span>Log Out</span>
+                                        </div>
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
                         </>
                     ) : (
                         <>
@@ -100,10 +219,7 @@ const Layout = () => {
             </header>
 
             {/* Main Content */}
-            <main className={cn(
-                "flex-1",
-                !isHomepage && "pt-20 p-6" // Add top padding for non-homepage content to account for absolute header
-            )}>
+            <main className="flex-1">
                 <motion.div
                     key={location.pathname}
                     initial={{ opacity: 0, y: 20 }}
@@ -112,6 +228,8 @@ const Layout = () => {
                     transition={{ duration: 0.3, ease: "easeInOut" }}
                     className="h-full"
                 >
+                    {/* Add Profile Completion Notification */}
+                    <ProfileCompletionNotification user={user} />
                     <Outlet />
                 </motion.div>
             </main>

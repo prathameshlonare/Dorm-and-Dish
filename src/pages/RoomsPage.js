@@ -5,7 +5,7 @@ import { Input } from '../components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Button } from '../components/ui/button';
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '../components/ui/sheet';
-import { FaFilter, FaBed, FaMale, FaFemale, FaRupeeSign, FaSearch, FaMapMarkerAlt } from 'react-icons/fa';
+import { FaFilter, FaBed, FaMale, FaFemale, FaRupeeSign, FaSearch, FaMapMarkerAlt, FaBars, FaList } from 'react-icons/fa';
 import { Link, useNavigate } from 'react-router-dom';
 import RoomCard from '../components/listings/RoomCard';
 import Spinner from '../components/common/Spinner';
@@ -56,15 +56,14 @@ const FilterControls = ({ filters, setFilters, userLocation }) => {
     return (
         <div className="mb-6">
             {/* Desktop Filters */}
-            <div className="hidden md:flex flex-wrap items-center gap-4 p-4 bg-gray-50 rounded-xl border border-gray-200">
-                <div className="flex items-center gap-2">
+            <div className="hidden md:flex flex-wrap items-center gap-4 p-4 bg-white rounded-xl border border-gray-200 shadow-sm">
+                <div className="flex items-center gap-2 flex-1 min-w-[250px]">
                     <FaSearch className="text-gray-400" />
-                    {/* CHANGED: Use debounced search input */}
                     <Input
-                        placeholder="Search by location or title..."
+                        placeholder="Search by location or room title..."
                         value={filters.searchQuery}
                         onChange={(e) => handleFilterChange('searchQuery', e.target.value)}
-                        className="max-w-xs"
+                        className="w-full"
                     />
                 </div>
 
@@ -72,15 +71,15 @@ const FilterControls = ({ filters, setFilters, userLocation }) => {
                     <FaRupeeSign className="text-gray-400" />
                     <Input
                         type="number"
-                        placeholder="Min Rent"
+                        placeholder="Min"
                         value={filters.minPrice}
                         onChange={(e) => handleFilterChange('minPrice', e.target.value)}
                         className="max-w-[100px]"
                     />
-                    <span className="text-gray-400">to</span>
+                    <span className="text-gray-400">-</span>
                     <Input
                         type="number"
-                        placeholder="Max Rent"
+                        placeholder="Max"
                         value={filters.maxPrice}
                         onChange={(e) => handleFilterChange('maxPrice', e.target.value)}
                         className="max-w-[100px]"
@@ -90,8 +89,8 @@ const FilterControls = ({ filters, setFilters, userLocation }) => {
                 <div className="flex items-center gap-2">
                     <FaBed className="text-gray-400" />
                     <Select value={filters.roomType} onValueChange={(value) => handleFilterChange('roomType', value)}>
-                        <SelectTrigger className="w-[120px]">
-                            <SelectValue placeholder="Room Type" />
+                        <SelectTrigger className="w-[150px]">
+                            <SelectValue placeholder="All Types" />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="all">All Types</SelectItem>
@@ -103,33 +102,9 @@ const FilterControls = ({ filters, setFilters, userLocation }) => {
                 </div>
 
                 <div className="flex items-center gap-2">
-                    {filters.gender === 'boys' ? <FaMale className="text-blue-500" /> :
-                        filters.gender === 'girls' ? <FaFemale className="text-pink-500" /> :
-                            <span className="text-gray-400">Any</span>}
-                    <Select value={filters.gender} onValueChange={(value) => handleFilterChange('gender', value)}>
-                        <SelectTrigger className="w-[120px]">
-                            <SelectValue placeholder="Gender" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="any">Any</SelectItem>
-                            <SelectItem value="boys">Boys</SelectItem>
-                            <SelectItem value="girls">Girls</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </div>
-
-                {/* Location-Based Search Button */}
-                {userLocation && (
-                    <Button variant="outline" size="sm" onClick={handleLocationSearch}>
-                        <FaMapMarkerAlt className="mr-2" />
-                        Near Me
-                    </Button>
-                )}
-
-                <div className="flex items-center gap-2">
                     <Select value={filters.sortBy} onValueChange={(value) => handleFilterChange('sortBy', value)}>
-                        <SelectTrigger className="w-[150px]">
-                            <SelectValue placeholder="Sort By" />
+                        <SelectTrigger className="w-[180px]">
+                            <SelectValue placeholder="Recommended" />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="newest_first">Newest First</SelectItem>
@@ -140,106 +115,97 @@ const FilterControls = ({ filters, setFilters, userLocation }) => {
                         </SelectContent>
                     </Select>
                 </div>
+
+                {/* Map View Toggle */}
+                <div className="ml-auto flex items-center gap-2">
+                    <span className="text-sm text-gray-500">Map View</span>
+                    <Button variant="outline" size="sm" className="w-10 h-6 p-0">
+                        <FaMapMarkerAlt className="text-green-700" />
+                    </Button>
+                </div>
             </div>
 
             {/* Mobile Filters */}
             <div className="md:hidden">
-                <Sheet>
-                    <SheetTrigger asChild>
-                        <Button variant="outline" className="w-full">
-                            <FaFilter className="mr-2" /> Filters
-                        </Button>
-                    </SheetTrigger>
-                    <SheetContent side="bottom" className="h-[80vh] overflow-y-auto">
-                        <SheetTitle className="mb-4">Filter Rooms</SheetTitle>
+                <div className="flex items-center justify-between mb-4">
+                    <Sheet>
+                        <SheetTrigger asChild>
+                            <Button variant="outline" className="w-full">
+                                <FaFilter className="mr-2" /> Filters
+                            </Button>
+                        </SheetTrigger>
+                        <SheetContent side="bottom" className="h-[80vh] overflow-y-auto">
+                            <SheetTitle className="mb-4">Filter Rooms</SheetTitle>
 
-                        <div className="space-y-4">
-                            <div>
-                                <label className="block text-sm font-medium mb-1">Search Location/Title</label>
-                                {/* CHANGED: Use debounced search input */}
-                                <Input
-                                    placeholder="Search by location or title..."
-                                    value={filters.searchQuery}
-                                    onChange={(e) => handleFilterChange('searchQuery', e.target.value)}
-                                />
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-4">
                                 <div>
-                                    <label className="block text-sm font-medium mb-1">Min Rent</label>
+                                    <label className="block text-sm font-medium mb-1">Search Location/Title</label>
                                     <Input
-                                        type="number"
-                                        placeholder="Min"
-                                        value={filters.minPrice}
-                                        onChange={(e) => handleFilterChange('minPrice', e.target.value)}
+                                        placeholder="Search by location or title..."
+                                        value={filters.searchQuery}
+                                        onChange={(e) => handleFilterChange('searchQuery', e.target.value)}
                                     />
                                 </div>
+
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="block text-sm font-medium mb-1">Min Rent</label>
+                                        <Input
+                                            type="number"
+                                            placeholder="Min"
+                                            value={filters.minPrice}
+                                            onChange={(e) => handleFilterChange('minPrice', e.target.value)}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium mb-1">Max Rent</label>
+                                        <Input
+                                            type="number"
+                                            placeholder="Max"
+                                            value={filters.maxPrice}
+                                            onChange={(e) => handleFilterChange('maxPrice', e.target.value)}
+                                        />
+                                    </div>
+                                </div>
+
                                 <div>
-                                    <label className="block text-sm font-medium mb-1">Max Rent</label>
-                                    <Input
-                                        type="number"
-                                        placeholder="Max"
-                                        value={filters.maxPrice}
-                                        onChange={(e) => handleFilterChange('maxPrice', e.target.value)}
-                                    />
+                                    <label className="block text-sm font-medium mb-1">Room Type</label>
+                                    <Select value={filters.roomType} onValueChange={(value) => handleFilterChange('roomType', value)}>
+                                        <SelectTrigger>
+                                            <SelectValue placeholder="Select Room Type" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="all">All Types</SelectItem>
+                                            <SelectItem value="single">Single</SelectItem>
+                                            <SelectItem value="double">Double</SelectItem>
+                                            <SelectItem value="triple">Triple</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium mb-1">Sort By</label>
+                                    <Select value={filters.sortBy} onValueChange={(value) => handleFilterChange('sortBy', value)}>
+                                        <SelectTrigger>
+                                            <SelectValue placeholder="Sort Order" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="newest_first">Newest First</SelectItem>
+                                            <SelectItem value="oldest_first">Oldest First</SelectItem>
+                                            <SelectItem value="price_low_high">Price: Low to High</SelectItem>
+                                            <SelectItem value="price_high_low">Price: High to Low</SelectItem>
+                                            {userLocation && <SelectItem value="distance_closest">Distance: Closest First</SelectItem>}
+                                        </SelectContent>
+                                    </Select>
                                 </div>
                             </div>
-
-                            <div>
-                                <label className="block text-sm font-medium mb-1">Room Type</label>
-                                <Select value={filters.roomType} onValueChange={(value) => handleFilterChange('roomType', value)}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Select Room Type" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="all">All Types</SelectItem>
-                                        <SelectItem value="single">Single</SelectItem>
-                                        <SelectItem value="double">Double</SelectItem>
-                                        <SelectItem value="triple">Triple</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium mb-1">Gender</label>
-                                <Select value={filters.gender} onValueChange={(value) => handleFilterChange('gender', value)}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Select Gender" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="any">Any</SelectItem>
-                                        <SelectItem value="boys">Boys</SelectItem>
-                                        <SelectItem value="girls">Girls</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-
-                            {/* Location-Based Search Button */}
-                            {userLocation && (
-                                <Button variant="outline" onClick={handleLocationSearch} className="w-full">
-                                    <FaMapMarkerAlt className="mr-2" />
-                                    Search Near My Location
-                                </Button>
-                            )}
-
-                            <div>
-                                <label className="block text-sm font-medium mb-1">Sort By</label>
-                                <Select value={filters.sortBy} onValueChange={(value) => handleFilterChange('sortBy', value)}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Sort Order" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="newest_first">Newest First</SelectItem>
-                                        <SelectItem value="oldest_first">Oldest First</SelectItem>
-                                        <SelectItem value="price_low_high">Price: Low to High</SelectItem>
-                                        <SelectItem value="price_high_low">Price: High to Low</SelectItem>
-                                        {userLocation && <SelectItem value="distance_closest">Distance: Closest First</SelectItem>}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                        </div>
-                    </SheetContent>
-                </Sheet>
+                        </SheetContent>
+                    </Sheet>
+                    
+                    <Button variant="outline" size="sm" className="ml-2">
+                        <FaBars className="text-green-700" />
+                    </Button>
+                </div>
             </div>
         </div>
     );
@@ -331,15 +297,33 @@ const RoomsPage = ({ headerContent }) => {
     return (
         <div className="min-h-screen bg-gray-50">
             {headerContent}
-            <div className="container mx-auto px-4 py-8">
-                <div className="mb-8 text-center">
-                    <h1 className="text-4xl font-bold text-gray-800 mb-2">Find Your Perfect Room</h1>
-                    <p className="text-gray-600 max-w-2xl mx-auto">
-                        Discover comfortable and affordable rooms with the best amenities. Filter by your preferences to find the perfect match.
+            
+            {/* Green Header Banner */}
+            <div className="bg-green-800 text-white py-12">
+                <div className="container mx-auto px-4">
+                    <h1 className="text-5xl font-bold text-center mb-8">
+                        Find Your Perfect <span className="text-yellow-200">Student Home</span>
+                    </h1>
+                    <p className="text-center text-gray-200 max-w-2xl mx-auto">
+                        Discover comfortable, affordable rooms tailored for students. Filter by budget, amenities, and location to find your ideal match.
                     </p>
                 </div>
-
+            </div>
+            
+            <div className="container mx-auto px-4 py-8">
                 <FilterControls filters={filters} setFilters={setFilters} userLocation={userLocation} />
+
+                {/* Results count */}
+                {rooms.length > 0 && !loading && (
+                    <div className="mb-4 flex justify-between items-center">
+                        <p className="text-gray-600">
+                            Showing <span className="font-semibold">{rooms.length}</span> properties
+                        </p>
+                        <Button variant="outline" className="text-green-700 hover:text-green-800 border-green-700">
+                            <FaFilter className="mr-2" /> Advanced Filters
+                        </Button>
+                    </div>
+                )}
 
                 {loading ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -360,39 +344,32 @@ const RoomsPage = ({ headerContent }) => {
                         </Button>
                     </div>
                 ) : rooms.length > 0 ? (
-                    <>
-                        <div className="mb-4 flex justify-between items-center">
-                            <p className="text-gray-600">
-                                Showing <span className="font-semibold">{rooms.length}</span> results
-                            </p>
-                        </div>
-                        <motion.div
-                            initial="hidden"
-                            animate="visible"
-                            variants={{
-                                hidden: { opacity: 0 },
-                                visible: {
-                                    opacity: 1,
-                                    transition: {
-                                        staggerChildren: 0.1
-                                    }
+                    <motion.div
+                        initial="hidden"
+                        animate="visible"
+                        variants={{
+                            hidden: { opacity: 0 },
+                            visible: {
+                                opacity: 1,
+                                transition: {
+                                    staggerChildren: 0.1
                                 }
-                            }}
-                            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
-                        >
-                            {rooms.map(room => (
-                                <motion.div
-                                    key={room.room_id}
-                                    variants={{
-                                        hidden: { opacity: 0, y: 20 },
-                                        visible: { opacity: 1, y: 0 }
-                                    }}
-                                >
-                                    <RoomCard room={room} />
-                                </motion.div>
-                            ))}
-                        </motion.div>
-                    </>
+                            }
+                        }}
+                        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+                    >
+                        {rooms.map(room => (
+                            <motion.div
+                                key={room.room_id}
+                                variants={{
+                                    hidden: { opacity: 0, y: 20 },
+                                    visible: { opacity: 1, y: 0 }
+                                }}
+                            >
+                                <RoomCard room={room} />
+                            </motion.div>
+                        ))}
+                    </motion.div>
                 ) : (
                     <div className="text-center py-12">
                         <FaSearch className="mx-auto text-gray-400 text-4xl mb-4" />
