@@ -299,7 +299,7 @@ const RoomsPage = ({ headerContent }) => {
             {headerContent}
             
             {/* Green Header Banner */}
-            <div className="bg-green-800 text-white py-12">
+            <div className="bg-green-900 py-12 px-4 text-white">
                 <div className="container mx-auto px-4">
                     <h1 className="text-5xl font-bold text-center mb-8">
                         Find Your Perfect <span className="text-yellow-200">Student Home</span>

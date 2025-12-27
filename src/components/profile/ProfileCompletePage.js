@@ -332,130 +332,130 @@ const ProfileCompletePage = () => {
             case 1: // Room Questions
                 return (
                     <div className="space-y-6">
-                    {/* Section 1: What type of room are you looking for? */}
-                    <div className="bg-blue-50 p-6 rounded-xl border border-blue-100 shadow-sm">
-                        <h3 className="text-lg font-medium mb-4 text-blue-800 flex items-center">
-                            <span className="bg-blue-100 p-2 rounded-lg mr-3">
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-blue-600" viewBox="0 0 20 20" fill="currentColor">
-                                    <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" />
-                                </svg>
-                            </span>
-                            1. What type of room are you looking for?
-                        </h3>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            {["private", "shared-2", "shared-3+"].map((type) => (
-                                <div
-                                    key={type}
-                                    className={`border rounded-xl p-4 cursor-pointer transition ${formData.room.roomType === type
-                                        ? "border-blue-400 bg-blue-100"
-                                        : "border-gray-200 hover:border-blue-200"
-                                        }`}
-                                    onClick={() =>
-                                        setFormData((prev) => ({
-                                            ...prev,
-                                            room: { ...prev.room, roomType: type },
-                                        }))
-                                    }
-                                >
-                                    <div className="flex justify-center mb-2">
-                                        {type === "private" && (
-                                            <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
-                                            </svg>
-                                        )}
-                                        {type === "shared-2" && (
-                                            <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a2 2 0 10-4 0v5a2 2 0 004 0V7z"></path>
-                                            </svg>
-                                        )}
-                                        {type === "shared-3+" && (
-                                            <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4.354a4 4 0 110 5.292M15 21H5a2 2 0 01-2-2v-4h14v4a2 2 0 01-2 2z"></path>
-                                            </svg>
-                                        )}
+                        {/* Section 1: What type of room are you looking for? */}
+                        <div className="bg-blue-50 p-6 rounded-xl border border-blue-100 shadow-sm">
+                            <h3 className="text-lg font-medium mb-4 text-blue-800 flex items-center">
+                                <span className="bg-blue-100 p-2 rounded-lg mr-3">
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-blue-600" viewBox="0 0 20 20" fill="currentColor">
+                                        <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" />
+                                    </svg>
+                                </span>
+                                1. What type of room are you looking for?
+                            </h3>
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                {["private", "shared-2", "shared-3+"].map((type) => (
+                                    <div
+                                        key={type}
+                                        className={`border-2 rounded-xl p-4 cursor-pointer transition-all duration-200 bg-white ${formData.room.roomType === type
+                                            ? "border-blue-500 bg-blue-50 shadow-md"
+                                            : "border-gray-200 hover:border-blue-300"
+                                            }`}
+                                        onClick={() =>
+                                            setFormData((prev) => ({
+                                                ...prev,
+                                                room: { ...prev.room, roomType: type },
+                                            }))
+                                        }
+                                    >
+                                        <div className="flex justify-center mb-2">
+                                            {type === "private" && (
+                                                <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                                                </svg>
+                                            )}
+                                            {type === "shared-2" && (
+                                                <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a2 2 0 10-4 0v5a2 2 0 004 0V7z"></path>
+                                                </svg>
+                                            )}
+                                            {type === "shared-3+" && (
+                                                <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4.354a4 4 0 110 5.292M15 21H5a2 2 0 01-2-2v-4h14v4a2 2 0 01-2 2z"></path>
+                                                </svg>
+                                            )}
+                                        </div>
+                                        <p className="text-center font-medium text-gray-800">
+                                            {type === "private" && "Private Room"}
+                                            {type === "shared-2" && "Shared (2)"}
+                                            {type === "shared-3+" && "Shared (3+)"}
+                                        </p>
+                                        <p className="text-center text-sm text-gray-500 mt-1">
+                                            {type === "private" && "Single Occupancy"}
+                                            {type === "shared-2" && "Double Occupancy"}
+                                            {type === "shared-3+" && "Dormitory Style"}
+                                        </p>
                                     </div>
-                                    <p className="text-center font-medium text-gray-800">
-                                        {type === "private" && "Private Room"}
-                                        {type === "shared-2" && "Shared (2)"}
-                                        {type === "shared-3+" && "Shared (3+)"}
-                                    </p>
-                                    <p className="text-center text-sm text-gray-500 mt-1">
-                                        {type === "private" && "Single Occupancy"}
-                                        {type === "shared-2" && "Double Occupancy"}
-                                        {type === "shared-3+" && "Dormitory Style"}
-                                    </p>
-                                </div>
-                            ))}
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Section 2: Budget Range */}
+                        <div className="bg-green-50 p-6 rounded-xl border border-green-100 shadow-sm">
+                            <h3 className="text-lg font-medium mb-4 text-green-800 flex items-center">
+                                <span className="bg-green-100 p-2 rounded-lg mr-3">
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-green-600" viewBox="0 0 20 20" fill="currentColor">
+                                        <path d="M8.433 7.418c.155-.103.346-.196.567-.267v1.698a2.305 2.305 0 01-.567-.267C8.07 8.34 8 8.114 8 8c0-.114.07-.34.433-.582zM11 12.849v-1.698c.22.071.412.164.567.267.364.243.433.468.433.582 0 .114-.07.34-.433.582a2.305 2.305 0 01-.567.267z" />
+                                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-13a1 1 0 10-2 0v.092a4.535 4.535 0 00-1.676.662C6.602 6.234 6 7.009 6 8c0 .99.602 1.765 1.324 2.246.48.32 1.054.545 1.676.662v1.941c-.391-.127-.68-.317-.843-.504a1 1 0 10-1.51 1.31c.562.649 1.413 1.076 2.353 1.253V15a1 1 0 102 0v-.092a4.535 4.535 0 001.676-.662C13.398 13.766 14 12.991 14 12c0-.99-.602-1.765-1.324-2.246A4.535 4.535 0 0011 9.092V7.151c.391.127.68.317.843.504a1 1 0 101.511-1.31c-.563-.649-1.413-1.076-2.354-1.253V5z" clipRule="evenodd" />
+                                    </svg>
+                                </span>
+                                2. What is your preferred budget range (monthly)?
+                            </h3>
+                            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                                {["₹2000", "₹2000 - ₹5000", "₹5000 - ₹8000", "₹8000+"].map((range) => (
+                                    <button
+                                        key={range}
+                                        type="button"
+                                        className={`border-2 rounded-lg p-3 transition-all duration-200 bg-white ${formData.room.budget === range
+                                            ? "border-green-500 bg-green-50 text-green-700 shadow-md font-semibold"
+                                            : "border-gray-200 hover:border-green-300"
+                                            }`}
+                                        onClick={() =>
+                                            setFormData((prev) => ({
+                                                ...prev,
+                                                room: { ...prev.room, budget: range },
+                                            }))
+                                        }
+                                    >
+                                        {range}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Section 3: Amenities */}
+                        <div className="bg-purple-50 p-6 rounded-xl border border-purple-100 shadow-sm">
+                            <h3 className="text-lg font-medium mb-4 text-purple-800 flex items-center">
+                                <span className="bg-purple-100 p-2 rounded-lg mr-3">
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-purple-600" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fillRule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clipRule="evenodd" />
+                                    </svg>
+                                </span>
+                                3. Do you have any specific amenities requirements?
+                            </h3>
+                            <div className="grid grid-cols-2 gap-3">
+                                {[
+                                    { id: "wifi", label: "Wi-Fi Internet" },
+                                    { id: "ac", label: "Air Conditioning" },
+                                    { id: "bathroom", label: "Attached Bathroom" },
+                                    { id: "study", label: "Study Table" },
+                                    { id: "laundry", label: "Laundry Facilities" },
+                                    { id: "parking", label: "Parking" },
+                                ].map((amenity) => (
+                                    <label key={amenity.id} className="flex items-center p-2">
+                                        <input
+                                            type="checkbox"
+                                            name="amenities"
+                                            value={amenity.id}
+                                            checked={formData.room.amenities.includes(amenity.id)}
+                                            onChange={handleRoomChange}
+                                            className="mr-2 w-4 h-4 text-purple-600 bg-purple-600 border-purple-600 rounded focus:ring-purple-500 focus:ring-0"
+                                        />
+                                        <span className="text-gray-700">{amenity.label}</span>
+                                    </label>
+                                ))}
+                            </div>
                         </div>
                     </div>
-                
-                    {/* Section 2: Budget Range */}
-                    <div className="bg-green-50 p-6 rounded-xl border border-green-100 shadow-sm">
-                        <h3 className="text-lg font-medium mb-4 text-green-800 flex items-center">
-                            <span className="bg-green-100 p-2 rounded-lg mr-3">
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-green-600" viewBox="0 0 20 20" fill="currentColor">
-                                    <path d="M8.433 7.418c.155-.103.346-.196.567-.267v1.698a2.305 2.305 0 01-.567-.267C8.07 8.34 8 8.114 8 8c0-.114.07-.34.433-.582zM11 12.849v-1.698c.22.071.412.164.567.267.364.243.433.468.433.582 0 .114-.07.34-.433.582a2.305 2.305 0 01-.567.267z" />
-                                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-13a1 1 0 10-2 0v.092a4.535 4.535 0 00-1.676.662C6.602 6.234 6 7.009 6 8c0 .99.602 1.765 1.324 2.246.48.32 1.054.545 1.676.662v1.941c-.391-.127-.68-.317-.843-.504a1 1 0 10-1.51 1.31c.562.649 1.413 1.076 2.353 1.253V15a1 1 0 102 0v-.092a4.535 4.535 0 001.676-.662C13.398 13.766 14 12.991 14 12c0-.99-.602-1.765-1.324-2.246A4.535 4.535 0 0011 9.092V7.151c.391.127.68.317.843.504a1 1 0 101.511-1.31c-.563-.649-1.413-1.076-2.354-1.253V5z" clipRule="evenodd" />
-                                </svg>
-                            </span>
-                            2. What is your preferred budget range (monthly)?
-                        </h3>
-                        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                            {["₹2000", "₹2000 - ₹5000", "₹5000 - ₹8000", "₹8000+"].map((range) => (
-                                <button
-                                    key={range}
-                                    type="button"
-                                    className={`border rounded-lg p-3 transition ${formData.room.budget === range
-                                        ? "border-green-400 bg-green-100 text-green-700"
-                                        : "border-gray-200 hover:border-green-200"
-                                        }`}
-                                    onClick={() =>
-                                        setFormData((prev) => ({
-                                            ...prev,
-                                            room: { ...prev.room, budget: range },
-                                        }))
-                                    }
-                                >
-                                    {range}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-                
-                    {/* Section 3: Amenities */}
-                    <div className="bg-purple-50 p-6 rounded-xl border border-purple-100 shadow-sm">
-                        <h3 className="text-lg font-medium mb-4 text-purple-800 flex items-center">
-                            <span className="bg-purple-100 p-2 rounded-lg mr-3">
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-purple-600" viewBox="0 0 20 20" fill="currentColor">
-                                    <path fillRule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clipRule="evenodd" />
-                                </svg>
-                            </span>
-                            3. Do you have any specific amenities requirements?
-                        </h3>
-                        <div className="grid grid-cols-2 gap-3">
-                            {[
-                                { id: "wifi", label: "Wi-Fi Internet" },
-                                { id: "ac", label: "Air Conditioning" },
-                                { id: "bathroom", label: "Attached Bathroom" },
-                                { id: "study", label: "Study Table" },
-                                { id: "laundry", label: "Laundry Facilities" },
-                                { id: "parking", label: "Parking" },
-                            ].map((amenity) => (
-                                <label key={amenity.id} className="flex items-center p-2 rounded-lg hover:bg-purple-100 transition-colors duration-200">
-                                    <input
-                                        type="checkbox"
-                                        name="amenities"
-                                        value={amenity.id}
-                                        checked={formData.room.amenities.includes(amenity.id)}
-                                        onChange={handleRoomChange}
-                                        className="mr-2 w-4 h-4 text-purple-600 border-purple-300 rounded focus:ring-purple-500"
-                                    />
-                                    <span className="text-gray-700">{amenity.label}</span>
-                                </label>
-                            ))}
-                        </div>
-                    </div>
-                </div>
                 );
 
             case 2: // Mess Questions
@@ -510,9 +510,9 @@ const ProfileCompletePage = () => {
                                 ].map((pref) => (
                                     <div
                                         key={pref.id}
-                                        className={`border rounded-xl p-4 cursor-pointer transition ${formData.mess.foodPref === pref.id
-                                            ? "border-green-400 bg-green-100"
-                                            : "border-gray-200 hover:border-green-200"
+                                        className={`border-2 rounded-xl p-4 cursor-pointer transition-all duration-200 bg-white ${formData.mess.foodPref === pref.id
+                                            ? "border-green-500 bg-green-50 shadow-md"
+                                            : "border-gray-200 hover:border-green-300"
                                             }`}
                                         onClick={() =>
                                             setFormData((prev) => ({
@@ -538,8 +538,12 @@ const ProfileCompletePage = () => {
                                                 </svg>
                                             )}
                                         </div>
-                                        <p className="text-center font-medium text-gray-800">{pref.label}</p>
-                                        <p className="text-center text-sm text-gray-500 mt-1">{pref.desc}</p>
+                                        <p className="text-center font-medium text-gray-800">
+                                            {pref.label}
+                                        </p>
+                                        <p className="text-center text-sm text-gray-500 mt-1">
+                                            {pref.desc}
+                                        </p>
                                     </div>
                                 ))}
                             </div>
@@ -564,9 +568,9 @@ const ProfileCompletePage = () => {
                                 ].map((service) => (
                                     <div
                                         key={service.id}
-                                        className={`border rounded-xl p-4 cursor-pointer transition ${formData.mess.serviceType === service.id
-                                            ? "border-purple-400 bg-purple-100"
-                                            : "border-gray-200 hover:border-purple-200"
+                                        className={`border-2 rounded-xl p-4 cursor-pointer transition-all duration-200 bg-white ${formData.mess.serviceType === service.id
+                                            ? "border-purple-500 bg-purple-50 shadow-md font-semibold"
+                                            : "border-gray-200 hover:border-purple-300"
                                             }`}
                                         onClick={() =>
                                             setFormData((prev) => ({
@@ -592,8 +596,12 @@ const ProfileCompletePage = () => {
                                                 </svg>
                                             )}
                                         </div>
-                                        <p className="text-center font-medium text-gray-800">{service.label}</p>
-                                        <p className="text-center text-sm text-gray-500 mt-1">{service.desc}</p>
+                                        <p className="text-center font-medium text-gray-800">
+                                            {service.label}
+                                        </p>
+                                        <p className="text-center text-sm text-gray-500 mt-1">
+                                            {service.desc}
+                                        </p>
                                     </div>
                                 ))}
                             </div>

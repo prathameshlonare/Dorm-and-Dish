@@ -35,38 +35,38 @@ const MessFilterControls = ({ filters, setFilters }) => {
     return (
         <div className="mb-6">
             {/* Desktop Filters */}
-            <div className="hidden md:flex flex-wrap items-center gap-4 p-4 bg-gray-50 rounded-xl border border-gray-200 shadow-sm">
-                <div className="flex items-center gap-2">
+            <div className="hidden md:flex items-center gap-4 p-4 bg-white rounded-xl border border-gray-200 shadow-lg">
+                <div className="flex items-center gap-2 flex-1">
                     <FaSearch className="text-gray-400" />
                     <Input
                         placeholder="Search by name or location..."
                         value={filters.searchQuery}
                         onChange={(e) => handleFilterChange('searchQuery', e.target.value)}
-                        className="max-w-xs"
+                        className="flex-1"
                     />
                 </div>
                 <div className="flex items-center gap-2">
                     <FaRupeeSign className="text-gray-400" />
                     <Input
                         type="number"
-                        placeholder="Min Price"
+                        placeholder="Min"
                         value={filters.minPrice}
                         onChange={(e) => handleFilterChange('minPrice', e.target.value)}
-                        className="max-w-[100px]"
+                        className="max-w-[80px]"
                     />
-                    <span className="text-gray-400">to</span>
+                    <span className="text-gray-400">-</span>
                     <Input
                         type="number"
-                        placeholder="Max Price"
+                        placeholder="Max"
                         value={filters.maxPrice}
                         onChange={(e) => handleFilterChange('maxPrice', e.target.value)}
-                        className="max-w-[100px]"
+                        className="max-w-[80px]"
                     />
                 </div>
                 <div className="flex items-center gap-2">
                     <FaUtensils className="text-gray-400" />
                     <Select value={filters.messType} onValueChange={(value) => handleFilterChange('messType', value)}>
-                        <SelectTrigger className="w-[140px]"><SelectValue placeholder="Mess Type" /></SelectTrigger>
+                        <SelectTrigger className="w-[140px]"><SelectValue placeholder="All Types" /></SelectTrigger>
                         <SelectContent>
                             <SelectItem value="all">All Types</SelectItem>
                             <SelectItem value="veg">Pure Veg</SelectItem>
@@ -77,7 +77,7 @@ const MessFilterControls = ({ filters, setFilters }) => {
                 </div>
                 <div className="flex items-center gap-2 ml-auto">
                     <Select value={filters.sortBy} onValueChange={(value) => handleFilterChange('sortBy', value)}>
-                        <SelectTrigger className="w-[150px]"><SelectValue placeholder="Sort By" /></SelectTrigger>
+                        <SelectTrigger className="w-[150px]"><SelectValue placeholder="Newest First" /></SelectTrigger>
                         <SelectContent>
                             <SelectItem value="newest_first">Newest First</SelectItem>
                             <SelectItem value="price_low_high">Price: Low to High</SelectItem>
@@ -91,7 +91,7 @@ const MessFilterControls = ({ filters, setFilters }) => {
             <div className="md:hidden">
                 <Sheet>
                     <SheetTrigger asChild>
-                        <Button variant="outline" className="w-full"><FaFilter className="mr-2" /> Filters</Button>
+                        <Button variant="outline" className="w-full"><FaFilter className="mr-2" /> Advanced Filters</Button>
                     </SheetTrigger>
                     <SheetContent side="bottom" className="h-[70vh] overflow-y-auto">
                         <SheetTitle className="mb-4">Filter Mess Services</SheetTitle>
@@ -162,15 +162,30 @@ const MessPage = ({ headerContent }) => {
     return (
         <div className="min-h-screen bg-gray-50">
             {headerContent}
-            <div className="container mx-auto px-4 py-8">
-                <div className="mb-8 text-center">
-                    <h1 className="text-4xl font-bold text-gray-800 mb-2">Find Your Perfect Mess</h1>
-                    <p className="text-gray-600 max-w-2xl mx-auto">
-                        Discover delicious and convenient mess services with the best amenities. Filter by your preferences to find the perfect match.
+            
+            {/* Exact Banner as per your screenshot */}
+            <div className="bg-green-900 py-12 px-4 text-white">
+                <div className="container mx-auto text-center">
+                    <h1 className="text-5xl font-bold mb-2">
+                        Find Your Perfect <span className="text-yellow-300">Mess & Tiffin</span>
+                    </h1>
+                    <p className="text-lg max-w-2xl mx-auto mb-6">
+                        Discover delicious and convenient mess services with the best amenities.
+                        <br />
+                        Filter by your preferences to find the perfect match.
                     </p>
                 </div>
+            </div>
 
+            <div className="container mx-auto px-4 py-8">
                 <MessFilterControls filters={filters} setFilters={setFilters} />
+
+                <div className="flex justify-between items-center mb-4">
+                    <p className="text-gray-600">Showing <span className="font-semibold">{messes.length}</span> mess services</p>
+                    <Button variant="ghost" className="text-green-600 hover:text-green-700">
+                        <FaFilter className="mr-2" /> Advanced Filters
+                    </Button>
+                </div>
 
                 {loading ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -180,9 +195,6 @@ const MessPage = ({ headerContent }) => {
                     <div className="text-center py-12"><p className="text-red-500 text-lg">{error}</p></div>
                 ) : messes.length > 0 ? (
                     <>
-                        <div className="mb-4 flex justify-between items-center">
-                            <p className="text-gray-600">Showing <span className="font-semibold">{messes.length}</span> results</p>
-                        </div>
                         <motion.div
                             initial="hidden"
                             animate="visible"
