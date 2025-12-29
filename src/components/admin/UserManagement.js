@@ -6,7 +6,7 @@ import { Button } from '../ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { Badge } from '../ui/badge';
 import { User, Calendar, XCircle, CheckCircle, AlertTriangle } from 'lucide-react';
-import toast from 'react-hot-toast';
+import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog';
 
 const UserManagement = () => {

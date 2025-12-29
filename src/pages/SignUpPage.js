@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { signUp, confirmSignUp, fetchAuthSession } from 'aws-amplify/auth';
-import toast from 'react-hot-toast';
+import { toast } from "sonner";
 import { FaHome } from 'react-icons/fa';
 
 // ✅ Shadcn UI Components

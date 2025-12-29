@@ -26,7 +26,7 @@ async function getAuthToken() {
 async function apiRequest(method, path, body = null, requireAuth = true) {
     try {
         const authToken = await getAuthToken();
-        
+
         // Jar authentication required asel ani token nasel tar error
         if (requireAuth && !authToken) {
             throw new Error("User is not authenticated. Please log in.");
@@ -85,7 +85,7 @@ async function apiRequest(method, path, body = null, requireAuth = true) {
 export const getRooms = (filters) => {
     // Construct query parameters object
     const queryParams = new URLSearchParams();
-    
+
     // Add all filters to query params
     if (filters.searchQuery) queryParams.append('search', filters.searchQuery);
     if (filters.minPrice) queryParams.append('minPrice', filters.minPrice);
@@ -94,7 +94,7 @@ export const getRooms = (filters) => {
     if (filters.roomType && filters.roomType !== 'all') queryParams.append('roomType', filters.roomType);
     if (filters.bathroom && filters.bathroom !== 'any') queryParams.append('bathroom', filters.bathroom);
     if (filters.sortBy) queryParams.append('sortBy', filters.sortBy);
-    
+
     // Add location-based search parameters
     if (filters.userLat) queryParams.append('userLat', filters.userLat);
     if (filters.userLng) queryParams.append('userLng', filters.userLng);
@@ -104,7 +104,7 @@ export const getRooms = (filters) => {
     if (filters.kitchen) queryParams.append('kitchen', 'true');
 
     const path = `/rooms?${queryParams.toString()}`;
-    
+
     // Public request - requireAuth: false
     return apiRequest(get, path, null, false);
 };
@@ -200,4 +200,11 @@ export const getUserGrowth = () => {
 
 export const getListingsBreakdown = () => {
     return apiRequest(get, '/admin/listings-breakdown', null, true); // requireAuth: true
+};
+
+export const saveProfileDraft = (profileData) => {
+    return apiRequest(post, '/profiles/draft', profileData, true);
+};
+export const submitProfileComplete = (profileData) => {
+    return apiRequest(post, '/profiles/complete', profileData, true);
 };

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { signIn, fetchUserAttributes, signOut } from 'aws-amplify/auth';
-import toast from 'react-hot-toast';
+import { toast } from "sonner";
 import { FaHome } from 'react-icons/fa';
 import { Button } from "../components/ui/button";
 import { Input } from '../components/ui/input';

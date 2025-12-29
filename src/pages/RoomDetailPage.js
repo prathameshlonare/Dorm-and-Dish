@@ -12,7 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { Separator } from '../components/ui/separator';
 import { Star, MapPin, Calendar, IndianRupee, CheckCircle, XCircle, User, MessageSquare, Phone, Clock } from 'lucide-react';
-import toast from 'react-hot-toast';
+import { toast } from "sonner";
 import { useAuth } from '../context/AuthContext'; // Import useAuth hook
 
 // Import Carousel components from shadcn

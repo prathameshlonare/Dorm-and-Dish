@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { getBookingsForStudent, updateBookingStatus } from '../../api/listingService';
 import Spinner from '../common/Spinner';
-import toast from 'react-hot-toast';
+import { toast } from "sonner";
 import {
     Table,
     TableBody,

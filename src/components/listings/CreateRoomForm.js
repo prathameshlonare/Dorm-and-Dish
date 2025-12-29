@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createRoom, getUploadUrl } from '../../api/listingService';
-import toast from 'react-hot-toast';
+import { toast } from "sonner";
 import { useLoadScript, Autocomplete } from '@react-google-maps/api';
 import { FaWifi, FaBolt, FaTint, FaShower, FaTshirt, FaCar, FaBed, FaLaptopHouse, FaShieldAlt, FaPlus, FaSnowflake, FaTimes, FaRupeeSign, FaBath, FaInfoCircle } from 'react-icons/fa';
 import { FaKitchenSet } from 'react-icons/fa6';

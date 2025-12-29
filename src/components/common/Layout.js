@@ -4,13 +4,16 @@ import { Link, useNavigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { signOut } from 'aws-amplify/auth';
 import Sidebar from './Sidebar';
-import { FaBars, FaUserCircle, FaSignOutAlt, FaCalendarAlt, FaCog, FaQuestionCircle, FaStar } from 'react-icons/fa';
+import { FaBars, FaUserCircle, FaSignOutAlt, FaCalendarAlt, FaCog, FaQuestionCircle } from 'react-icons/fa';
 import { cn } from '../../lib/utils';
 import { Button } from '../../components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '../ui/sheet';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '../../components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '../../components/ui/dropdown-menu';
 import { Badge } from '../../components/ui/badge';
 import ProfileCompletionNotification from '../../components/profile/ProfileCompletionNotification';
+
+// ===== NAVIN IMPORT: Toaster =====
+import { Toaster } from '../../components/ui/sonner';
 
 const Layout = () => {
     const { user } = useAuth();
@@ -145,46 +148,6 @@ const Layout = () => {
                                     </DropdownMenuItem>
                                     <DropdownMenuSeparator />
 
-                                    {/* Saved Spaces
-                                    <DropdownMenuLabel>Saved Spaces</DropdownMenuLabel>
-                                    <DropdownMenuItem>
-                                        <div className="flex items-center w-full">
-                                            <div className="w-10 h-10 rounded-md bg-gray-100 mr-2 flex items-center justify-center">
-                                                <img
-                                                    src="/images/room-placeholder.jpg"
-                                                    alt="Greenwood Dorms"
-                                                    className="w-10 h-10 rounded-md object-cover"
-                                                />
-                                            </div>
-                                            <div className="flex-1">
-                                                <p className="text-sm font-medium">Greenwood Dorms</p>
-                                                <div className="flex items-center text-xs text-yellow-500">
-                                                    <FaStar className="text-xs" />
-                                                    <span className="ml-1">4.8 (120)</span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem>
-                                        <div className="flex items-center w-full">
-                                            <div className="w-10 h-10 rounded-md bg-gray-100 mr-2 flex items-center justify-center">
-                                                <img
-                                                    src="/images/mess-placeholder.jpg"
-                                                    alt="Mom's Tiffin Svc"
-                                                    className="w-10 h-10 rounded-md object-cover"
-                                                />
-                                            </div>
-                                            <div className="flex-1">
-                                                <p className="text-sm font-medium">Mom's Tiffin Svc</p>
-                                                <div className="flex items-center text-xs text-yellow-500">
-                                                    <FaStar className="text-xs" />
-                                                    <span className="ml-1">4.9 (85)</span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </DropdownMenuItem> */}
-                                    <DropdownMenuSeparator />
-
                                     {/* Help & Logout */}
                                     <DropdownMenuItem>
                                         <div className="flex items-center w-full">
@@ -233,6 +196,9 @@ const Layout = () => {
                     <Outlet />
                 </motion.div>
             </main>
+
+            {/* ===== GLOBAL TOASTER COMPONENT ADDED HERE ===== */}
+            <Toaster />
         </div>
     );
 };

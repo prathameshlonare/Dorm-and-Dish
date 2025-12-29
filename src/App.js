@@ -1,7 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
-import { Toaster } from 'react-hot-toast';
+import { toast } from "sonner";
 import './index.css';
 
 // Layout and Protected Route
@@ -10,6 +10,7 @@ import ProtectedRoute from './components/layout/ProtectedRoute';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import Spinner from './components/common/Spinner';
 import ProfileCompletionCheck from './components/profile/ProfileCompletionCheck';
+import { Toaster } from './components/ui/sonner';
 
 // Lazy Load Page Components
 const LoginPage = lazy(() => import('./pages/LoginPage'));
