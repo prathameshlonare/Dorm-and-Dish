@@ -202,9 +202,21 @@ export const getListingsBreakdown = () => {
     return apiRequest(get, '/admin/listings-breakdown', null, true); // requireAuth: true
 };
 
-export const saveProfileDraft = (profileData) => {
-    return apiRequest(post, '/profiles/draft', profileData, true);
+// export const saveProfileDraft = (profileData) => {
+//     return apiRequest(post, '/profiles/draft', profileData, true);
+// };
+// export const submitProfileComplete = (profileData) => {
+//     return apiRequest(post, '/profiles', profileData, true);
+// };
+
+// export const updateProfile = (profileData) => {
+//     return apiRequest(post, '/profiles/complete', profileData, true);
+// };
+
+export const getProfile = () => {
+    return apiRequest(get, '/profiles/me', null, true);
 };
-export const submitProfileComplete = (profileData) => {
-    return apiRequest(post, '/profiles/complete', profileData, true);
+
+export const saveProfile = (profileData) => {
+    return apiRequest(post, '/profiles', profileData, true);
 };

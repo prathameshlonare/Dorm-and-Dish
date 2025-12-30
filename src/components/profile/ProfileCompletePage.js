@@ -3,8 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "../../context/AuthContext";
 import { Progress } from "../ui/progress";
-// 🔹 NEW: Import listing service (for Save Draft + Submit)
-import { saveProfileDraft, submitProfileComplete } from "../../api/listingService";
+import { saveProfile } from "../../api/listingService";
+import OwnerProfileForm from "../../components/profile/OwnerProfileForm";
 // 🔹 NEW: Import React Icons
 import {
     FaUser, FaHome, FaUtensils, FaCheck, FaPhone, FaUniversity,
@@ -15,6 +15,7 @@ import {
 const ProfileCompletePage = () => {
     const navigate = useNavigate();
     const { user } = useAuth();
+    const isOwner = user?.groups?.includes('owner');
     const [currentStep, setCurrentStep] = useState(0);
     const [formData, setFormData] = useState({
         personal: {
@@ -164,9 +165,9 @@ const ProfileCompletePage = () => {
                 room: formData.room,
                 mess: formData.mess,
             };
-            await submitProfileComplete(payload);
+            await saveProfile(payload);
             toast.success("Profile completed successfully!");
-            setTimeout(() => navigate("/homepage"), 1500);
+            setTimeout(() => navigate("/profile/view"), 1500);
         } catch (error) {
             toast.error(error.message || "Failed to submit profile");
         }
@@ -183,7 +184,7 @@ const ProfileCompletePage = () => {
                 room: formData.room,
                 mess: formData.mess,
             };
-            await saveProfileDraft(payload);
+            await saveProfile(payload);
             toast.success("Draft saved successfully!");
         } catch (error) {
             toast.error(error.message || "Failed to save draft");
@@ -354,8 +355,8 @@ const ProfileCompletePage = () => {
                                     <div
                                         key={type}
                                         className={`border-2 rounded-xl p-4 cursor-pointer transition-all duration-200 bg-white ${formData.room.roomType === type
-                                                ? "border-blue-500 bg-blue-50 shadow-md"
-                                                : "border-gray-200 hover:border-blue-300"
+                                            ? "border-blue-500 bg-blue-50 shadow-md"
+                                            : "border-gray-200 hover:border-blue-300"
                                             }`}
                                         onClick={() =>
                                             setFormData((prev) => ({
@@ -397,8 +398,8 @@ const ProfileCompletePage = () => {
                                         key={range}
                                         type="button"
                                         className={`border-2 rounded-lg p-3 transition-all duration-200 bg-white ${formData.room.budget === range
-                                                ? "border-green-500 bg-green-50 text-green-700 shadow-md font-semibold"
-                                                : "border-gray-200 hover:border-green-300"
+                                            ? "border-green-500 bg-green-50 text-green-700 shadow-md font-semibold"
+                                            : "border-gray-200 hover:border-green-300"
                                             }`}
                                         onClick={() =>
                                             setFormData((prev) => ({
@@ -525,8 +526,8 @@ const ProfileCompletePage = () => {
                                     <div
                                         key={pref.id}
                                         className={`border-2 rounded-xl p-4 cursor-pointer transition-all duration-200 bg-white ${formData.mess.foodPref === pref.id
-                                                ? "border-green-500 bg-green-50 shadow-md"
-                                                : "border-gray-200 hover:border-green-300"
+                                            ? "border-green-500 bg-green-50 shadow-md"
+                                            : "border-gray-200 hover:border-green-300"
                                             }`}
                                         onClick={() =>
                                             setFormData((prev) => ({
@@ -567,8 +568,8 @@ const ProfileCompletePage = () => {
                                     <div
                                         key={service.id}
                                         className={`border-2 rounded-xl p-4 cursor-pointer transition-all duration-200 bg-white ${formData.mess.serviceType === service.id
-                                                ? "border-purple-500 bg-purple-50 shadow-md font-semibold"
-                                                : "border-gray-200 hover:border-purple-300"
+                                            ? "border-purple-500 bg-purple-50 shadow-md font-semibold"
+                                            : "border-gray-200 hover:border-purple-300"
                                             }`}
                                         onClick={() =>
                                             setFormData((prev) => ({
@@ -687,6 +688,27 @@ const ProfileCompletePage = () => {
     // -------------------
     // RENDER
     // -------------------
+
+    if (isOwner) {
+        return (
+            <div className="min-h-screen bg-[#F5F2E8] p-4 sm:p-6 flex justify-center items-center">
+                <div className="max-w-2xl w-full bg-white p-8 rounded-xl shadow-lg border border-green-100">
+                    <div className="text-center mb-8">
+                        <h1 className="text-3xl font-bold text-[#1a2e25] mb-2">Owner Profile Setup</h1>
+                        <p className="text-gray-500">
+                            Welcome! Please confirm your details to start listing properties.
+                        </p>
+                    </div>
+
+                    {/* Owner Form Component */}
+                    <OwnerProfileForm
+                        user={user}
+                        onComplete={() => navigate("/profile/view")}
+                    />
+                </div>
+            </div>
+        );
+    }
     return (
         <div className="min-h-screen bg-[#F5F2E8] p-4 sm:p-6">
             <div className="max-w-5xl mx-auto">
@@ -737,10 +759,10 @@ const ProfileCompletePage = () => {
                                 <div key={step.id} className="flex items-center mb-2">
                                     <span
                                         className={`w-4 h-4 rounded-full mr-2 ${index < currentStep
-                                                ? "bg-green-600"
-                                                : index === currentStep
-                                                    ? "bg-green-500"
-                                                    : "bg-gray-300"
+                                            ? "bg-green-600"
+                                            : index === currentStep
+                                                ? "bg-green-500"
+                                                : "bg-gray-300"
                                             }`}
                                     ></span>
                                     <span className={index <= currentStep ? "font-medium" : ""}>{step.title}</span>
@@ -786,7 +808,7 @@ const ProfileCompletePage = () => {
                             ) : (
                                 <button
                                     type="button"
-                                    onClick={handleSubmit} // 🔹 NEW: calls submitProfileComplete
+                                    onClick={handleSubmit}
                                     className="px-4 py-2 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700"
                                 >
                                     ✓ Submit Profile

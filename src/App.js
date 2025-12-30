@@ -11,6 +11,7 @@ import ErrorBoundary from './components/common/ErrorBoundary';
 import Spinner from './components/common/Spinner';
 import ProfileCompletionCheck from './components/profile/ProfileCompletionCheck';
 import { Toaster } from './components/ui/sonner';
+import ProfileSettingsPage from './components/profile/ProfileSettingsPage';
 
 // Lazy Load Page Components
 const LoginPage = lazy(() => import('./pages/LoginPage'));
@@ -24,6 +25,8 @@ const MessDetailPage = lazy(() => import('./pages/MessDetailPage'));
 
 // NEW: Profile Completion Page
 const ProfileCompletePage = lazy(() => import('./components/profile/ProfileCompletePage'));
+const ProfileViewPage = lazy(() => import('./components/profile/ProfileViewPage'));
+
 
 // Lazy Load Admin Components
 const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard'));
@@ -59,57 +62,66 @@ function App() {
               <Route path="/mess/:itemId" element={<MessDetailPage />} />
 
               {/* PROFILE COMPLETION PAGE — NEW ROUTE */}
-              <Route 
-                path="/profile/complete" 
+              <Route
+                path="/profile/edit"
                 element={
                   <ProtectedRoute roles={['student', 'owner']} mandatoryCheck>
                     <ProfileCompletePage />
                   </ProtectedRoute>
-                } 
+                }
               />
 
+              {/* PROFILE VIEW PAGE — NEW */}
+              <Route
+                path="/profile/view"
+                element={
+                  <ProtectedRoute roles={['student', 'owner']}>
+                    <ProfileViewPage />
+                  </ProtectedRoute>
+                }
+              />
               {/* Owner-specific routes */}
-              <Route 
-                path="/dashboard/bookings" 
+              <Route
+                path="/dashboard/bookings"
                 element={
                   <ProtectedRoute roles={['owner']} mandatoryCheck>
                     <ProfileCompletionCheck>
                       <OwnerBookings />
                     </ProfileCompletionCheck>
                   </ProtectedRoute>
-                } 
+                }
               />
-              <Route 
-                path="/dashboard/create-room" 
+              <Route
+                path="/dashboard/create-room"
                 element={
                   <ProtectedRoute roles={['owner']} mandatoryCheck>
                     <ProfileCompletionCheck>
                       <CreateRoomForm />
                     </ProfileCompletionCheck>
                   </ProtectedRoute>
-                } 
+                }
               />
-              <Route 
-                path="/dashboard/create-mess" 
+              <Route
+                path="/dashboard/create-mess"
                 element={
                   <ProtectedRoute roles={['owner']} mandatoryCheck>
                     <ProfileCompletionCheck>
                       <CreateMessForm />
                     </ProfileCompletionCheck>
                   </ProtectedRoute>
-                } 
+                }
               />
 
               {/* Student-specific routes */}
-              <Route 
-                path="/student/bookings" 
+              <Route
+                path="/student/bookings"
                 element={
                   <ProtectedRoute roles={['student']} mandatoryCheck>
                     <ProfileCompletionCheck>
                       <StudentBookings />
                     </ProfileCompletionCheck>
                   </ProtectedRoute>
-                } 
+                }
               />
 
               {/* Admin routes — NO profile check */}

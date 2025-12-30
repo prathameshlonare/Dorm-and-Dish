@@ -115,7 +115,7 @@ const Layout = () => {
                                         <div className="ml-3">
                                             <p className="font-medium">{userName}</p>
                                             <p className="text-xs text-gray-500">{userRole} Member</p>
-                                            <Link to="/profile/complete" className="text-green-600 text-xs">View Profile →</Link>
+                                            <Link to="/profile/view" className="text-green-600 text-xs">View Profile →</Link>
                                         </div>
                                     </div>
                                     <DropdownMenuSeparator />
