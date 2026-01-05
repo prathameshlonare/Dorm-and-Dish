@@ -1,0 +1,398 @@
+import React, { useState, useEffect } from 'react';
+import { useAuth } from '../context/AuthContext';
+import { getMessForOwner } from '../api/listingService';
+import Spinner from '../components/common/Spinner';
+import { toast } from "sonner";
+import {
+    Card,
+    CardContent,
+    CardHeader,
+    CardTitle,
+    CardFooter
+} from "../components/ui/card";
+import { Button } from "../components/ui/button";
+import { Input } from "../components/ui/input";
+import { Label } from "../components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
+import { Badge } from "../components/ui/badge";
+import { Search, Utensils, Leaf, Drumstick, Settings, Trash2, Eye, Edit3, Wrench } from 'lucide-react';
+import { cn } from "../lib/utils";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../components/ui/dialog";
+
+// Icons for mess types
+const MessIcon = ({ type }) => {
+    switch (type) {
+        case 'vegetarian':
+            return <Leaf className="h-8 w-8 text-green-600" />;
+        case 'non-vegetarian':
+            return <Drumstick className="h-8 w-8 text-red-600" />;
+        case 'both':
+            return <Utensils className="h-8 w-8 text-yellow-600" />;
+        case 'maintenance':
+            return <Wrench className="h-8 w-8 text-gray-600" />;
+        default:
+            return <Utensils className="h-8 w-8 text-gray-600" />;
+    }
+};
+
+const OwnerMessPage = () => {
+    const { user } = useAuth();
+    const [messList, setMessList] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [searchTerm, setSearchTerm] = useState('');
+    const [statusFilter, setStatusFilter] = useState('all');
+    const [sortOrder, setSortOrder] = useState('newest');
+
+    // Dialog states
+    const [deleteDialog, setDeleteDialog] = useState({ open: false, messId: null });
+    const [deactivateDialog, setDeactivateDialog] = useState({ open: false, messId: null });
+
+    useEffect(() => {
+        const fetchMess = async () => {
+            try {
+                const data = await getMessForOwner(); // API call for owner's messes
+                setMessList(data);
+            } catch (error) {
+                console.error("Failed to fetch mess", error);
+                toast.error("Failed to load mess services. Please refresh the page.");
+                setMessList([]);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        if (user) {
+            fetchMess();
+        }
+    }, [user]);
+
+    // Handlers
+    const handleDeleteMess = (messId) => {
+        setDeleteDialog({ open: true, messId });
+    };
+
+    const handleDeactivateMess = (messId) => {
+        setDeactivateDialog({ open: true, messId });
+    };
+
+    const handleReactivateMess = async (messId) => {
+        try {
+            // TODO: Add real API call when backend ready
+            toast.success("Mess service reactivated!");
+            setMessList(prev => prev.map(mess =>
+                mess.mess_id === messId ? { ...mess, status: 'available' } : mess
+            ));
+        } catch (error) {
+            toast.error(error.message || "Failed to reactivate mess service");
+        }
+    };
+
+    const filteredMess = messList.filter(mess => {
+        const matchesSearch = mess.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            mess.address.toLowerCase().includes(searchTerm.toLowerCase());
+        const matchesStatus = statusFilter === 'all' || mess.status === statusFilter;
+        return matchesSearch && matchesStatus;
+    });
+
+    const sortedMess = [...filteredMess].sort((a, b) => {
+        if (sortOrder === 'newest') {
+            return new Date(b.created_at) - new Date(a.created_at);
+        } else if (sortOrder === 'oldest') {
+            return new Date(a.created_at) - new Date(b.created_at);
+        } else if (sortOrder === 'price-high') {
+            const priceA = a.pricing?.monthlyTwoTime?.fullTiffin || a.pricing?.monthlyOneTime?.fullTiffin || 0;
+            const priceB = b.pricing?.monthlyTwoTime?.fullTiffin || b.pricing?.monthlyOneTime?.fullTiffin || 0;
+            return priceB - priceA;
+        } else if (sortOrder === 'price-low') {
+            const priceA = a.pricing?.monthlyTwoTime?.fullTiffin || a.pricing?.monthlyOneTime?.fullTiffin || 0;
+            const priceB = b.pricing?.monthlyTwoTime?.fullTiffin || b.pricing?.monthlyOneTime?.fullTiffin || 0;
+            return priceA - priceB;
+        }
+        return 0;
+    });
+
+    if (loading) return <Spinner />;
+
+    return (
+        <div className="min-h-screen bg-gray-50 p-4 sm:p-6">
+            <div className="max-w-7xl mx-auto">
+                {/* Header */}
+                <div className="flex justify-between items-center mb-6">
+                    <h1 className="text-2xl font-bold text-gray-800">Manage Mess Services</h1>
+                    <Button
+                        onClick={() => window.location.href = "/dashboard/create-mess"}
+                        className="bg-green-600 hover:bg-green-700"
+                    >
+                        <Utensils className="mr-2 h-5 w-5" />
+                        Add New Mess
+                    </Button>
+                </div>
+
+                {/* Stats Cards */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Total Mess Services</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="flex items-center gap-3">
+                                <div className="p-3 bg-green-50 rounded-lg">
+                                    <Utensils className="text-green-600 h-6 w-6" />
+                                </div>
+                                <div>
+                                    <div className="text-3xl font-bold">{messList.length}</div>
+                                    <div className="text-sm text-gray-500">Across {new Set(messList.map(m => m.area)).size} areas</div>
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Available Services</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="flex items-center gap-3">
+                                <div className="p-3 bg-green-50 rounded-lg">
+                                    <span className="text-green-600">✅</span>
+                                </div>
+                                <div>
+                                    <div className="text-3xl font-bold text-green-600">
+                                        {messList.filter(m => m.status === 'available').length}
+                                    </div>
+                                    <div className="text-sm text-green-600">Ready for subscribers</div>
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Active Subscribers</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="flex items-center gap-3">
+                                <div className="p-3 bg-yellow-50 rounded-lg">
+                                    <span className="text-yellow-600">👥</span>
+                                </div>
+                                <div>
+                                    <div className="text-3xl font-bold text-yellow-600">
+                                        {messList.reduce((total, mess) => total + (mess.subscribers || 0), 0)}
+                                    </div>
+                                    <div className="text-sm text-yellow-600">Current subscribers</div>
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </div>
+
+                {/* Search & Filters */}
+                <div className="bg-white p-4 rounded-xl shadow-sm mb-6">
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                        <div className="relative flex-grow">
+                            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
+                            <Input
+                                placeholder="Search mess by name, area, or cuisine..."
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                                className="pl-10"
+                            />
+                        </div>
+                        <Select value={statusFilter} onValueChange={setStatusFilter}>
+                            <SelectTrigger className="w-[180px]">
+                                <SelectValue placeholder="All Statuses" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All Statuses</SelectItem>
+                                <SelectItem value="available">Available</SelectItem>
+                                <SelectItem value="occupied">Occupied</SelectItem>
+                                <SelectItem value="maintenance">Maintenance</SelectItem>
+                            </SelectContent>
+                        </Select>
+                        <Select value={sortOrder} onValueChange={setSortOrder}>
+                            <SelectTrigger className="w-[200px]">
+                                <SelectValue placeholder="Sort by: Newest" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="newest">Sort by: Newest</SelectItem>
+                                <SelectItem value="oldest">Sort by: Oldest</SelectItem>
+                                <SelectItem value="price-high">Price: High to Low</SelectItem>
+                                <SelectItem value="price-low">Price: Low to High</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                </div>
+
+                {/* Mess List */}
+                <div className="space-y-4">
+                    {sortedMess.length > 0 ? (
+                        sortedMess.map(mess => (
+                            <Card key={mess.mess_id} className="hover:shadow-md transition-shadow">
+                                <div className="flex items-center p-4">
+                                    <div className={`w-20 h-20 ${mess.status === 'available' ? 'bg-green-50' : mess.status === 'occupied' ? 'bg-gray-50' : 'bg-yellow-50'} flex items-center justify-center rounded-lg mr-4`}>
+                                        <MessIcon type={mess.menu?.type || 'both'} />
+                                    </div>
+                                    <div className="flex-grow">
+                                        <div className="flex items-center gap-2">
+                                            <h3 className="text-xl font-bold text-gray-800">{mess.name}</h3>
+                                            <Badge variant="outline" className={`text-xs ${mess.status === 'available' ? 'text-green-600 border-green-200' : mess.status === 'occupied' ? 'text-gray-600 border-gray-200' : 'text-yellow-600 border-yellow-200'}`}>
+                                                {mess.status === 'available' ? 'Available' : mess.status === 'occupied' ? 'Occupied' : 'Maintenance'}
+                                            </Badge>
+                                        </div>
+                                        <div className="flex items-center gap-2 mt-1 text-gray-500">
+                                            <span>📍 {mess.address}</span>
+                                        </div>
+                                        <div className="flex items-center gap-2 mt-2">
+                                            {mess.menu?.type === 'vegetarian' && <Badge variant="secondary" className="bg-green-100 text-green-800">Pure Veg</Badge>}
+                                            {mess.menu?.type === 'non-vegetarian' && <Badge variant="secondary" className="bg-red-100 text-red-800">Non-Veg</Badge>}
+                                            {mess.menu?.type === 'both' && <Badge variant="secondary" className="bg-yellow-100 text-yellow-800">Veg & Non-Veg</Badge>}
+                                            {mess.subscribers > 0 && <Badge variant="outline">{mess.subscribers} subscribers</Badge>}
+                                        </div>
+                                    </div>
+                                    <div className="text-right">
+                                        <div className="text-2xl font-bold text-green-600">
+                                            ₹{mess.pricing?.monthlyTwoTime?.fullTiffin || mess.pricing?.monthlyOneTime?.fullTiffin || 'N/A'}/mo
+                                        </div>
+                                        <div className="text-xs text-gray-500">Last updated: {new Date(mess.updated_at).toLocaleDateString()}</div>
+                                        {mess.status === 'occupied' && mess.subscriberNames && (
+                                            <div className="text-xs text-gray-500">Subscribers: {mess.subscriberNames.join(', ')}</div>
+                                        )}
+                                        {mess.status === 'maintenance' && mess.maintenanceUntil && (
+                                            <div className="text-xs text-red-500">Repairs till: {new Date(mess.maintenanceUntil).toLocaleDateString()}</div>
+                                        )}
+                                    </div>
+                                    <div className="ml-4 flex gap-2">
+                                        <Button variant="outline" size="sm" onClick={() => window.location.href = `/mess/${mess.mess_id}`}>
+                                            <Eye className="mr-1 h-4 w-4" />
+                                            View Details
+                                        </Button>
+                                        <Button variant="outline" size="sm" onClick={() => window.location.href = `/dashboard/create-mess?edit=${mess.mess_id}`}>
+                                            <Edit3 className="mr-1 h-4 w-4" />
+                                            Edit
+                                        </Button>
+                                        {mess.status === 'available' ? (
+                                            <Button variant="destructive" size="sm" onClick={() => handleDeleteMess(mess.mess_id)}>
+                                                <Trash2 className="mr-1 h-4 w-4" />
+                                                Delete
+                                            </Button>
+                                        ) : mess.status === 'occupied' ? (
+                                            <Button variant="outline" size="sm" onClick={() => handleDeactivateMess(mess.mess_id)}>
+                                                <span className="mr-1">🚫</span>
+                                                Deactivate
+                                            </Button>
+                                        ) : (
+                                            <Button variant="outline" size="sm" onClick={() => handleReactivateMess(mess.mess_id)}>
+                                                <span className="mr-1">✅</span>
+                                                Reactivate
+                                            </Button>
+                                        )}
+                                    </div>
+                                </div>
+                            </Card>
+                        ))
+                    ) : (
+                        <Card className="text-center py-12">
+                            <div className="mb-4">
+                                <Utensils className="mx-auto h-12 w-12 text-gray-400" />
+                            </div>
+                            <h3 className="text-xl font-semibold text-gray-800 mb-2">No Mess Services Found</h3>
+                            <p className="text-gray-500 mb-4">You haven't added any mess services yet.</p>
+                            <Button onClick={() => window.location.href = "/dashboard/create-mess"} className="bg-green-600 hover:bg-green-700">
+                                Add Your First Mess
+                            </Button>
+                        </Card>
+                    )}
+                </div>
+
+                {/* Pagination */}
+                <div className="flex justify-center mt-6">
+                    <div className="inline-flex rounded-md shadow-sm">
+                        <Button variant="outline" size="sm" className="rounded-l-md">
+                            &lt;
+                        </Button>
+                        <Button variant="default" size="sm" className="bg-green-600 hover:bg-green-700">
+                            1
+                        </Button>
+                        <Button variant="outline" size="sm">
+                            2
+                        </Button>
+                        <Button variant="outline" size="sm">
+                            3
+                        </Button>
+                        <Button variant="outline" size="sm" className="rounded-r-md">
+                            &gt;
+                        </Button>
+                    </div>
+                </div>
+            </div>
+
+            {/* Delete Confirmation Dialog */}
+            <Dialog open={deleteDialog.open} onOpenChange={() => setDeleteDialog({ open: false, messId: null })}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Delete Mess Service</DialogTitle>
+                        <DialogDescription>
+                            Are you sure you want to delete this mess service? This action cannot be undone.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setDeleteDialog({ open: false, messId: null })}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="destructive"
+                            onClick={async () => {
+                                try {
+                                    // TODO: Add real API call
+                                    toast.success("Mess service deleted successfully!");
+                                    setMessList(prev => prev.filter(mess => mess.mess_id !== deleteDialog.messId));
+                                } catch (error) {
+                                    toast.error(error.message || "Failed to delete mess service");
+                                } finally {
+                                    setDeleteDialog({ open: false, messId: null });
+                                }
+                            }}
+                        >
+                            Delete
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* Deactivate Confirmation Dialog */}
+            <Dialog open={deactivateDialog.open} onOpenChange={() => setDeactivateDialog({ open: false, messId: null })}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Deactivate Mess Service</DialogTitle>
+                        <DialogDescription>
+                            Deactivate this mess service? It will no longer be available for new subscriptions.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setDeactivateDialog({ open: false, messId: null })}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="destructive"
+                            onClick={async () => {
+                                try {
+                                    // TODO: Add real API call
+                                    toast.success("Mess service deactivated!");
+                                    setMessList(prev => prev.map(mess =>
+                                        mess.mess_id === deactivateDialog.messId ? { ...mess, status: 'maintenance' } : mess
+                                    ));
+                                } catch (error) {
+                                    toast.error(error.message || "Failed to deactivate mess service");
+                                } finally {
+                                    setDeactivateDialog({ open: false, messId: null });
+                                }
+                            }}
+                        >
+                            Deactivate
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </div>
+    );
+};
+
+export default OwnerMessPage;

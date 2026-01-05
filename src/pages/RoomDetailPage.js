@@ -216,7 +216,16 @@ const RoomDetailPage = () => {
 
     const handleBookingSubmit = async (e) => {
         e.preventDefault();
-        
+        // Validation
+        if (!startDate) {
+            toast.error("Please select a start date");
+            return;
+        }
+        const today = new Date().toISOString().split('T')[0];
+        if (startDate < today) {
+            toast.error("Start date cannot be in the past");
+            return;
+        }
         // Double check authentication (should already be handled by handleBookingClick)
         if (!user) {
             toast.error('Please login to book this room');
@@ -228,7 +237,7 @@ const RoomDetailPage = () => {
         try {
             const bookingData = { itemId, itemType: 'room', startDate };
             const response = await createBooking(bookingData);
-            toast.success(response.message || 'Booking request sent!');
+            toast.success("Booking request sent! Owner will respond within 24 hours.");
             setBookingMessage('');
             setIsBookingDialogOpen(false);
             setStartDate('');
@@ -388,7 +397,7 @@ const RoomDetailPage = () => {
                             <CardFooter className="flex flex-col gap-4">
                                 <Dialog open={isBookingDialogOpen} onOpenChange={setIsBookingDialogOpen}>
                                     <DialogTrigger asChild>
-                                        <Button 
+                                        <Button
                                             className="w-full bg-green-600 hover:bg-green-700"
                                             onClick={handleBookingClick}
                                         >
@@ -400,12 +409,12 @@ const RoomDetailPage = () => {
                                         <DialogHeader>
                                             <DialogTitle>Confirm Booking</DialogTitle>
                                             <DialogDescription>
-                                                Enter the start date for your stay. The owner will review your request.
+                                                Enter the start date for your stay. The owner will review your request, After Owner's approval, you have 24 hours to confirm and pay.
                                             </DialogDescription>
                                         </DialogHeader>
                                         <form onSubmit={handleBookingSubmit} className="space-y-4">
                                             <div className="space-y-2">
-                                                <Label htmlFor="startDate">Start Date</Label>
+                                                <Label htmlFor="startDate">Start Date *</Label>
                                                 <Input
                                                     type="date"
                                                     id="startDate"
@@ -413,11 +422,12 @@ const RoomDetailPage = () => {
                                                     onChange={(e) => setStartDate(e.target.value)}
                                                     required
                                                     min={new Date().toISOString().split('T')[0]}
+                                                    className="border-gray-300 focus:border-green-500"
                                                 />
                                             </div>
                                             <DialogFooter>
                                                 <Button type="submit" className="bg-green-600 hover:bg-green-700">
-                                                    Confirm Booking
+                                                    Send Request
                                                 </Button>
                                             </DialogFooter>
                                         </form>

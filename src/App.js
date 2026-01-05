@@ -3,17 +3,13 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { toast } from "sonner";
 import './index.css';
-
-// Layout and Protected Route
 import Layout from './components/common/Layout';
 import ProtectedRoute from './components/layout/ProtectedRoute';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import Spinner from './components/common/Spinner';
 import ProfileCompletionCheck from './components/profile/ProfileCompletionCheck';
 import { Toaster } from './components/ui/sonner';
-import ProfileSettingsPage from './components/profile/ProfileSettingsPage';
-
-// Lazy Load Page Components
+import SettingsPage from './pages/SettingsPage';
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const SignUpPage = lazy(() => import('./pages/SignUpPage'));
 const ForgotPasswordPage = lazy(() => import('./pages/ForgotPassword'));
@@ -22,6 +18,8 @@ const RoomsPage = lazy(() => import('./pages/RoomsPage'));
 const MessPage = lazy(() => import('./pages/MessPage'));
 const RoomDetailPage = lazy(() => import('./pages/RoomDetailPage'));
 const MessDetailPage = lazy(() => import('./pages/MessDetailPage'));
+const OwnerRoomsPage = lazy(() => import('./pages/OwnerRoomsPage'));
+const OwnerMessPage = lazy(() => import('./pages/OwnerMessPage'));
 
 // NEW: Profile Completion Page
 const ProfileCompletePage = lazy(() => import('./components/profile/ProfileCompletePage'));
@@ -80,6 +78,16 @@ function App() {
                   </ProtectedRoute>
                 }
               />
+
+              {/* // In your Routes component */}
+              <Route
+                path="/settings"
+                element={
+                  <ProtectedRoute roles={['student', 'owner']}>
+                    <SettingsPage />
+                  </ProtectedRoute>
+                }
+              />
               {/* Owner-specific routes */}
               <Route
                 path="/dashboard/bookings"
@@ -88,6 +96,22 @@ function App() {
                     <ProfileCompletionCheck>
                       <OwnerBookings />
                     </ProfileCompletionCheck>
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/owner/rooms"
+                element={
+                  <ProtectedRoute roles={['owner']}>
+                    <OwnerRoomsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/owner/mess"
+                element={
+                  <ProtectedRoute roles={['owner']}>
+                    <OwnerMessPage />
                   </ProtectedRoute>
                 }
               />
@@ -133,7 +157,6 @@ function App() {
 
             {/* Fallback routes */}
             <Route path="/" element={<Navigate to="/homepage" replace />} />
-            <Route path="*" element={<Navigate to="/homepage" replace />} />
           </Routes>
         </Suspense>
       </ErrorBoundary>

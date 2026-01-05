@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "../../context/AuthContext";
 import { Progress } from "../ui/progress";
-import { saveProfile } from "../../api/listingService";
+import { saveProfile, getProfile } from "../../api/listingService";
 import OwnerProfileForm from "../../components/profile/OwnerProfileForm";
 // 🔹 NEW: Import React Icons
 import {
@@ -52,20 +52,53 @@ const ProfileCompletePage = () => {
     // DYNAMIC PRE-FILL FROM AUTH
     // -------------------
     useEffect(() => {
-        if (user) {
-            setFormData((prev) => ({
-                ...prev,
-                personal: {
-                    ...prev.personal,
-                    firstName: user.given_name || "",
-                    lastName: user.family_name || "",
-                    email: user.email || "",
-                    phone: user.phone || user["custom:phone"] || "",
+        const loadProfileData = async () => {
+            // 1. Cognito data (always available)
+            const cognitoData = {
+                firstName: user?.given_name || "",
+                lastName: user?.family_name || "",
+                email: user?.email || "",
+                phone: user?.phone || user?.["custom:phone"] || "",
+            };
+
+            // 2. Try to load saved profile (from backend)
+            let savedProfile = null;
+            try {
+                savedProfile = await getProfile(); // Returns { personal, room, mess }
+            } catch (error) {
+                console.warn("No saved profile found, using Cognito data only");
+            }
+
+            // 3. Merge: Saved data overrides Cognito
+            const mergedPersonal = {
+                ...cognitoData,
+                ...savedProfile?.personal,
+                // Ensure critical fields never blank
+                firstName: savedProfile?.personal?.firstName || cognitoData.firstName,
+                lastName: savedProfile?.personal?.lastName || cognitoData.lastName,
+                email: savedProfile?.personal?.email || cognitoData.email,
+                phone: savedProfile?.personal?.phone || cognitoData.phone,
+            };
+
+            setFormData({
+                personal: mergedPersonal,
+                room: savedProfile?.room || {
+                    roomType: "",
+                    budget: "",
+                    amenities: [],
                 },
-            }));
+                mess: savedProfile?.mess || {
+                    budget: 3500,
+                    foodPref: "vegetarian",
+                    serviceType: "tiffin",
+                },
+            });
+        };
+
+        if (user) {
+            loadProfileData();
         }
     }, [user]);
-
     // -------------------
     // HANDLE STEP NAVIGATION
     // -------------------
@@ -217,7 +250,7 @@ const ProfileCompletePage = () => {
                                         name="firstName"
                                         value={formData.personal.firstName}
                                         onChange={handlePersonalChange}
-                                        className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:outline-none bg-white"
+                                        className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:outline-none bg-gray-50"
                                         disabled
                                     />
                                 </div>
@@ -230,7 +263,7 @@ const ProfileCompletePage = () => {
                                         name="lastName"
                                         value={formData.personal.lastName}
                                         onChange={handlePersonalChange}
-                                        className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:outline-none bg-white"
+                                        className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:outline-none bg-gray-50"
                                         disabled
                                     />
                                 </div>
@@ -263,7 +296,8 @@ const ProfileCompletePage = () => {
                                         name="phone"
                                         value={formData.personal.phone}
                                         onChange={handlePersonalChange}
-                                        className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:outline-none bg-white"
+                                        className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:outline-none bg-gray-50"
+                                        disabled
                                     />
                                 </div>
                                 <div>
@@ -287,8 +321,9 @@ const ProfileCompletePage = () => {
                                     name="address"
                                     value={formData.personal.address}
                                     onChange={handlePersonalChange}
-                                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:outline-none bg-white"
+                                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:outline-none bg-gray-50"
                                     rows="2"
+                                    disabled
                                 />
                             </div>
                             <div className="mt-4">
@@ -330,6 +365,7 @@ const ProfileCompletePage = () => {
                                                 checked={formData.personal.gender === gender}
                                                 onChange={handlePersonalChange}
                                                 className="mr-2 accent-green-600"
+                                                disabled
                                             />
                                             {gender.charAt(0).toUpperCase() + gender.slice(1)}
                                         </label>

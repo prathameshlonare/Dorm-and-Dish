@@ -1,0 +1,392 @@
+import React, { useState, useEffect } from 'react';
+import { useAuth } from '../context/AuthContext';
+import { getRoomsForOwner } from '../api/listingService';
+import Spinner from '../components/common/Spinner';
+import { toast } from "sonner";
+import {
+    Card,
+    CardContent,
+    CardHeader,
+    CardTitle,
+    CardFooter
+} from "../components/ui/card";
+import { Button } from "../components/ui/button";
+import { Input } from "../components/ui/input";
+import { Label } from "../components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
+import { Badge } from "../components/ui/badge";
+import { Search, Home, User, Settings, Trash2, Eye, Edit3, Wrench } from 'lucide-react';
+import { cn } from "../lib/utils";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../components/ui/dialog";
+
+// Icons for room types
+const RoomIcon = ({ type }) => {
+    switch (type) {
+        case 'single':
+            return <Home className="h-8 w-8 text-gray-600" />;
+        case 'double':
+            return <User className="h-8 w-8 text-gray-600" />;
+        case 'shared':
+            return <Settings className="h-8 w-8 text-gray-600" />;
+        case 'maintenance':
+            return <Wrench className="h-8 w-8 text-gray-600" />;
+        default:
+            return <Home className="h-8 w-8 text-gray-600" />;
+    }
+};
+
+const OwnerRoomsPage = () => {
+    const { user } = useAuth();
+    const [rooms, setRooms] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [searchTerm, setSearchTerm] = useState('');
+    const [statusFilter, setStatusFilter] = useState('all');
+    const [sortOrder, setSortOrder] = useState('newest');
+
+    // Dialog states
+    const [deleteDialog, setDeleteDialog] = useState({ open: false, roomId: null });
+    const [deactivateDialog, setDeactivateDialog] = useState({ open: false, roomId: null });
+
+    useEffect(() => {
+        const fetchRooms = async () => {
+            try {
+                const data = await getRoomsForOwner();
+                setRooms(data);
+            } catch (error) {
+                console.error("Failed to fetch rooms", error);
+                toast.error("Failed to load rooms. Please refresh the page.");
+                setRooms([]);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        if (user) {
+            fetchRooms();
+        }
+    }, [user]);
+
+    // Handlers
+    const handleDeleteRoom = (roomId) => {
+        setDeleteDialog({ open: true, roomId });
+    };
+
+    const handleDeactivateRoom = (roomId) => {
+        setDeactivateDialog({ open: true, roomId });
+    };
+
+    const handleReactivateRoom = async (roomId) => {
+        try {
+            // TODO: Add real API call when backend ready
+            // await updateRoomStatus(roomId, 'available');
+            toast.success("Room reactivated!");
+            setRooms(prev => prev.map(room =>
+                room.room_id === roomId ? { ...room, status: 'available' } : room
+            ));
+        } catch (error) {
+            toast.error(error.message || "Failed to reactivate room");
+        }
+    };
+
+    const filteredRooms = rooms.filter(room => {
+        const matchesSearch = room.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            room.address.toLowerCase().includes(searchTerm.toLowerCase());
+        const matchesStatus = statusFilter === 'all' || room.status === statusFilter;
+        return matchesSearch && matchesStatus;
+    });
+
+    const sortedRooms = [...filteredRooms].sort((a, b) => {
+        if (sortOrder === 'newest') {
+            return new Date(b.created_at) - new Date(a.created_at);
+        } else if (sortOrder === 'oldest') {
+            return new Date(a.created_at) - new Date(b.created_at);
+        } else if (sortOrder === 'price-high') {
+            return parseFloat(b.rent.replace(/[^0-9.-]+/g, "")) - parseFloat(a.rent.replace(/[^0-9.-]+/g, ""));
+        } else if (sortOrder === 'price-low') {
+            return parseFloat(a.rent.replace(/[^0-9.-]+/g, "")) - parseFloat(b.rent.replace(/[^0-9.-]+/g, ""));
+        }
+        return 0;
+    });
+
+    if (loading) return <Spinner />;
+
+    return (
+        <div className="min-h-screen bg-gray-50 p-4 sm:p-6">
+            <div className="max-w-7xl mx-auto">
+                {/* Header */}
+                <div className="flex justify-between items-center mb-6">
+                    <h1 className="text-2xl font-bold text-gray-800">Manage Rooms</h1>
+                    <Button
+                        onClick={() => window.location.href = "/dashboard/create-room"}
+                        className="bg-green-600 hover:bg-green-700"
+                    >
+                        <Home className="mr-2 h-5 w-5" />
+                        Add New Room
+                    </Button>
+                </div>
+
+                {/* Stats Cards */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Total Rooms</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="flex items-center gap-3">
+                                <div className="p-3 bg-green-50 rounded-lg">
+                                    <Home className="text-green-600 h-6 w-6" />
+                                </div>
+                                <div>
+                                    <div className="text-3xl font-bold">{rooms.length}</div>
+                                    <div className="text-sm text-gray-500">Across {new Set(rooms.map(r => r.building)).size} buildings</div>
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Available Rooms</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="flex items-center gap-3">
+                                <div className="p-3 bg-green-50 rounded-lg">
+                                    <span className="text-green-600">🔓</span>
+                                </div>
+                                <div>
+                                    <div className="text-3xl font-bold text-green-600">
+                                        {rooms.filter(r => r.status === 'available').length}
+                                    </div>
+                                    <div className="text-sm text-green-600">Ready for tenants</div>
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Occupied Rooms</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="flex items-center gap-3">
+                                <div className="p-3 bg-yellow-50 rounded-lg">
+                                    <span className="text-yellow-600">👥</span>
+                                </div>
+                                <div>
+                                    <div className="text-3xl font-bold text-yellow-600">
+                                        {rooms.filter(r => r.status === 'occupied').length}
+                                    </div>
+                                    <div className="text-sm text-yellow-600">High occupancy</div>
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </div>
+
+                {/* Search & Filters */}
+                <div className="bg-white p-4 rounded-xl shadow-sm mb-6">
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                        <div className="relative flex-grow">
+                            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
+                            <Input
+                                placeholder="Search your rooms by name, number, or location..."
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                                className="pl-10"
+                            />
+                        </div>
+                        <Select value={statusFilter} onValueChange={setStatusFilter}>
+                            <SelectTrigger className="w-[180px]">
+                                <SelectValue placeholder="All Statuses" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All Statuses</SelectItem>
+                                <SelectItem value="available">Available</SelectItem>
+                                <SelectItem value="occupied">Occupied</SelectItem>
+                                <SelectItem value="maintenance">Maintenance</SelectItem>
+                            </SelectContent>
+                        </Select>
+                        <Select value={sortOrder} onValueChange={setSortOrder}>
+                            <SelectTrigger className="w-[200px]">
+                                <SelectValue placeholder="Sort by: Newest" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="newest">Sort by: Newest</SelectItem>
+                                <SelectItem value="oldest">Sort by: Oldest</SelectItem>
+                                <SelectItem value="price-high">Price: High to Low</SelectItem>
+                                <SelectItem value="price-low">Price: Low to High</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                </div>
+
+                {/* Rooms List */}
+                <div className="space-y-4">
+                    {sortedRooms.length > 0 ? (
+                        sortedRooms.map(room => (
+                            <Card key={room.room_id} className="hover:shadow-md transition-shadow">
+                                <div className="flex items-center p-4">
+                                    <div className={`w-20 h-20 ${room.status === 'available' ? 'bg-green-50' : room.status === 'occupied' ? 'bg-gray-50' : 'bg-yellow-50'} flex items-center justify-center rounded-lg mr-4`}>
+                                        <RoomIcon type={room.status} />
+                                    </div>
+                                    <div className="flex-grow">
+                                        <div className="flex items-center gap-2">
+                                            <h3 className="text-xl font-bold text-gray-800">{room.title}</h3>
+                                            <Badge variant="outline" className={`text-xs ${room.status === 'available' ? 'text-green-600 border-green-200' : room.status === 'occupied' ? 'text-gray-600 border-gray-200' : 'text-yellow-600 border-yellow-200'}`}>
+                                                {room.status === 'available' ? 'Available' : room.status === 'occupied' ? 'Occupied' : 'Maintenance'}
+                                            </Badge>
+                                        </div>
+                                        <div className="flex items-center gap-2 mt-1 text-gray-500">
+                                            <span>📍 {room.address}</span>
+                                        </div>
+                                        <div className="flex items-center gap-2 mt-2">
+                                            {room.roomType && <Badge variant="secondary">{room.roomType}</Badge>}
+                                            {room.ac && <Badge variant="secondary">AC</Badge>}
+                                            {room.bathroom && <Badge variant="secondary">Attached Bath</Badge>}
+                                        </div>
+                                    </div>
+                                    <div className="text-right">
+                                        <div className="text-2xl font-bold text-green-600">₹{room.rent}/mo</div>
+                                        <div className="text-xs text-gray-500">Last updated: {new Date(room.updated_at).toLocaleDateString()}</div>
+                                        {room.status === 'occupied' && room.tenantName && (
+                                            <div className="text-xs text-gray-500">Tenant: {room.tenantName}</div>
+                                        )}
+                                        {room.status === 'maintenance' && room.maintenanceUntil && (
+                                            <div className="text-xs text-red-500">Repairs till: {new Date(room.maintenanceUntil).toLocaleDateString()}</div>
+                                        )}
+                                    </div>
+                                    <div className="ml-4 flex gap-2">
+                                        <Button variant="outline" size="sm" onClick={() => window.location.href = `/room/${room.room_id}`}>
+                                            <Eye className="mr-1 h-4 w-4" />
+                                            View Details
+                                        </Button>
+                                        <Button variant="outline" size="sm" onClick={() => window.location.href = `/dashboard/create-room?edit=${room.room_id}`}>
+                                            <Edit3 className="mr-1 h-4 w-4" />
+                                            Edit
+                                        </Button>
+                                        {room.status === 'available' ? (
+                                            <Button variant="destructive" size="sm" onClick={() => handleDeleteRoom(room.room_id)}>
+                                                <Trash2 className="mr-1 h-4 w-4" />
+                                                Delete
+                                            </Button>
+                                        ) : room.status === 'occupied' ? (
+                                            <Button variant="outline" size="sm" onClick={() => handleDeactivateRoom(room.room_id)}>
+                                                <span className="mr-1">🚫</span>
+                                                Deactivate
+                                            </Button>
+                                        ) : (
+                                            <Button variant="outline" size="sm" onClick={() => handleReactivateRoom(room.room_id)}>
+                                                <span className="mr-1">✅</span>
+                                                Reactivate
+                                            </Button>
+                                        )}
+                                    </div>
+                                </div>
+                            </Card>
+                        ))
+                    ) : (
+                        <Card className="text-center py-12">
+                            <div className="mb-4">
+                                <Home className="mx-auto h-12 w-12 text-gray-400" />
+                            </div>
+                            <h3 className="text-xl font-semibold text-gray-800 mb-2">No Rooms Found</h3>
+                            <p className="text-gray-500 mb-4">You haven't added any rooms yet.</p>
+                            <Button onClick={() => window.location.href = "/dashboard/create-room"} className="bg-green-600 hover:bg-green-700">
+                                Add Your First Room
+                            </Button>
+                        </Card>
+                    )}
+                </div>
+
+                {/* Pagination */}
+                <div className="flex justify-center mt-6">
+                    <div className="inline-flex rounded-md shadow-sm">
+                        <Button variant="outline" size="sm" className="rounded-l-md">
+                            &lt;
+                        </Button>
+                        <Button variant="default" size="sm" className="bg-green-600 hover:bg-green-700">
+                            1
+                        </Button>
+                        <Button variant="outline" size="sm">
+                            2
+                        </Button>
+                        <Button variant="outline" size="sm">
+                            3
+                        </Button>
+                        <Button variant="outline" size="sm" className="rounded-r-md">
+                            &gt;
+                        </Button>
+                    </div>
+                </div>
+            </div>
+
+            {/* Delete Confirmation Dialog */}
+            <Dialog open={deleteDialog.open} onOpenChange={() => setDeleteDialog({ open: false, roomId: null })}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Delete Room</DialogTitle>
+                        <DialogDescription>
+                            Are you sure you want to delete this room? This action cannot be undone.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setDeleteDialog({ open: false, roomId: null })}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="destructive"
+                            onClick={async () => {
+                                try {
+                                    // TODO: Add real API call
+                                    toast.success("Room deleted successfully!");
+                                    setRooms(prev => prev.filter(room => room.room_id !== deleteDialog.roomId));
+                                } catch (error) {
+                                    toast.error(error.message || "Failed to delete room");
+                                } finally {
+                                    setDeleteDialog({ open: false, roomId: null });
+                                }
+                            }}
+                        >
+                            Delete Room
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* Deactivate Confirmation Dialog */}
+            <Dialog open={deactivateDialog.open} onOpenChange={() => setDeactivateDialog({ open: false, roomId: null })}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Deactivate Room</DialogTitle>
+                        <DialogDescription>
+                            Deactivate this room? It will no longer be available for booking.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setDeactivateDialog({ open: false, roomId: null })}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="destructive"
+                            onClick={async () => {
+                                try {
+                                    // TODO: Add real API call
+                                    toast.success("Room deactivated!");
+                                    setRooms(prev => prev.map(room =>
+                                        room.room_id === deactivateDialog.roomId ? { ...room, status: 'maintenance' } : room
+                                    ));
+                                } catch (error) {
+                                    toast.error(error.message || "Failed to deactivate room");
+                                } finally {
+                                    setDeactivateDialog({ open: false, roomId: null });
+                                }
+                            }}
+                        >
+                            Deactivate
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </div>
+    );
+};
+
+export default OwnerRoomsPage;

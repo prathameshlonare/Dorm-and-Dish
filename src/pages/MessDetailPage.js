@@ -323,7 +323,31 @@ const MessDetailPage = () => {
 
     const handleBookingSubmit = async (e) => {
         e.preventDefault();
-        
+
+        // Authentication check
+        if (!user) {
+            toast.error('Please login to book this mess');
+            navigate('/login');
+            return;
+        }
+
+        // Pricing option check
+        if (!selectedOption) {
+            toast.error('Please select a pricing option');
+            return;
+        }
+
+        // 🆕 Date validation
+        if (!startDate) {
+            toast.error("Please select a start date");
+            return;
+        }
+        const today = new Date().toISOString().split('T')[0];
+        if (startDate < today) {
+            toast.error("Start date cannot be in the past");
+            return;
+        }
+
         // Double check authentication (should already be handled by handleBookingClick)
         if (!user) {
             toast.error('Please login to book this mess');
@@ -345,7 +369,7 @@ const MessDetailPage = () => {
                 pricingOption: selectedOption
             };
             const response = await createBooking(bookingData);
-            toast.success(response.message || 'Booking request sent!');
+            toast.success("Booking request sent! Owner will respond within 24 hours.");
             setShowModal(false);
             setBookingMessage('');
         } catch (error) {
@@ -526,12 +550,12 @@ const MessDetailPage = () => {
                     <DialogHeader>
                         <DialogTitle>Confirm Booking</DialogTitle>
                         <DialogDescription>
-                            Enter the start date for your mess subscription. The owner will review your request for {selectedOption?.name}.
+                            Enter the start date for your stay. The owner will review your request, After Owner's approval, you have 24 hours to confirm and pay.
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={handleBookingSubmit} className="space-y-4">
                         <div className="space-y-2">
-                            <Label htmlFor="startDate">Start Date</Label>
+                            <Label htmlFor="startDate">Start Date *</Label>
                             <Input
                                 type="date"
                                 id="startDate"
@@ -539,6 +563,7 @@ const MessDetailPage = () => {
                                 onChange={(e) => setStartDate(e.target.value)}
                                 required
                                 min={new Date().toISOString().split('T')[0]}
+                                className={startDate ? "border-green-500" : "border-gray-300"}
                             />
                         </div>
                         <p className="text-sm text-gray-600 bg-green-50 p-3 rounded-lg">
@@ -549,7 +574,7 @@ const MessDetailPage = () => {
                                 Cancel
                             </Button>
                             <Button type="submit" className="bg-green-600 hover:bg-green-700">
-                                Confirm Booking
+                                Send Request
                             </Button>
                         </DialogFooter>
                     </form>
