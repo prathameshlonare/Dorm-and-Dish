@@ -38,6 +38,12 @@ const CreateMessForm = lazy(() => import('./components/listings/CreateMessForm')
 const OwnerBookings = lazy(() => import('./components/listings/OwnerBookings'));
 const StudentBookings = lazy(() => import('./components/listings/StudentBookings'));
 
+// 404 Page
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
+
+// Dashboard Redirect Component
+const DashboardRedirect = lazy(() => import('./components/common/DashboardRedirect'));
+
 function App() {
   return (
     <AuthProvider>
@@ -154,6 +160,21 @@ function App() {
               <Route path="/admin/users" element={<ProtectedRoute roles={['admin']}><UserManagement /></ProtectedRoute>} />
               <Route path="/admin/bookings" element={<ProtectedRoute roles={['admin']}><BookingsManagement /></ProtectedRoute>} />
             </Route>
+
+{/* Generic Dashboard Route - Redirect based on user role */}
+            <Route 
+                path="/dashboard" 
+                element={
+                    <ProtectedRoute>
+                        <DashboardRedirect />
+                    </ProtectedRoute>
+                } />
+
+            {/* 404 Route */}
+            <Route path="/404" element={<NotFoundPage />} />
+
+            {/* Catch-all 404 for unmatched routes */}
+            <Route path="*" element={<NotFoundPage />} />
 
             {/* Fallback routes */}
             <Route path="/" element={<Navigate to="/homepage" replace />} />

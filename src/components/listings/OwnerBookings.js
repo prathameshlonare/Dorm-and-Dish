@@ -17,6 +17,7 @@ import { Badge } from "../../components/ui/badge";
 import { Input } from "../../components/ui/input";
 import { Clock, Check, X, MessageSquare, AlertCircle, User, MoreVertical, CalendarCheck } from 'lucide-react';
 import { cn } from "../../lib/utils";
+import { useAuth } from '../../context/AuthContext';
 
 const OwnerBookings = () => {
     const [bookings, setBookings] = useState([]);
@@ -256,6 +257,10 @@ const OwnerBookings = () => {
                                     <span className="text-gray-600">Start Date:</span>
                                     <span className="font-medium">{booking.start_date}</span>
                                 </div>
+                                <div className="flex justify-between text-sm">
+                                    <span className="text-gray-600">Item Type:</span>
+                                    <span className="font-medium">{booking.item_type}</span>
+                                </div>
                                 {booking.note && (
                                     <div className="text-sm">
                                         <span className="text-gray-600">Note:</span>
@@ -275,7 +280,7 @@ const OwnerBookings = () => {
                                     </div>
                                     <ActionMenu booking={booking} />
                                 </div>
-                                
+
                                 {/* Action Buttons for Pending */}
                                 {booking.status === 'pending' && (
                                     <div className="flex gap-2 mt-2">

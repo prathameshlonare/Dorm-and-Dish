@@ -1,25 +1,25 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-// 'Auth' import chi garaj nahi, te kadhun taka
-import { useAuth } from '../../hooks/useAuth'; // Apan banavlela custom hook
-import './Navbar.css'; // Apan hi CSS file banavnar ahot
+import { useAuth } from '../../hooks/useAuth';
+import './Navbar.css';
 import { signOut } from 'aws-amplify/auth';
+import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 
 const Navbar = () => {
-    // setUser chi ithe garaj nahi, AuthContext te handle karel
     const { user } = useAuth();
     const navigate = useNavigate();
 
-    // NAVIN LOGIC: Check kara ki user 'admin' group madhe ahe ka
-    // const isAdmin = user?.groups?.includes('admin');
-
     const handleLogout = async () => {
         try {
-            await signOut(); // Correct function call for v6
+            await signOut();
             navigate('/');
         } catch (error) {
             console.error('Error signing out: ', error);
         }
+    };
+
+    const getInitials = (name) => {
+        return name ? name.charAt(0).toUpperCase() : 'U';
     };
 
     return (
@@ -42,8 +42,16 @@ const Navbar = () => {
                                 </Link>
                             </li>
 
-                            <li className="nav-item">
-                                <button onClick={handleLogout} className="nav-links-button">
+                            <li className="nav-item flex items-center gap-4">
+                                <Link to="/profile/view" className="flex items-center gap-2">
+                                     <Avatar className="h-8 w-8 cursor-pointer hover:opacity-80 transition-opacity">
+                                        <AvatarImage src={user?.picture} alt={user?.given_name} />
+                                        <AvatarFallback className="bg-green-100 text-green-800">
+                                            {getInitials(user?.given_name)}
+                                        </AvatarFallback>
+                                    </Avatar>
+                                </Link>
+                                <button onClick={handleLogout} className="nav-links-button ml-2">
                                     Logout
                                 </button>
                             </li>

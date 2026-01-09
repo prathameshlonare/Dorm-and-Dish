@@ -17,44 +17,52 @@ const ProfileCompletionCheck = ({ children }) => {
                 return;
             }
 
-            // Step 2: Admin/Moderator? Skip check
-            const userRole = user["custom:role"] || "student";
+// Step 2: Admin/Moderator? Skip check
+            const userRole = user?.role || "student";
             if (userRole === "admin") {
                 setProfileComplete(true);
                 setLoading(false);
                 return;
             }
 
-            // 🔹 STEP 3: REAL PROFILE CHECK (Uncomment when backend ready)
-            // try {
-            //     const response = await fetch("/api/profiles/me", {
-            //         headers: { Authorization: user.idToken }
-            //     });
-
-            //     if (!response.ok) {
-            //         throw new Error(`HTTP ${response.status}`);
-            //     }
-
-            //     const text = await response.text(); // Get raw text first
-
-            //     // Try to parse as JSON
-            //     let data;
-            //     try {
-            //         data = JSON.parse(text);
-            //     } catch (e) {
-            //         throw new Error("Response is not valid JSON: " + text.substring(0, 50));
-            //     }
-
-            //     setProfileComplete(data.profileType === "completed");
-
-            // } catch (error) {
-            //     console.error("Profile check failed:", error);
-            //     setProfileComplete(true); // Fallback to allow access
-            // }
-
-            // ✅ USE MOCK FOR TESTING
-            const mockProfileComplete = true; // 👈 Change to false to test notification
-            setProfileComplete(mockProfileComplete);
+// 🔹 STEP 3: REAL PROFILE CHECK
+            try {
+                // First, check the profile completion from auth context
+                const authProfileComplete = user?.profileComplete;
+                
+                if (authProfileComplete !== undefined) {
+                    // Use the value from auth context if available
+                    setProfileComplete(authProfileComplete);
+                } else {
+                    // Fallback: Make API call to check profile status
+                    const profileData = await getProfile();
+                    setProfileComplete(profileData.profileComplete || false);
+                }
+                
+            } catch (error) {
+                console.error("Profile check failed:", error);
+                // If API fails, check user attributes as fallback
+                const attributes = user?.attributes;
+                if (user?.role === "student") {
+                    setProfileComplete(!!(
+                        attributes?.given_name && 
+                        attributes?.family_name && 
+                        attributes?.email && 
+                        attributes?.phone
+                    ));
+                } else if (user?.role === "owner") {
+                    setProfileComplete(!!(
+                        attributes?.given_name && 
+                        attributes?.family_name && 
+                        attributes?.email && 
+                        attributes?.phone && 
+                        attributes?.['custom:business_name']
+                    ));
+                } else {
+                    // Fallback to false if we can't determine status
+                    setProfileComplete(false);
+                }
+            }
 
             setLoading(false);
         };
@@ -62,13 +70,13 @@ const ProfileCompletionCheck = ({ children }) => {
         checkProfileStatus();
     }, [user]);
 
-    // 🔹 DEBUG: Log status to console
+// 🔹 DEBUG: Log status to console
     useEffect(() => {
         if (!loading) {
             console.log("Profile Check Result:", {
                 user: !!user,
                 profileComplete,
-                role: user?.["custom:role"]
+                role: user?.role
             });
         }
     }, [loading, profileComplete, user]);

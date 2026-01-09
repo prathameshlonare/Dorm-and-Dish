@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createMess, getUploadUrl } from '../../api/listingService';
 import { toast } from "sonner";
@@ -300,9 +300,19 @@ const CreateMessForm = () => {
     const [fullTiffin1TimePrice, setFullTiffin1TimePrice] = useState('');
     const [halfTiffin1TimePrice, setHalfTiffin1TimePrice] = useState('');
 
-    // Preview States
+// Preview States
     const [coverPhotoPreview, setCoverPhotoPreview] = useState(null);
     const [otherPhotosPreviews, setOtherPhotosPreviews] = useState([]);
+
+    // Cleanup object URLs to prevent memory leaks
+    useEffect(() => {
+        return () => {
+            if (coverPhotoPreview) {
+                URL.revokeObjectURL(coverPhotoPreview);
+            }
+            otherPhotosPreviews.forEach(url => URL.revokeObjectURL(url));
+        };
+    }, [coverPhotoPreview, otherPhotosPreviews]);
 
     // Predefined menu items
     const VEG_ITEMS = ['Roti', 'Rice', 'Dal', 'Sabji', 'Salad', 'Butter Milk', 'Paneer', 'Pickle', 'Sweet'];
@@ -336,7 +346,13 @@ const CreateMessForm = () => {
         setOtherPhotosPreviews(prev => [...prev, ...newPreviews]);
     };
 
-    const removeOtherPhoto = (indexToRemove) => {
+const removeOtherPhoto = (indexToRemove) => {
+        // Revoke URL of removed photo to prevent memory leak
+        const photoToRemove = otherPhotosPreviews[indexToRemove];
+        if (photoToRemove) {
+            URL.revokeObjectURL(photoToRemove);
+        }
+        
         setOtherPhotos(prev => prev.filter((_, index) => index !== indexToRemove));
         setOtherPhotosPreviews(prev => prev.filter((_, index) => index !== indexToRemove));
     };
@@ -481,8 +497,8 @@ const CreateMessForm = () => {
             // Submit to backend
             toast.loading('Saving mess details...');
             await createMess(messData);
-            toast.success('Your mess listing has been submitted for approval!');
-            navigate('/dashboard');
+toast.success('Your mess listing has been submitted for approval!');
+            navigate('/homepage');
         } catch (error) {
             toast.error(error.message || 'Failed to create mess listing. Please try again.');
             console.error("Create Mess Error:", error);

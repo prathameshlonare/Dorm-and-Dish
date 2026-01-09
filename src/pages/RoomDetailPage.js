@@ -13,7 +13,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
 import { Separator } from '../components/ui/separator';
 import { Star, MapPin, Calendar, IndianRupee, CheckCircle, XCircle, User, MessageSquare, Phone, Clock } from 'lucide-react';
 import { toast } from "sonner";
-import { useAuth } from '../context/AuthContext'; // Import useAuth hook
+import { useAuth } from '../context/AuthContext';
+import { DatePicker } from '../components/ui/date-picker';
 
 // Import Carousel components from shadcn
 import {
@@ -178,7 +179,7 @@ const RoomDetailPage = () => {
     const { user } = useAuth(); // Get user from auth context
     const [item, setItem] = useState(null);
     const [loading, setLoading] = useState(true);
-    const [startDate, setStartDate] = useState('');
+    const [startDate, setStartDate] = useState(null);
     const [bookingMessage, setBookingMessage] = useState('');
     const [isBookingDialogOpen, setIsBookingDialogOpen] = useState(false);
 
@@ -221,7 +222,8 @@ const RoomDetailPage = () => {
             toast.error("Please select a start date");
             return;
         }
-        const today = new Date().toISOString().split('T')[0];
+        const today = new Date();
+        today.setHours(0, 0, 0, 0); // Clear time for comparison
         if (startDate < today) {
             toast.error("Start date cannot be in the past");
             return;
@@ -235,12 +237,14 @@ const RoomDetailPage = () => {
 
         setBookingMessage('Processing...');
         try {
-            const bookingData = { itemId, itemType: 'room', startDate };
+            // Convert Date object to string YYYY-MM-DD
+            const formattedDate = startDate.toISOString().split('T')[0];
+            const bookingData = { itemId, itemType: 'room', startDate: formattedDate };
             const response = await createBooking(bookingData);
             toast.success("Booking request sent! Owner will respond within 24 hours.");
             setBookingMessage('');
             setIsBookingDialogOpen(false);
-            setStartDate('');
+            setStartDate(null);
         } catch (error) {
             toast.error(error.message || 'Failed to send request.');
             setBookingMessage('');
@@ -274,6 +278,33 @@ const RoomDetailPage = () => {
     const center = { lat: item.location.lat, lng: item.location.long || item.location.lng };
 
     // Create an array of images including cover photo and other photos
+// Handle loading state
+    if (loading) {
+        return (
+            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+                <div className="text-center">
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto mb-4"></div>
+                    <p className="text-gray-600">Loading room details...</p>
+                </div>
+            </div>
+        );
+    }
+
+    // Handle error state
+    if (!item) {
+        return (
+            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+                <div className="text-center">
+                    <h2 className="text-2xl font-bold text-gray-900 mb-4">Room Not Found</h2>
+                    <p className="text-gray-600 mb-6">The room you're looking for doesn't exist or has been removed.</p>
+                    <Button onClick={() => navigate('/rooms')}>
+                        Browse Other Rooms
+                    </Button>
+                </div>
+            </div>
+        );
+    }
+
     const imageUrls = [
         item.cover_photo_url,
         ...(item.other_photos_urls || [])
@@ -415,14 +446,10 @@ const RoomDetailPage = () => {
                                         <form onSubmit={handleBookingSubmit} className="space-y-4">
                                             <div className="space-y-2">
                                                 <Label htmlFor="startDate">Start Date *</Label>
-                                                <Input
-                                                    type="date"
-                                                    id="startDate"
-                                                    value={startDate}
-                                                    onChange={(e) => setStartDate(e.target.value)}
-                                                    required
-                                                    min={new Date().toISOString().split('T')[0]}
-                                                    className="border-gray-300 focus:border-green-500"
+                                                <DatePicker
+                                                    date={startDate}
+                                                    onDateChange={setStartDate}
+                                                    className="w-full"
                                                 />
                                             </div>
                                             <DialogFooter>

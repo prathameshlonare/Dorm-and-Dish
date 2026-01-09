@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "../../context/AuthContext";
-import { Progress } from "../ui/progress";
+import { StepProgress } from "../ui/StepProgress";
 import { saveProfile, getProfile } from "../../api/listingService";
 import OwnerProfileForm from "../../components/profile/OwnerProfileForm";
 // 🔹 NEW: Import React Icons
@@ -762,11 +762,8 @@ const ProfileCompletePage = () => {
                     </p>
                 </div>
                 {/* Progress Section */}
-                <div className="w-full px-2">
-                    <Progress value={Math.round((currentStep / (steps.length - 1)) * 100)} className="h-2" />
-                    <p className="text-xs text-gray-500 mt-1 text-right">
-                        {Math.round((currentStep / (steps.length - 1)) * 100)}% Complete
-                    </p>
+                <div className="w-full px-2 mb-8">
+                    <StepProgress steps={steps.length} currentStep={currentStep} />
                 </div>
                 <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
                     {/* Left Sidebar */}

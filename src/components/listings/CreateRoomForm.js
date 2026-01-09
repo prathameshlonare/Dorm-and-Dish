@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createRoom, getUploadUrl } from '../../api/listingService';
 import { toast } from "sonner";
@@ -70,9 +70,19 @@ const CreateRoomForm = () => {
     const [lightBillIncluded, setLightBillIncluded] = useState(true);
     const [bathroom, setBathroom] = useState('attached');
 
-    // Preview States
+// Preview States
     const [coverPhotoPreview, setCoverPhotoPreview] = useState(null);
     const [otherPhotosPreviews, setOtherPhotosPreviews] = useState([]);
+
+    // Cleanup object URLs to prevent memory leaks
+    useEffect(() => {
+        return () => {
+            if (coverPhotoPreview) {
+                URL.revokeObjectURL(coverPhotoPreview);
+            }
+            otherPhotosPreviews.forEach(url => URL.revokeObjectURL(url));
+        };
+    }, [coverPhotoPreview, otherPhotosPreviews]);
 
     const { isLoaded, loadError } = useLoadScript({
         googleMapsApiKey: process.env.REACT_APP_GOOGLE_MAPS_API_KEY,
@@ -101,7 +111,13 @@ const CreateRoomForm = () => {
         setOtherPhotosPreviews(prev => [...prev, ...newPreviews]);
     };
 
-    const removeOtherPhoto = (indexToRemove) => {
+const removeOtherPhoto = (indexToRemove) => {
+        // Revoke the URL of the removed photo to prevent memory leak
+        const photoToRemove = otherPhotosPreviews[indexToRemove];
+        if (photoToRemove) {
+            URL.revokeObjectURL(photoToRemove);
+        }
+        
         setOtherPhotos(prev => prev.filter((_, index) => index !== indexToRemove));
         setOtherPhotosPreviews(prev => prev.filter((_, index) => index !== indexToRemove));
     };
@@ -189,8 +205,8 @@ const CreateRoomForm = () => {
             toast.loading('Saving room details...');
             await createRoom(roomData);
 
-            toast.success('Your room listing has been submitted for approval!');
-            navigate('/dashboard');
+toast.success('Your room listing has been submitted for approval!');
+            navigate('/homepage');
 
         } catch (error) {
             toast.error(error.message || 'Failed to create room listing. Please try again.');

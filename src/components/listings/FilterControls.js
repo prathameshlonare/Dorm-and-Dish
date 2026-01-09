@@ -1,5 +1,5 @@
 import React from 'react';
-
+import { Checkbox } from '../ui/checkbox';
 
 const FilterControls = ({ filters, setFilters }) => {
 
@@ -31,6 +31,25 @@ const FilterControls = ({ filters, setFilters }) => {
             ...prevFilters,
             [name]: checked
         }));
+    };
+
+    // Adapter for Shadcn Checkbox (Single)
+    const handleShadcnCheckboxChange = (name, checked) => {
+         setFilters(prevFilters => ({
+            ...prevFilters,
+            [name]: checked
+        }));
+    };
+
+    // Adapter for Shadcn Checkbox (Group)
+    const handleShadcnCheckboxGroupChange = (name, value, checked) => {
+        setFilters(prevFilters => {
+            const currentValues = prevFilters[name] || [];
+            const newValues = checked
+                ? [...currentValues, value]
+                : currentValues.filter(item => item !== value);
+            return { ...prevFilters, [name]: newValues };
+        });
     };
 
 
@@ -85,9 +104,18 @@ const FilterControls = ({ filters, setFilters }) => {
                 <div className="filter-group">
                     <label>Room Type</label>
                     <div className="checkbox-group-inline">
-                        <label><input type="checkbox" name="roomType" value="single" checked={filters.roomType.includes('single')} onChange={handleCheckboxGroupChange} /> Single</label>
-                        <label><input type="checkbox" name="roomType" value="double" checked={filters.roomType.includes('double')} onChange={handleCheckboxGroupChange} /> Double</label>
-                        <label><input type="checkbox" name="roomType" value="triple" checked={filters.roomType.includes('triple')} onChange={handleCheckboxGroupChange} /> Triple</label>
+                        <div className="flex items-center space-x-2">
+                             <Checkbox id="single" checked={filters.roomType.includes('single')} onCheckedChange={(checked) => handleShadcnCheckboxGroupChange('roomType', 'single', checked)} />
+                             <label htmlFor="single" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Single</label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                             <Checkbox id="double" checked={filters.roomType.includes('double')} onCheckedChange={(checked) => handleShadcnCheckboxGroupChange('roomType', 'double', checked)} />
+                             <label htmlFor="double" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Double</label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                             <Checkbox id="triple" checked={filters.roomType.includes('triple')} onCheckedChange={(checked) => handleShadcnCheckboxGroupChange('roomType', 'triple', checked)} />
+                             <label htmlFor="triple" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Triple</label>
+                        </div>
                     </div>
                 </div>
                 <div className="filter-group">
@@ -101,7 +129,10 @@ const FilterControls = ({ filters, setFilters }) => {
                 <div className="filter-group">
                     <label>Other</label>
                     <div className="checkbox-group-inline">
-                        <label><input type="checkbox" name="kitchen" checked={filters.kitchen} onChange={handleSingleCheckboxChange} /> Kitchen</label>
+                         <div className="flex items-center space-x-2">
+                             <Checkbox id="kitchen" checked={filters.kitchen} onCheckedChange={(checked) => handleShadcnCheckboxChange('kitchen', checked)} />
+                             <label htmlFor="kitchen" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Kitchen</label>
+                        </div>
                     </div>
                 </div>
             </div>
