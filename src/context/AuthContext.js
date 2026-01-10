@@ -26,28 +26,28 @@ export const AuthProvider = ({ children }) => {
             const { username, userId, signInDetails } = await getCurrentUser();
             const userSession = await fetchAuthSession();
             const groups = userSession.tokens?.accessToken?.payload['cognito:groups'] || [];
-            
+
             // ===== ADD THIS: FETCH USER ATTRIBUTES =====
             const attributes = await fetchUserAttributes();
             // ===========================================
-            
+
             // ===== BUILD USER OBJECT WITH ATTRIBUTES =====
-            const userRole = attributes['custom:role'] || 'student';
-            const fullName = attributes.given_name && attributes.family_name 
+            const userRole = attributes?.['custom:role'] || 'student';
+            const fullName = attributes?.given_name && attributes?.family_name
                 ? `${attributes.given_name} ${attributes.family_name}`
-                : (attributes.given_name || attributes.family_name || username);
-                
+                : (attributes?.given_name || attributes?.family_name || username);
+
             // ===== CHECK PROFILE COMPLETION =====
             let profileComplete = false;
             if (userRole === 'student') {
                 // For students, check if basic info is complete
-                profileComplete = !!(attributes.given_name && attributes.family_name && attributes.email && attributes.phone);
+                profileComplete = !!(attributes?.given_name && attributes?.family_name && attributes?.email && attributes?.phone);
             } else if (userRole === 'owner') {
                 // For owners, check if business info is complete
-                profileComplete = !!(attributes.given_name && attributes.family_name && attributes.email && attributes.phone && attributes['custom:business_name']);
+                profileComplete = !!(attributes?.given_name && attributes?.family_name && attributes?.email && attributes?.phone && attributes?.['custom:business_name']);
             }
             // Admins don't need profile completion
-            
+
             setUser({
                 username,
                 userId,
@@ -55,10 +55,10 @@ export const AuthProvider = ({ children }) => {
                 groups,
                 // ===== ADD USER ATTRIBUTES TO CONTEXT =====
                 attributes,
-                given_name: attributes.given_name,
-                family_name: attributes.family_name,
+                given_name: attributes?.given_name,
+                family_name: attributes?.family_name,
                 name: fullName,
-                email: attributes.email,
+                email: attributes?.email,
                 role: userRole,
                 profileComplete: profileComplete // Add profile completion status
                 // =========================================

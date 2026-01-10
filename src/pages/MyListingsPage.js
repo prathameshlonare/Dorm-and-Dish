@@ -40,7 +40,7 @@ const MyListingsPage = () => {
 
     const handleDeleteListing = async () => {
         if (!deleteDialog.listingId) return;
-        
+
         try {
             // API call to delete listing (to be implemented)
             toast.success("Listing deleted successfully!");
@@ -84,7 +84,7 @@ const MyListingsPage = () => {
     const filteredListings = listings.filter(listing => {
         const matchesFilter = activeFilter === 'all' || listing.status.toLowerCase() === activeFilter;
         const matchesSearch = listing.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                             listing.description?.toLowerCase().includes(searchQuery.toLowerCase());
+            listing.description?.toLowerCase().includes(searchQuery.toLowerCase());
         return matchesFilter && matchesSearch;
     });
 
@@ -151,15 +151,15 @@ const MyListingsPage = () => {
                             <div className="flex items-start gap-3 mb-3">
                                 <div className="bg-gray-200 border-2 border-dashed rounded-xl w-16 h-16 flex items-center justify-center overflow-hidden">
                                     {listing.cover_photo_url ? (
-                                        <img 
-                                            src={listing.cover_photo_url} 
-                                            alt={listing.title} 
+                                        <img
+                                            src={listing.cover_photo_url}
+                                            alt={listing.title}
                                             className="w-full h-full object-cover"
                                         />
                                     ) : (
                                         <div className="text-gray-500">
-                                            {listing.itemType === 'room' ? 
-                                                <Building className="h-8 w-8" /> : 
+                                            {listing.itemType === 'room' ?
+                                                <Building className="h-8 w-8" /> :
                                                 <Utensils className="h-8 w-8" />}
                                         </div>
                                     )}
@@ -175,8 +175,8 @@ const MyListingsPage = () => {
                                 <div className="flex justify-between text-sm">
                                     <span className="text-gray-600">Type:</span>
                                     <span className="font-medium flex items-center">
-                                        {listing.itemType === 'room' ? 
-                                            <><Building className="h-4 w-4 mr-1" /> Room</> : 
+                                        {listing.itemType === 'room' ?
+                                            <><Building className="h-4 w-4 mr-1" /> Room</> :
                                             <><Utensils className="h-4 w-4 mr-1" /> Mess</>}
                                     </span>
                                 </div>
@@ -195,7 +195,7 @@ const MyListingsPage = () => {
                                 <div className="flex items-center justify-between">
                                     <StatusBadge status={listing.status} itemType={listing.itemType} />
                                 </div>
-                                
+
                                 {/* Action Buttons */}
                                 <div className="flex gap-2">
                                     <Button
@@ -243,29 +243,29 @@ const MyListingsPage = () => {
                             </div>
                         </div>
                         <h3 className="text-xl font-bold text-gray-800 mb-2">
-                            {activeFilter === 'all' 
-                                ? 'No Listings Created Yet' 
+                            {activeFilter === 'all'
+                                ? 'No Listings Created Yet'
                                 : `No ${activeFilter.charAt(0).toUpperCase() + activeFilter.slice(1)} Listings`}
                         </h3>
                         <p className="text-gray-500 max-w-md mb-6">
                             {activeFilter === 'all'
                                 ? 'Create your first room or mess listing to get started.'
                                 : activeFilter === 'pending'
-                                ? 'Your listings are under review. Check back later for approval status.'
-                                : activeFilter === 'approved'
-                                ? 'You don\'t have any approved listings yet.'
-                                : 'You don\'t have any rejected listings.'}
+                                    ? 'Your listings are under review. Check back later for approval status.'
+                                    : activeFilter === 'approved'
+                                        ? 'You don\'t have any approved listings yet.'
+                                        : 'You don\'t have any rejected listings.'}
                         </p>
                         {activeFilter === 'all' && (
                             <div className="flex gap-4">
-                                <Button 
+                                <Button
                                     className="bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2"
                                     onClick={() => navigate('/dashboard/create-room')}
                                 >
                                     <Building className="h-4 w-4 mr-2" />
                                     Create Room
                                 </Button>
-                                <Button 
+                                <Button
                                     className="bg-amber-600 hover:bg-amber-700 text-white font-medium px-4 py-2"
                                     onClick={() => navigate('/dashboard/create-mess')}
                                 >
@@ -290,13 +290,13 @@ const MyListingsPage = () => {
                         </p>
                     </div>
                     <DialogFooter>
-                        <Button 
-                            variant="outline" 
+                        <Button
+                            variant="outline"
                             onClick={() => setDeleteDialog({ open: false, listingId: null })}
                         >
                             Cancel
                         </Button>
-                        <Button 
+                        <Button
                             variant="destructive"
                             onClick={handleDeleteListing}
                         >

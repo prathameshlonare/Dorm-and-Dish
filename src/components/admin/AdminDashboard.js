@@ -2,8 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { getAdminStats } from '../../api/listingService';
 import Spinner from '../common/Spinner';
-import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
-// import { Badge } from '../../components/ui/badge';
+import StatsCard from '../ui/StatsCard';
 import { Users, CalendarCheck, User, Clock, Home, Utensils } from 'lucide-react';
 
 const AdminDashboard = () => {
@@ -50,63 +49,71 @@ const AdminDashboard = () => {
         );
     }
 
-    // Define card styles for different types
+    // Define card data
     const statCards = [
         {
             title: "Total Users",
-            value: stats.totalUsers,
-            subtitle: "All registered users",
-            icon: <Users className="h-6 w-6 text-green-600" />,
-            color: "bg-green-50"
+            count: stats.totalUsers,
+            description: "All registered users",
+            icon: Users,
+            iconColorClass: "text-green-600",
+            className: "border-l-green-600"
         },
         {
             title: "Total Students",
-            value: stats.totalStudents,
-            subtitle: "Student accounts",
-            icon: <User className="h-6 w-6 text-blue-600" />,
-            color: "bg-blue-50"
+            count: stats.totalStudents,
+            description: "Student accounts",
+            icon: User,
+            iconColorClass: "text-blue-600",
+            className: "border-l-blue-600"
         },
         {
             title: "Total Owners",
-            value: stats.totalOwners,
-            subtitle: "Property owners",
-            icon: <User className="h-6 w-6 text-amber-600" />,
-            color: "bg-amber-50"
+            count: stats.totalOwners,
+            description: "Property owners",
+            icon: User,
+            iconColorClass: "text-amber-600",
+            className: "border-l-amber-600"
         },
         {
             title: "Active Bookings",
-            value: stats.activeBookings,
-            subtitle: "Currently active",
-            icon: <CalendarCheck className="h-6 w-6 text-green-600" />,
-            color: "bg-green-50"
+            count: stats.activeBookings,
+            description: "Currently active",
+            icon: CalendarCheck,
+            iconColorClass: "text-green-600",
+            className: "border-l-green-600"
         },
         {
             title: "Total Rooms",
-            value: stats.totalRooms,
-            subtitle: "Listed rooms",
-            icon: <Home className="h-6 w-6 text-indigo-600" />,
-            color: "bg-indigo-50"
+            count: stats.totalRooms,
+            description: "Listed rooms",
+            icon: Home,
+            iconColorClass: "text-indigo-600",
+            className: "border-l-indigo-600"
         },
         {
             title: "Total Messes",
-            value: stats.totalMess,
-            subtitle: "Listed messes",
-            icon: <Utensils className="h-6 w-6 text-purple-600" />,
-            color: "bg-purple-50"
+            count: stats.totalMess,
+            description: "Listed messes",
+            icon: Utensils,
+            iconColorClass: "text-purple-600",
+            className: "border-l-purple-600"
         },
         {
             title: "Pending Room Approvals",
-            value: stats.pendingRoomApprovals,
-            subtitle: "Waiting for review",
-            icon: <Clock className="h-6 w-6 text-amber-600" />,
-            color: "bg-amber-50"
+            count: stats.pendingRoomApprovals,
+            description: "Waiting for review",
+            icon: Clock,
+            iconColorClass: "text-amber-600",
+            className: "border-l-amber-600"
         },
         {
             title: "Pending Mess Approvals",
-            value: stats.pendingMessApprovals,
-            subtitle: "Waiting for review",
-            icon: <Clock className="h-6 w-6 text-amber-600" />,
-            color: "bg-amber-50"
+            count: stats.pendingMessApprovals,
+            description: "Waiting for review",
+            icon: Clock,
+            iconColorClass: "text-amber-600",
+            className: "border-l-amber-600"
         }
     ];
 
@@ -115,16 +122,15 @@ const AdminDashboard = () => {
             {/* Stats Grid - 2 rows x 4 columns on large screens */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                 {statCards.map((card, index) => (
-                    <Card key={index} className={`border-2 border-gray-200 hover:shadow-lg transition-shadow ${card.color}`}>
-                        <CardHeader className="flex flex-row items-center justify-between pb-2">
-                            <CardTitle className="text-lg">{card.title}</CardTitle>
-                            {card.icon}
-                        </CardHeader>
-                        <CardContent>
-                            <h2 className="text-3xl font-bold text-gray-900">{card.value}</h2>
-                            <p className="text-gray-500 text-sm mt-1">{card.subtitle}</p>
-                        </CardContent>
-                    </Card>
+                    <StatsCard
+                        key={index}
+                        title={card.title}
+                        count={card.count}
+                        description={card.description}
+                        icon={card.icon}
+                        iconColorClass={card.iconColorClass}
+                        className={card.className}
+                    />
                 ))}
             </div>
             

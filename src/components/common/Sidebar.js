@@ -9,8 +9,8 @@ import { cn } from "../../lib/utils";
 // Dashboard navigation items (dynamic based on role)
 const getNavItems = (userRole) => {
     const commonItems = [
-        { title: 'Settings', path: '/settings', icon: FaTools },
-        { title: 'Help', path: '/help', icon: FaQuestionCircle },
+        { title: 'Settings', path: '/settings', icon: FaTools }
+        // { title: 'Help', path: '/help', icon: FaQuestionCircle },
     ];
 
     if (userRole === 'admin') {
@@ -27,8 +27,8 @@ const getNavItems = (userRole) => {
     if (userRole === 'owner') {
         return [
             { title: 'Home', path: '/homepage', icon: FaHome },
-            { title: 'My Rooms', path: '/dashboard/my-rooms', icon: FaBuilding },
-            { title: 'My Mess', path: '/dashboard/my-mess', icon: FaUtensils },
+            { title: 'My Rooms', path: '/owner/rooms', icon: FaBuilding },
+            { title: 'My Mess', path: '/owner/mess', icon: FaUtensils },
             { title: 'Bookings', path: '/dashboard/bookings', icon: FaCalendarAlt },
             { title: 'Create Room', path: '/dashboard/create-room', icon: FaPlus },
             { title: 'Create Mess', path: '/dashboard/create-mess', icon: FaUtensils },

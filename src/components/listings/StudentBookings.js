@@ -13,21 +13,70 @@ import {
 import { Button } from "../../components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../../components/ui/dialog";
 import { Badge } from "../../components/ui/badge";
-import { Clock, Check, X, MessageSquare, AlertCircle, Home, User, CreditCard } from 'lucide-react';
+import {
+    Clock,
+    Check,
+    X,
+    MessageSquare,
+    AlertCircle,
+    Home,
+    User,
+    CreditCard,
+    Utensils
+} from 'lucide-react';
 import { cn } from "../../lib/utils";
+
+// // 🔹 MOCK DATA FOR TESTING (Remove when backend ready)
+// const MOCK_BOOKINGS = [
+//     {
+//         booking_id: "book_001",
+//         itemName: "Shukla's Residency",
+//         itemType: "room",
+//         roomType: "Private Room",
+//         gender: "Boys",
+//         start_date: "2026-01-15",
+//         note: "I will visit on Saturday",
+//         status: "pending",
+//         expiryTime: null
+//     },
+//     {
+//         booking_id: "book_002",
+//         itemName: "Potoba Mess Service",
+//         itemType: "mess",
+//         messType: "Veg Deluxe",
+//         start_date: "2026-01-20",
+//         note: "Need lunch & dinner",
+//         status: "approved_by_owner",
+//         expiryTime: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString() // 24 hrs from now
+//     },
+//     {
+//         booking_id: "book_003",
+//         itemName: "Sai Hostel",
+//         itemType: "room",
+//         roomType: "Shared (2)",
+//         gender: "Girls",
+//         start_date: "2026-02-01",
+//         note: "",
+//         status: "confirmed",
+//         expiryTime: null
+//     }
+// ];
 
 const StudentBookings = () => {
     const [bookings, setBookings] = useState([]);
     const [loading, setLoading] = useState(true);
     const [activeFilter, setActiveFilter] = useState('all');
-    const [openCancel, setOpenCancel] = useState(null); // Stores bookingId for cancel modal
+    const [openCancel, setOpenCancel] = useState(null);
     const [cancellationReason, setCancellationReason] = useState('');
 
-    // Define fetchBookings outside useEffect so it's accessible to other functions
     const fetchBookings = async () => {
         try {
+            // 🔹 REAL API CALL (Uncomment when backend ready)
             const data = await getBookingsForStudent();
             setBookings(data);
+
+            // 🔹 MOCK DATA (Comment out when backend ready)
+            // setBookings(MOCK_BOOKINGS);
         } catch (error) {
             console.error("Failed to fetch student bookings", error);
             toast.error("Failed to load bookings. Please refresh the page.");
@@ -45,60 +94,63 @@ const StudentBookings = () => {
         const booking = bookings.find(b => b.booking_id === bookingId);
         if (!booking) return;
 
-        // Optimistic UI update
         const updatedBookings = bookings.map(b =>
             b.booking_id === bookingId ? { ...b, status: 'cancelled' } : b
         );
         setBookings(updatedBookings);
 
         try {
+            // In real app, pass cancellationReason to backend
             await updateBookingStatus(bookingId, 'cancelled', cancellationReason);
             toast.success(`Booking ${bookingId.substring(0, 8)}... has been cancelled.`);
             setOpenCancel(null);
             setCancellationReason('');
         } catch (err) {
             toast.error(err.message || 'Failed to cancel booking.');
-            // Revert UI change if API call fails
-            fetchBookings(); // Call the function defined outside useEffect
+            fetchBookings();
         }
     };
 
     const StatusBadge = ({ status }) => {
         const statusLower = status ? status.toLowerCase() : 'unknown';
-        let variant = "secondary";
+        let bgColor = "";
+        let textColor = "";
         let icon = null;
 
         if (statusLower === 'pending') {
-            variant = "warning";
+            bgColor = "bg-yellow-100";
+            textColor = "text-yellow-800";
             icon = <Clock className="h-3 w-3 mr-1" />;
         } else if (statusLower === 'approved_by_owner') {
-            variant = "default";
+            bgColor = "bg-blue-100";
+            textColor = "text-blue-800";
             icon = <Check className="h-3 w-3 mr-1" />;
         } else if (statusLower === 'confirmed') {
-            variant = "success";
+            bgColor = "bg-green-100";
+            textColor = "text-green-800";
             icon = <Check className="h-3 w-3 mr-1" />;
         } else if (statusLower === 'cancelled' || statusLower === 'rejected') {
-            variant = "destructive";
+            bgColor = "bg-red-100";
+            textColor = "text-red-800";
             icon = <X className="h-3 w-3 mr-1" />;
         } else if (statusLower === 'expired') {
-            variant = "outline";
+            bgColor = "bg-gray-100";
+            textColor = "text-gray-800";
             icon = <AlertCircle className="h-3 w-3 mr-1" />;
-        }
-
-        let displayStatus = status;
-        if (statusLower === 'approved_by_owner') {
-            displayStatus = 'Approved - Confirm & Pay';
+        } else {
+            bgColor = "bg-gray-100";
+            textColor = "text-gray-800";
         }
 
         return (
-            <Badge variant={variant} className="flex items-center py-1 px-2 text-xs font-medium">
+            <Badge className={`flex items-center py-1 px-2 text-xs font-medium ${bgColor} ${textColor}`}>
                 {icon}
-                {displayStatus}
+                {statusLower === 'approved_by_owner' ? 'Approved by Owner' : status}
             </Badge>
         );
     };
 
-    const CountdownTimer = ({ expiryTime }) => {
+    const CountdownTimer = ({ expiryTime, bookingId, onExpired }) => {
         const calculateTimeLeft = () => {
             if (!expiryTime) return { hours: 0, minutes: 0 };
             const difference = new Date(expiryTime) - new Date();
@@ -110,10 +162,8 @@ const StudentBookings = () => {
                     minutes: Math.floor((difference / 1000 / 60) % 60),
                 };
             } else {
-                // If expired, show 00:00
                 timeLeft = { hours: 0, minutes: 0 };
             }
-
             return timeLeft;
         };
 
@@ -121,16 +171,18 @@ const StudentBookings = () => {
 
         useEffect(() => {
             const timer = setTimeout(() => {
-                setTimeLeft(calculateTimeLeft());
+                const newTimeLeft = calculateTimeLeft();
+                setTimeLeft(newTimeLeft);
+                if (newTimeLeft.hours <= 0 && newTimeLeft.minutes <= 0) {
+                    onExpired(bookingId);
+                }
             }, 1000);
-
             return () => clearTimeout(timer);
-        }, [expiryTime]);
+        }, [expiryTime, bookingId, onExpired]);
 
         const { hours, minutes } = timeLeft;
         const isExpired = hours <= 0 && minutes <= 0;
-
-        if (isExpired) return null; // Don't show timer if expired
+        if (isExpired) return null;
 
         return (
             <div className="text-xs mt-1 flex items-center">
@@ -142,7 +194,6 @@ const StudentBookings = () => {
         );
     };
 
-    // Filter logic
     const filteredBookings = bookings.filter(booking => {
         return activeFilter === 'all' || booking.status.toLowerCase() === activeFilter;
     });
@@ -166,18 +217,18 @@ const StudentBookings = () => {
 
             {/* Status Filters */}
             <div className="flex flex-wrap gap-2 mb-6">
-                {["All", "Pending", "Approved_by_owner", "Confirmed", "Cancelled", "Rejected", "Expired"].map((status) => (
+                {["All", "Pending", "Approved By Owner", "Confirmed", "Cancelled", "Rejected", "Expired"].map((status) => (
                     <Button
                         key={status}
-                        variant={activeFilter === status.toLowerCase() ? "default" : "outline"}
+                        variant={activeFilter === status.toLowerCase().replace(' ', '_') ? "default" : "outline"}
                         className={cn(
-                            activeFilter === status.toLowerCase()
+                            activeFilter === status.toLowerCase().replace(' ', '_')
                                 ? "bg-green-600 hover:bg-green-700 text-white"
                                 : "border-green-300 text-green-700 hover:bg-green-50"
                         )}
-                        onClick={() => setActiveFilter(status.toLowerCase())}
+                        onClick={() => setActiveFilter(status.toLowerCase().replace(' ', '_'))}
                     >
-                        {status.replace('_', ' ')}
+                        {status}
                     </Button>
                 ))}
             </div>
@@ -205,10 +256,32 @@ const StudentBookings = () => {
                                 )}
                             >
                                 <TableCell>
-                                    <div className="font-medium text-gray-900">{booking.itemName}</div>
-                                    <div className="text-xs text-gray-500 mt-1 flex items-center">
-                                        <Home className="h-3 w-3 mr-1" />
-                                        {booking.itemType}
+                                    <div className="flex items-center gap-3">
+                                        {booking.itemType === 'room' ? (
+                                            <div className="p-2 bg-green-50 rounded-lg">
+                                                <Home className="text-green-600 h-5 w-5" />
+                                            </div>
+                                        ) : (
+                                            <div className="p-2 bg-green-50 rounded-lg">
+                                                <Utensils className="text-green-600 h-5 w-5" />
+                                            </div>
+                                        )}
+                                        <div>
+                                            <div className="font-medium text-gray-900">{booking.itemName}</div>
+                                            <div className="text-xs text-gray-500 mt-1 flex items-center gap-2">
+                                                {booking.itemType === 'room' ? (
+                                                    <>
+                                                        <span>{booking.roomType} •</span>
+                                                        <span>{booking.gender} Hostel</span>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <span>{booking.messType} •</span>
+                                                        <span>Monthly</span>
+                                                    </>
+                                                )}
+                                            </div>
+                                        </div>
                                     </div>
                                 </TableCell>
                                 <TableCell>
@@ -224,13 +297,32 @@ const StudentBookings = () => {
                                     <div className="flex flex-col">
                                         <StatusBadge status={booking.status} />
                                         {booking.status.toLowerCase() === 'approved_by_owner' && booking.expiryTime && (
-                                            <CountdownTimer expiryTime={booking.expiryTime} />
+                                            <CountdownTimer
+                                                expiryTime={booking.expiryTime}
+                                                bookingId={booking.booking_id}
+                                                onExpired={(id) => {
+                                                    const updated = bookings.map(b =>
+                                                        b.booking_id === id ? { ...b, status: 'expired' } : b
+                                                    );
+                                                    setBookings(updated);
+                                                }}
+                                            />
                                         )}
                                     </div>
                                 </TableCell>
                                 <TableCell className="text-center">
                                     {booking.status === 'approved_by_owner' ? (
-                                        <Button className="bg-green-600 hover:bg-green-700 text-white font-medium px-4 py-2">
+                                        <Button
+                                            className="bg-green-600 hover:bg-green-700 text-white font-medium px-4 py-2"
+                                            onClick={() => {
+                                                updateBookingStatus(booking.booking_id, "confirmed")
+                                                    .then(() => {
+                                                        toast.success("Booking confirmed! Owner will contact you soon.");
+                                                        fetchBookings();
+                                                    })
+                                                    .catch(err => toast.error(err.message || "Failed to confirm booking"));
+                                            }}
+                                        >
                                             <CreditCard className="h-4 w-4 mr-2" />
                                             Confirm & Pay
                                         </Button>

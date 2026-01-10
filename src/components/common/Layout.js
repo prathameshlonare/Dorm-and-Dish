@@ -11,8 +11,6 @@ import { Sheet, SheetContent, SheetTrigger } from '../ui/sheet';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '../../components/ui/dropdown-menu';
 import { Badge } from '../../components/ui/badge';
 import ProfileCompletionNotification from '../../components/profile/ProfileCompletionNotification';
-
-// ===== NAVIN IMPORT: Toaster =====
 import { Toaster } from '../../components/ui/sonner';
 
 const Layout = () => {

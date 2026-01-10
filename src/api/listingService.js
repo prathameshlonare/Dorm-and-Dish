@@ -1,4 +1,4 @@
-import { get, post, put } from 'aws-amplify/api';
+import { get, post, put, del } from 'aws-amplify/api';
 import { fetchAuthSession } from 'aws-amplify/auth';
 
 const API_NAME = 'StudentAccommodationAPI';
@@ -202,21 +202,32 @@ export const getListingsBreakdown = () => {
     return apiRequest(get, '/admin/listings-breakdown', null, true); // requireAuth: true
 };
 
-// export const saveProfileDraft = (profileData) => {
-//     return apiRequest(post, '/profiles/draft', profileData, true);
-// };
-// export const submitProfileComplete = (profileData) => {
-//     return apiRequest(post, '/profiles', profileData, true);
-// };
-
-// export const updateProfile = (profileData) => {
-//     return apiRequest(post, '/profiles/complete', profileData, true);
-// };
-
 export const getProfile = () => {
     return apiRequest(get, '/profiles/me', null, true);
 };
 
 export const saveProfile = (profileData) => {
     return apiRequest(post, '/profiles', profileData, true);
+};
+
+export const updateProfile = (profileData) => {
+    return apiRequest(put, '/profiles', profileData, true);
+}
+
+export const getRoomsForOwner = () => {
+    // API Gateway path barobar check kara (/owner/listings)
+    // Query param 'type=room' pathva mhanje fakt rooms yetil
+    return apiRequest(get, '/owner/listings?type=room', null, true);
+};
+
+export const getMessForOwner = () => {
+    return apiRequest(get, '/owner/listings?type=mess', null, true);
+};
+
+export const deleteRoom = (roomId) => {
+    return apiRequest(del, `/rooms/${roomId}`, null, true);
+};
+
+export const updateRoomStatus = (roomId, status) => {
+    return apiRequest(put, `/rooms/${roomId}/status`, { status }, true);
 };

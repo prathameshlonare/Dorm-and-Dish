@@ -7,7 +7,7 @@ import * as AccordionPrimitive from "@radix-ui/react-accordion";
 import { ChevronDown } from "lucide-react"; // lucide-react madhun icon import kela
 import PropTypes from 'prop-types'; // PropTypes add kele
 
-import { cn } from "@/lib/utils"; // Tumchya utils file cha path
+import { cn } from '../../lib/utils'; // Tumchya utils file cha path
 
 // ===== Main Accordion Wrapper =====
 const Accordion = React.forwardRef(({ className, ...props }, ref) => (

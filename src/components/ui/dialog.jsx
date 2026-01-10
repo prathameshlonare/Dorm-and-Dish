@@ -1,31 +1,23 @@
 
 
-import * as React from "react"
+import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { X as XIcon } from "lucide-react"
 import { cn } from "../../lib/utils"
 
-function Dialog({
-    ...props
-}) {
+function Dialog(props) {
     return <DialogPrimitive.Root data-slot="dialog" {...props} />
 }
 
-function DialogTrigger({
-    ...props
-}) {
+function DialogTrigger(props) {
     return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />
 }
 
-function DialogPortal({
-    ...props
-}) {
+function DialogPortal(props) {
     return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />
 }
 
-function DialogClose({
-    ...props
-}) {
+function DialogClose(props) {
     return <DialogPrimitive.Close data-slot="dialog-close" {...props} />
 }
 
@@ -62,6 +54,15 @@ function DialogContent({
                 )}
                 {...props}
             >
+                {/* Ensure every dialog has a title for accessibility */}
+                {!React.Children.toArray(children).some(child => 
+                    React.isValidElement(child) && child.type === DialogTitle
+                ) && (
+                    <DialogTitle className="sr-only">
+                        Dialog
+                    </DialogTitle>
+                )}
+                
                 {children}
                 {showCloseButton && (
                     <DialogPrimitive.Close

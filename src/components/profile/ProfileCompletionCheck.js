@@ -1,118 +1,102 @@
-// src/components/profile/ProfileCompletionCheck.js
-import React, { useEffect, useState } from 'react';
-import { useAuth } from '../../hooks/useAuth';
-import { Button } from '../ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '../ui/dialog';
-import StudentProfileForm from './StudentProfileForm';
-import OwnerProfileForm from './OwnerProfileForm';
+import React, { useState, useEffect } from "react";
+import ProfileCompletionNotification from "./ProfileCompletionNotification";
+import { useAuth } from "../../context/AuthContext";
+import { getProfile } from "../../api/listingService"; // For real status
 
 const ProfileCompletionCheck = ({ children }) => {
-    const { user, updateAuthState } = useAuth();
-    const [showProfileModal, setShowProfileModal] = useState(false);
-    const [profileStatus, setProfileStatus] = useState(null);
+    const { user } = useAuth();
     const [loading, setLoading] = useState(true);
+    const [profileComplete, setProfileComplete] = useState(false);
 
-    // Check profile status when user logs in
     useEffect(() => {
         const checkProfileStatus = async () => {
+            // Step 1: User exists ka?
             if (!user) {
+                setProfileComplete(false);
                 setLoading(false);
                 return;
             }
 
-            try {
-                // Check if profile is complete
-                const response = await fetch('/api/profile/status', {
-                    headers: {
-                        'Authorization': `Bearer ${user.token}`
-                    }
-                });
-                
-                if (response.ok) {
-                    const data = await response.json();
-                    setProfileStatus(data);
-                    
-                    // Show modal if profile is incomplete and user is not admin
-                    if (!data.isComplete && user.role !== 'admin') {
-                        setShowProfileModal(true);
-                    }
-                }
-            } catch (error) {
-                console.error('Error checking profile status:', error);
-            } finally {
+// Step 2: Admin/Moderator? Skip check
+            const userRole = user?.role || "student";
+            if (userRole === "admin") {
+                setProfileComplete(true);
                 setLoading(false);
+                return;
             }
+
+// 🔹 STEP 3: REAL PROFILE CHECK
+            try {
+                // First, check the profile completion from auth context
+                const authProfileComplete = user?.profileComplete;
+                
+                if (authProfileComplete !== undefined) {
+                    // Use the value from auth context if available
+                    setProfileComplete(authProfileComplete);
+                } else {
+                    // Fallback: Make API call to check profile status
+                    const profileData = await getProfile();
+                    setProfileComplete(profileData.profileComplete || false);
+                }
+                
+            } catch (error) {
+                console.error("Profile check failed:", error);
+                // If API fails, check user attributes as fallback
+                const attributes = user?.attributes;
+                if (user?.role === "student") {
+                    setProfileComplete(!!(
+                        attributes?.given_name && 
+                        attributes?.family_name && 
+                        attributes?.email && 
+                        attributes?.phone
+                    ));
+                } else if (user?.role === "owner") {
+                    setProfileComplete(!!(
+                        attributes?.given_name && 
+                        attributes?.family_name && 
+                        attributes?.email && 
+                        attributes?.phone && 
+                        attributes?.['custom:business_name']
+                    ));
+                } else {
+                    // Fallback to false if we can't determine status
+                    setProfileComplete(false);
+                }
+            }
+
+            setLoading(false);
         };
 
         checkProfileStatus();
     }, [user]);
 
-    // Handle profile completion
-    const handleProfileComplete = async () => {
-        try {
-            const response = await fetch('/api/profile/complete', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${user.token}`
-                }
+// 🔹 DEBUG: Log status to console
+    useEffect(() => {
+        if (!loading) {
+            console.log("Profile Check Result:", {
+                user: !!user,
+                profileComplete,
+                role: user?.role
             });
-            
-            if (response.ok) {
-                // Update auth state to reflect profile completion
-                updateAuthState({ profileComplete: true });
-                setShowProfileModal(false);
-            }
-        } catch (error) {
-            console.error('Error marking profile as complete:', error);
         }
-    };
+    }, [loading, profileComplete, user]);
 
-    if (loading || !profileStatus) {
+    if (loading) {
         return (
-            <div className="min-h-screen flex items-center justify-center">
-                <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#5D8C68] mx-auto mb-4"></div>
-                    <p className="text-gray-600">Checking your profile status...</p>
+            <div className="flex justify-center items-center min-h-screen">
+                <div className="text-gray-600 text-center">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600 mx-auto mb-2"></div>
+                    Checking your profile status...
                 </div>
             </div>
         );
     }
 
-    return (
-        <>
-            {children}
-            
-            <Dialog open={showProfileModal} onOpenChange={setShowProfileModal}>
-                <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-                    <DialogHeader>
-                        <DialogTitle className="text-2xl font-bold text-[#5D8C68]">
-                            Complete Your Profile
-                        </DialogTitle>
-                        <DialogDescription className="text-gray-600">
-                            Help us personalize your experience. Let's start with the basics so we can find the best matches for you.
-                        </DialogDescription>
-                    </DialogHeader>
-                    
-                    <div className="mt-6">
-                        {user?.role === 'student' && (
-                            <StudentProfileForm 
-                                onComplete={handleProfileComplete} 
-                                user={user} 
-                            />
-                        )}
-                        
-                        {user?.role === 'owner' && (
-                            <OwnerProfileForm 
-                                onComplete={handleProfileComplete} 
-                                user={user} 
-                            />
-                        )}
-                    </div>
-                </DialogContent>
-            </Dialog>
-        </>
-    );
+    if (!profileComplete) {
+        return <ProfileCompletionNotification />;
+    }
+
+    return children;
 };
 
 export default ProfileCompletionCheck;

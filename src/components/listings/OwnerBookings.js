@@ -1,17 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { getBookingsForOwner, updateBookingStatus } from '../../api/listingService';
 import Spinner from '../common/Spinner';
 import { toast } from "sonner";
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from "../../components/ui/table";
+
 import { Button } from "../../components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "../../components/ui/dialog";
+
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../../components/ui/dropdown-menu";
 import { Badge } from "../../components/ui/badge";
 import { Input } from "../../components/ui/input";
@@ -94,7 +87,7 @@ const OwnerBookings = () => {
     };
 
     const CountdownTimer = ({ expiryTime }) => {
-        const calculateTimeLeft = () => {
+        const calculateTimeLeft = useCallback(() => {
             if (!expiryTime) return { hours: 0, minutes: 0 };
             const difference = new Date(expiryTime) - new Date();
             let timeLeft = {};
@@ -110,7 +103,7 @@ const OwnerBookings = () => {
             }
 
             return timeLeft;
-        };
+        }, [expiryTime]);
 
         const [timeLeft, setTimeLeft] = useState(calculateTimeLeft());
 
@@ -120,7 +113,7 @@ const OwnerBookings = () => {
             }, 1000);
 
             return () => clearTimeout(timer);
-        }, [expiryTime]);
+        }, [expiryTime, calculateTimeLeft]);
 
         const { hours, minutes } = timeLeft;
         const isExpired = hours <= 0 && minutes <= 0;
@@ -168,13 +161,56 @@ const OwnerBookings = () => {
 
     // Filter and search logic
     const filteredBookings = bookings.filter(booking => {
-        const matchesFilter = activeFilter === 'all' || booking.status.toLowerCase() === activeFilter;
-        const matchesSearch = booking.itemName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            booking.studentName.toLowerCase().includes(searchQuery.toLowerCase());
+        const matchesFilter = activeFilter === 'all' || booking.status?.toLowerCase() === activeFilter;
+        const matchesSearch = booking.itemName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            booking.studentName?.toLowerCase().includes(searchQuery.toLowerCase());
         return matchesFilter && matchesSearch;
     });
 
     if (loading) return <Spinner />;
+
+    // Simple Rejection Confirmation
+    if (openReject) {
+        const booking = bookings.find(b => b.booking_id === openReject);
+        return (
+            <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+                <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+                    <h3 className="text-lg font-semibold mb-4">Reject Booking</h3>
+                    <p className="text-gray-600 mb-4">
+                        Are you sure you want to reject the booking request from {booking?.studentName || 'this student'}?
+                    </p>
+                    <div className="mb-4">
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Reason for rejection (optional):
+                        </label>
+                        <Input
+                            value={rejectionReason}
+                            onChange={(e) => setRejectionReason(e.target.value)}
+                            placeholder="Enter reason..."
+                            className="w-full"
+                        />
+                    </div>
+                    <div className="flex gap-3 justify-end">
+                        <Button
+                            variant="outline"
+                            onClick={() => {
+                                setOpenReject(null);
+                                setRejectionReason('');
+                            }}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            onClick={() => handleUpdateStatus(openReject, 'rejected', rejectionReason)}
+                            className="bg-red-600 hover:bg-red-700"
+                        >
+                            Reject Booking
+                        </Button>
+                    </div>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="bg-white p-6 shadow-lg rounded-lg border border-gray-200">
@@ -256,6 +292,10 @@ const OwnerBookings = () => {
                                     <span className="text-gray-600">Start Date:</span>
                                     <span className="font-medium">{booking.start_date}</span>
                                 </div>
+                                <div className="flex justify-between text-sm">
+                                    <span className="text-gray-600">Item Type:</span>
+                                    <span className="font-medium">{booking.item_type}</span>
+                                </div>
                                 {booking.note && (
                                     <div className="text-sm">
                                         <span className="text-gray-600">Note:</span>
@@ -275,7 +315,7 @@ const OwnerBookings = () => {
                                     </div>
                                     <ActionMenu booking={booking} />
                                 </div>
-                                
+
                                 {/* Action Buttons for Pending */}
                                 {booking.status === 'pending' && (
                                     <div className="flex gap-2 mt-2">
@@ -314,7 +354,10 @@ const OwnerBookings = () => {
                             When students send booking requests for your listings, they'll appear here.
                             You can then approve or reject them as needed.
                         </p>
-                        <Button className="bg-green-600 hover:bg-green-700 text-white font-medium px-6 py-2">
+                        <Button
+                            className="bg-green-600 hover:bg-green-700 text-white font-medium px-6 py-2"
+                            onClick={() => window.location.href = '/dashboard/create-room'}
+                        >
                             Create Your First Listing
                         </Button>
                     </div>

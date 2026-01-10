@@ -85,7 +85,17 @@ const ProfileViewPage = () => {
                         <p className="text-sm text-gray-500 mb-1">Phone</p>
                         <p className="font-medium text-gray-800">{personal.phone || 'N/A'}</p>
                     </div>
-                    
+                    <div>
+                        <p className="text-sm text-gray-500 mb-1">Alternate Phone</p>
+                        <p className="font-medium text-gray-800">{personal.altPhone || 'N/A'}</p>
+                    </div>
+
+                    <div className="md:col-span-2">
+                        <p className="text-sm text-gray-500 mb-1">Address</p>
+                        <p className="font-medium text-gray-800">{personal.address || 'N/A'}</p>
+                    </div>
+
+
                     {/* College fakt Student la asel */}
                     {!isOwner && (
                         <div>
@@ -94,10 +104,12 @@ const ProfileViewPage = () => {
                         </div>
                     )}
                     
-                    <div className="md:col-span-2">
-                        <p className="text-sm text-gray-500 mb-1">Address</p>
-                        <p className="font-medium text-gray-800">{personal.address || 'N/A'}</p>
-                    </div>
+                    {!isOwner && (
+                        <div>
+                            <p className="text-sm text-gray-500 mb-1">College Address</p>
+                            <p className="font-medium text-gray-800">{personal.collegeAddress || 'N/A'}</p>
+                        </div>
+                    )}
                     
                     {!isOwner && (
                         <div>

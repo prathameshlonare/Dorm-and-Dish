@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { getRooms, getMess } from '../api/listingService';
 import Spinner from '../components/common/Spinner';
-import { FaUtensils, FaBed, FaUsers, FaBuilding, FaSearch, FaFilter, FaMapMarkerAlt, FaStar, FaCheck, FaPhone, FaEnvelope } from 'react-icons/fa';
+import { FaUtensils, FaBed, FaUsers, FaBuilding, FaSearch, FaFilter, FaMapMarkerAlt, FaStar, FaPhone, FaEnvelope } from 'react-icons/fa';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { motion } from 'framer-motion';
 import { Button } from '../components/ui/button';
+import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '../components/ui/accordion';
 
 const HomePage = () => {
     const [rooms, setRooms] = useState([]);
@@ -33,15 +34,9 @@ const HomePage = () => {
             try {
                 setLoading(true);
 
-                // Homepage var search query chi garaj nasavi, 
-                // karan search button dablyavar apan '/rooms' page var janar ahot.
-                // Tarihi logic thevli asel tar ti fakt initial load la chalel.
-
                 const roomParams = {
                     sortBy: 'newest_first',
                     limit: 8
-                    // search: searchQuery <-- He ithe kadhun takle tari chalel, 
-                    // karan homepage var apan fakt latest rooms dakhvto.
                 };
 
                 const messParams = {
@@ -297,19 +292,19 @@ const HomePage = () => {
                 </div>
             </div>
 
-            {/* Hero Section - WITH MOTION ANIMATION */}
+            {/* Hero Section */}
             <motion.section
                 initial={{ opacity: 0, y: 50 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.8, ease: "easeOut", delay: 0.2 }}
-                className="relative min-h-[60vh] pt-12 pb-16 overflow-hidden" // Changed from min-h-[90vh] and pb-32
+                className="relative min-h-[60vh] pt-12 pb-16 overflow-hidden"
                 style={{
                     background: 'linear-gradient(to bottom right, hsla(147, 39%, 45%, 1.00), hsl(168 59% 14%))'
                 }}
             >
                 {/* Decorative Elements */}
                 <div className="absolute top-20 left-10 w-32 h-32 bg-white/10 rounded-full blur-2xl"></div>
-                <div className="absolute bottom-20 right-20 w-48 h-48 bg-white/5 rounded-full blur-3xl"></div> {/* Changed from bottom-40 */}
+                <div className="absolute bottom-20 right-20 w-48 h-48 bg-white/5 rounded-full blur-3xl"></div>
 
                 <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex flex-col md:flex-row items-center justify-between gap-8 md:gap-12">
                     {/* Left Text Content */}
@@ -394,54 +389,32 @@ const HomePage = () => {
                         <div className="relative w-72 h-72 sm:w-80 sm:h-80 md:w-96 md:h-96">
                             {/* Main Window - Image Background */}
                             <div className="absolute inset-0 bg-gradient-to-br from-white/20 to-white/5 backdrop-blur-md rounded-3xl border-2 border-white/30 shadow-2xl overflow-hidden">
-                                {/* Image Background */}
                                 <img
                                     src="/homepage_logo.png"
                                     alt="Student Accommodation"
                                     className="w-full h-full object-cover"
-                                    onError={(e) => {
-                                        // Fallback gradient if image doesn't exist
-                                        e.target.style.display = 'none';
-                                    }}
+                                    onError={(e) => { e.target.style.display = 'none'; }}
                                 />
                             </div>
 
                             {/* Decorative Elements */}
                             <motion.div
-                                animate={{
-                                    rotate: 360,
-                                    scale: [1, 1.1, 1]
-                                }}
-                                transition={{
-                                    rotate: { duration: 20, repeat: Infinity, ease: "linear" },
-                                    scale: { duration: 2, repeat: Infinity }
-                                }}
+                                animate={{ rotate: 360, scale: [1, 1.1, 1] }}
+                                transition={{ rotate: { duration: 20, repeat: Infinity, ease: "linear" }, scale: { duration: 2, repeat: Infinity } }}
                                 className="absolute -top-6 -left-6 text-yellow-300 text-5xl"
                             >
                                 ✦
                             </motion.div>
                             <motion.div
-                                animate={{
-                                    y: [0, -10, 0],
-                                    rotate: 360
-                                }}
-                                transition={{
-                                    y: { duration: 3, repeat: Infinity },
-                                    rotate: { duration: 15, repeat: Infinity, ease: "linear" }
-                                }}
+                                animate={{ y: [0, -10, 0], rotate: 360 }}
+                                transition={{ y: { duration: 3, repeat: Infinity }, rotate: { duration: 15, repeat: Infinity, ease: "linear" } }}
                                 className="absolute top-12 -left-8 text-yellow-300 text-3xl"
                             >
                                 ✦
                             </motion.div>
                             <motion.div
-                                animate={{
-                                    y: [0, 10, 0],
-                                    rotate: -360
-                                }}
-                                transition={{
-                                    y: { duration: 4, repeat: Infinity },
-                                    rotate: { duration: 18, repeat: Infinity, ease: "linear" }
-                                }}
+                                animate={{ y: [0, 10, 0], rotate: -360 }}
+                                transition={{ y: { duration: 4, repeat: Infinity }, rotate: { duration: 18, repeat: Infinity, ease: "linear" } }}
                                 className="absolute -bottom-8 -right-8 text-yellow-300 text-5xl"
                             >
                                 ✦
@@ -452,25 +425,10 @@ const HomePage = () => {
 
                 {/* Wave Divider */}
                 <div className="absolute bottom-0 left-0 right-0 w-full overflow-hidden leading-none">
-                    <svg
-                        viewBox="0 0 1200 120"
-                        preserveAspectRatio="none"
-                        className="relative block w-full h-16" // Changed from h-20
-                    >
-                        <path
-                            d="M0,0V46.29c47.79,22.2,103.59,32.17,158,28,70.36-5.37,136.33-33.31,206.8-37.5C438.64,32.43,512.34,53.67,583,72.05c69.27,18,138.3,24.88,209.4,13.08,36.15-6,69.85-17.84,104.45-29.34C989.49,25,1113-14.29,1200,52.47V0Z"
-                            opacity=".25"
-                            fill="#DCC8A8"
-                        ></path>
-                        <path
-                            d="M0,0V15.81C13,36.92,27.64,56.86,47.69,72.05,99.41,111.27,165,111,224.58,91.58c31.15-10.15,60.09-26.07,89.67-39.8,40.92-19,84.73-46,130.83-49.67,36.26-2.85,70.9,9.42,98.6,31.56,31.77,25.39,62.32,62,103.63,73,40.44,10.79,81.35-6.69,119.13-24.28s75.16-39,116.92-43.05c59.73-5.85,113.28,22.88,168.9,38.84,30.2,8.66,59,6.17,87.09-7.5,22.43-10.89,48-26.93,60.65-49.24V0Z"
-                            opacity=".5"
-                            fill="#DCC8A8"
-                        ></path>
-                        <path
-                            d="M0,0V5.63C149.93,59,314.09,71.32,475.83,42.57c43-7.64,84.23-20.12,127.61-26.46,59-8.63,112.48,12.24,165.56,35.4C827.93,77.22,886,95.24,951.2,90c86.53-7,172.46-45.71,248.8-84.81V0Z"
-                            fill="#DCC8A8"
-                        ></path>
+                    <svg viewBox="0 0 1200 120" preserveAspectRatio="none" className="relative block w-full h-16">
+                        <path d="M0,0V46.29c47.79,22.2,103.59,32.17,158,28,70.36-5.37,136.33-33.31,206.8-37.5C438.64,32.43,512.34,53.67,583,72.05c69.27,18,138.3,24.88,209.4,13.08,36.15-6,69.85-17.84,104.45-29.34C989.49,25,1113-14.29,1200,52.47V0Z" opacity=".25" fill="#DCC8A8"></path>
+                        <path d="M0,0V15.81C13,36.92,27.64,56.86,47.69,72.05,99.41,111.27,165,111,224.58,91.58c31.15-10.15,60.09-26.07,89.67-39.8,40.92-19,84.73-46,130.83-49.67,36.26-2.85,70.9,9.42,98.6,31.56,31.77,25.39,62.32,62,103.63,73,40.44,10.79,81.35-6.69,119.13-24.28s75.16-39,116.92-43.05c59.73-5.85,113.28,22.88,168.9,38.84,30.2,8.66,59,6.17,87.09-7.5,22.43-10.89,48-26.93,60.65-49.24V0Z" opacity=".5" fill="#DCC8A8"></path>
+                        <path d="M0,0V5.63C149.93,59,314.09,71.32,475.83,42.57c43-7.64,84.23-20.12,127.61-26.46,59-8.63,112.48,12.24,165.56,35.4C827.93,77.22,886,95.24,951.2,90c86.53-7,172.46-45.71,248.8-84.81V0Z" fill="#DCC8A8"></path>
                     </svg>
                 </div>
             </motion.section>
@@ -478,7 +436,6 @@ const HomePage = () => {
             {/* Featured Rooms Section */}
             <section className="bg-gradient-to-b from-[#DCC8A8] to-white py-16 sm:py-20">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    {/* Section Header */}
                     <motion.div
                         initial={{ opacity: 0, y: 20 }}
                         whileInView={{ opacity: 1, y: 0 }}
@@ -494,7 +451,6 @@ const HomePage = () => {
                         </p>
                     </motion.div>
 
-                    {/* Rooms Grid */}
                     {rooms.length > 0 ? (
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                             {rooms.slice(0, 4).map((room, index) => (
@@ -507,7 +463,6 @@ const HomePage = () => {
                                     className="bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 group cursor-pointer"
                                     onClick={() => room.id && navigate(`/rooms/${room.id}`)}
                                 >
-                                    {/* Image */}
                                     <div className="relative h-48 overflow-hidden">
                                         {room.cover_photo_url ? (
                                             <img
@@ -524,23 +479,18 @@ const HomePage = () => {
                                                 <FaBed className="text-4xl text-gray-400" />
                                             </div>
                                         )}
-                                        {/* Badge */}
                                         <div className="absolute top-3 left-3 bg-[#5D8C68] text-white text-xs font-bold px-3 py-1 rounded-full">
                                             {room.is_available ? 'Available' : 'Booked'}
                                         </div>
-                                        {/* Price */}
                                         <div className="absolute bottom-3 right-3 bg-black/70 text-white text-lg font-bold px-3 py-1 rounded-lg">
                                             ₹{room.rent || 'N/A'}/mo
                                         </div>
                                     </div>
 
-                                    {/* Content */}
                                     <div className="p-5">
                                         <h3 className="text-lg font-bold text-gray-800 mb-2 line-clamp-1">
                                             {room.title || 'Room'}
                                         </h3>
-
-                                        {/* Location */}
                                         <div className="flex items-center text-gray-600 mb-3">
                                             <FaMapMarkerAlt className="text-sm mr-1" />
                                             <span className="text-sm truncate">
@@ -549,8 +499,6 @@ const HomePage = () => {
                                                     room.address || 'Location not specified'}
                                             </span>
                                         </div>
-
-                                        {/* Features */}
                                         <div className="flex flex-wrap gap-2 mb-4">
                                             {room.accommodation_type && (
                                                 <span className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded">
@@ -573,8 +521,6 @@ const HomePage = () => {
                                                 </span>
                                             )}
                                         </div>
-
-                                        {/* Rating and Contact */}
                                         <div className="flex items-center justify-between pt-4 border-t border-gray-100">
                                             {room.rating ? (
                                                 <div className="flex items-center">
@@ -618,7 +564,6 @@ const HomePage = () => {
                         </motion.div>
                     )}
 
-                    {/* View All Button */}
                     {rooms.length > 0 && (
                         <motion.div
                             initial={{ opacity: 0 }}
@@ -641,7 +586,6 @@ const HomePage = () => {
             {/* Mess Services Section */}
             <section className="bg-white py-16 sm:py-20">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    {/* Section Header */}
                     <motion.div
                         initial={{ opacity: 0, y: 20 }}
                         whileInView={{ opacity: 1, y: 0 }}
@@ -657,7 +601,6 @@ const HomePage = () => {
                         </p>
                     </motion.div>
 
-                    {/* Mess Grid */}
                     {messServices.length > 0 ? (
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                             {messServices.slice(0, 4).map((mess, index) => (
@@ -670,7 +613,6 @@ const HomePage = () => {
                                     className="bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 group cursor-pointer"
                                     onClick={() => mess.id && navigate(`/mess/${mess.id}`)}
                                 >
-                                    {/* Image */}
                                     <div className="relative h-48 overflow-hidden">
                                         {mess.cover_photo_url ? (
                                             <img
@@ -687,23 +629,18 @@ const HomePage = () => {
                                                 <FaUtensils className="text-4xl text-orange-300" />
                                             </div>
                                         )}
-                                        {/* Food Type Badge */}
                                         <div className={`absolute top-3 left-3 text-white text-xs font-bold px-3 py-1 rounded-full ${mess.food_type === 'veg' ? 'bg-green-500' : 'bg-red-500'}`}>
                                             {mess.food_type === 'veg' ? 'Vegetarian' : 'Non-Veg'}
                                         </div>
-                                        {/* Price */}
                                         <div className="absolute bottom-3 right-3 bg-black/70 text-white text-lg font-bold px-3 py-1 rounded-lg">
                                             ₹{mess.price_per_month || 'N/A'}/mo
                                         </div>
                                     </div>
 
-                                    {/* Content */}
                                     <div className="p-5">
                                         <h3 className="text-lg font-bold text-gray-800 mb-2 line-clamp-1">
                                             {mess.name || 'Mess Service'}
                                         </h3>
-
-                                        {/* Location */}
                                         <div className="flex items-center text-gray-600 mb-3">
                                             <FaMapMarkerAlt className="text-sm mr-1" />
                                             <span className="text-sm truncate">
@@ -712,8 +649,6 @@ const HomePage = () => {
                                                     mess.address || 'Location not specified'}
                                             </span>
                                         </div>
-
-                                        {/* Menu Preview */}
                                         {mess.menu && (
                                             <div className="mb-4">
                                                 <div className="text-sm text-gray-700 mb-2 font-medium">Menu:</div>
@@ -739,15 +674,11 @@ const HomePage = () => {
                                                 </div>
                                             </div>
                                         )}
-
-                                        {/* Timing */}
                                         {mess.timing && (
                                             <div className="text-sm text-gray-600 mb-4">
                                                 <span className="font-medium">Timing:</span> {mess.timing}
                                             </div>
                                         )}
-
-                                        {/* Rating and Contact */}
                                         <div className="flex items-center justify-between pt-4 border-t border-gray-100">
                                             {mess.rating ? (
                                                 <div className="flex items-center">
@@ -791,7 +722,6 @@ const HomePage = () => {
                         </motion.div>
                     )}
 
-                    {/* View All Button */}
                     {messServices.length > 0 && (
                         <motion.div
                             initial={{ opacity: 0 }}
@@ -811,7 +741,41 @@ const HomePage = () => {
                 </div>
             </section>
 
-
+            {/* FAQ Section */}
+            <section className="bg-gray-50 py-16">
+                <div className="max-w-3xl mx-auto px-4">
+                    <div className="text-center mb-12">
+                        <h2 className="text-3xl font-bold text-gray-800 mb-4">Frequently Asked Questions</h2>
+                        <p className="text-gray-600">Got questions? We've got answers.</p>
+                    </div>
+                    <Accordion type="single" collapsible className="w-full">
+                        <AccordionItem value="item-1">
+                            <AccordionTrigger>How do I book a room?</AccordionTrigger>
+                            <AccordionContent>
+                                Browse listings, select a room you like, and click "Request Booking". The owner will review your request within 24 hours.
+                            </AccordionContent>
+                        </AccordionItem>
+                        <AccordionItem value="item-2">
+                            <AccordionTrigger>Is the deposit refundable?</AccordionTrigger>
+                            <AccordionContent>
+                                Yes, security deposits are typically refundable at the end of your stay, subject to the property's terms and conditions.
+                            </AccordionContent>
+                        </AccordionItem>
+                        <AccordionItem value="item-3">
+                            <AccordionTrigger>Can I cancel my tiffin service?</AccordionTrigger>
+                            <AccordionContent>
+                                Yes, you can cancel or pause your tiffin service. Cancellation policies vary by provider, so please check the specific listing details.
+                            </AccordionContent>
+                        </AccordionItem>
+                         <AccordionItem value="item-4">
+                            <AccordionTrigger>Are the listings verified?</AccordionTrigger>
+                            <AccordionContent>
+                                We strive to verify all listings. Look for the "Verified" badge on property cards for verified accommodations.
+                            </AccordionContent>
+                        </AccordionItem>
+                    </Accordion>
+                </div>
+            </section>
 
             {/* Footer */}
             <footer className="bg-[#1A3C34] text-white pt-12 pb-8">
