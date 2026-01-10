@@ -17,6 +17,7 @@ const ProfileCompletePage = () => {
     const { user } = useAuth();
     const isOwner = user?.groups?.includes('owner');
     const [currentStep, setCurrentStep] = useState(0);
+    const [loading, setLoading] = useState(false);
     const [formData, setFormData] = useState({
         personal: {
             firstName: "",
@@ -28,6 +29,14 @@ const ProfileCompletePage = () => {
             gender: "male",
             altPhone: "",
             collegeAddress: "",
+        },
+        business: {
+            businessName: "",
+            businessType: "pg",
+            propertyType: "independent",
+            roomCount: "",
+            roomTypes: [],
+            amenities: []
         },
         room: {
             roomType: "",
@@ -41,7 +50,11 @@ const ProfileCompletePage = () => {
         },
     });
 
-    const steps = [
+    const steps = isOwner ? [
+        { id: "personal", title: "Personal Details" },
+        { id: "business", title: "Business Details" },
+        { id: "review", title: "Review" },
+    ] : [
         { id: "personal", title: "Personal Details" },
         { id: "room", title: "Room Questions" },
         { id: "mess", title: "Mess Questions" },
@@ -64,7 +77,7 @@ const ProfileCompletePage = () => {
             // 2. Try to load saved profile (from backend)
             let savedProfile = null;
             try {
-                savedProfile = await getProfile(); // Returns { personal, room, mess }
+                savedProfile = await getProfile(); // Returns { personal, business, room, mess }
             } catch (error) {
                 console.warn("No saved profile found, using Cognito data only");
             }
@@ -80,19 +93,45 @@ const ProfileCompletePage = () => {
                 phone: savedProfile?.personal?.phone || cognitoData.phone,
             };
 
-            setFormData({
-                personal: mergedPersonal,
-                room: savedProfile?.room || {
-                    roomType: "",
-                    budget: "",
-                    amenities: [],
-                },
-                mess: savedProfile?.mess || {
-                    budget: 3500,
-                    foodPref: "vegetarian",
-                    serviceType: "tiffin",
-                },
-            });
+            if (isOwner) {
+                // Load owner data structure
+                setFormData({
+                    personal: mergedPersonal,
+                    business: savedProfile?.business || {
+                        businessName: "",
+                        businessType: "pg",
+                        propertyType: "independent",
+                        roomCount: "",
+                        roomTypes: [],
+                        amenities: []
+                    },
+                    room: savedProfile?.room || {
+                        roomType: "",
+                        budget: "",
+                        amenities: [],
+                    },
+                    mess: savedProfile?.mess || {
+                        budget: 3500,
+                        foodPref: "vegetarian",
+                        serviceType: "tiffin",
+                    },
+                });
+            } else {
+                // Load student data structure
+                setFormData({
+                    personal: mergedPersonal,
+                    room: savedProfile?.room || {
+                        roomType: "",
+                        budget: "",
+                        amenities: [],
+                    },
+                    mess: savedProfile?.mess || {
+                        budget: 3500,
+                        foodPref: "vegetarian",
+                        serviceType: "tiffin",
+                    },
+                });
+            }
         };
 
         if (user) {
@@ -104,8 +143,12 @@ const ProfileCompletePage = () => {
     // -------------------
     const handleNext = () => {
         if (currentStep === 0 && !validatePersonal()) return;
-        if (currentStep === 1 && !validateRoom()) return;
-        if (currentStep === 2 && !validateMess()) return;
+        if (isOwner) {
+            if (currentStep === 1 && !validateBusiness()) return;
+        } else {
+            if (currentStep === 1 && !validateRoom()) return;
+            if (currentStep === 2 && !validateMess()) return;
+        }
         setCurrentStep((prev) => prev + 1);
     };
 
@@ -136,6 +179,26 @@ const ProfileCompletePage = () => {
     const validateMess = () => {
         if (!formData.mess.foodPref || !formData.mess.serviceType) {
             toast.error("Please select food preference and service type");
+            return false;
+        }
+        return true;
+    };
+
+    const validateBusiness = () => {
+        if (!formData.business.businessName.trim()) {
+            toast.error("Business name is required");
+            return false;
+        }
+        if (!formData.business.roomCount.trim()) {
+            toast.error("Room count is required");
+            return false;
+        }
+        if (formData.business.roomTypes.length === 0) {
+            toast.error("Please select at least one room type");
+            return false;
+        }
+        if (formData.business.amenities.length === 0) {
+            toast.error("Please select at least one amenity");
             return false;
         }
         return true;
@@ -180,6 +243,38 @@ const ProfileCompletePage = () => {
         }));
     };
 
+    const handleBusinessChange = (e) => {
+        const { name, value } = e.target;
+        if (name === 'amenities') {
+            const { value: amenityValue, checked } = e.target;
+            setFormData((prev) => ({
+                ...prev,
+                business: {
+                    ...prev.business,
+                    amenities: checked
+                        ? [...prev.business.amenities, amenityValue]
+                        : prev.business.amenities.filter((item) => item !== amenityValue),
+                },
+            }));
+        } else if (name === 'roomTypes') {
+            const { value: roomType, checked } = e.target;
+            setFormData((prev) => ({
+                ...prev,
+                business: {
+                    ...prev.business,
+                    roomTypes: checked
+                        ? [...prev.business.roomTypes, roomType]
+                        : prev.business.roomTypes.filter((item) => item !== roomType),
+                },
+            }));
+        } else {
+            setFormData((prev) => ({
+                ...prev,
+                business: { ...prev.business, [name]: value },
+            }));
+        }
+    };
+
     const handleBudgetChange = (e) => {
         setFormData((prev) => ({
             ...prev,
@@ -192,9 +287,11 @@ const ProfileCompletePage = () => {
     // -------------------
     const handleSubmit = async () => {
         try {
+            setLoading(true);
             const payload = {
                 profileType: "completed",
                 personal: formData.personal,
+                business: isOwner ? formData.business : undefined,
                 room: formData.room,
                 mess: formData.mess,
             };
@@ -203,6 +300,8 @@ const ProfileCompletePage = () => {
             setTimeout(() => navigate("/profile/view"), 1500);
         } catch (error) {
             toast.error(error.message || "Failed to submit profile");
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -211,16 +310,20 @@ const ProfileCompletePage = () => {
     // -------------------
     const handleSaveDraft = async () => {
         try {
+            setLoading(true);
             const payload = {
                 profileType: "draft",
                 personal: formData.personal,
+                business: isOwner ? formData.business : undefined,
                 room: formData.room,
                 mess: formData.mess,
             };
             await saveProfile(payload);
-            toast.success("Draft saved successfully!");
+            toast.success("Profile saved as draft!");
         } catch (error) {
             toast.error(error.message || "Failed to save draft");
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -375,114 +478,103 @@ const ProfileCompletePage = () => {
                         </div>
                     </div>
                 );
-            case 1: // Room Questions
+
+            case 1: // Business Details (for owners)
                 return (
                     <div className="space-y-6">
-                        {/* Section 1: What type of room are you looking for? */}
+                        {/* Business Information */}
                         <div className="bg-blue-50 p-6 rounded-xl border border-blue-100 shadow-sm">
-                            <h3 className="text-lg font-medium mb-4 text-blue-800 flex items-center">
+                            <h3 className="text-xl font-semibold mb-4 text-blue-800 flex items-center">
                                 <span className="bg-blue-100 p-2 rounded-lg mr-3">
                                     <FaHome className="h-5 w-5 text-blue-600" />
                                 </span>
-                                1. What type of room are you looking for?
+                                Business Information
                             </h3>
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                {["private", "shared-2", "shared-3+"].map((type) => (
-                                    <div
-                                        key={type}
-                                        className={`border-2 rounded-xl p-4 cursor-pointer transition-all duration-200 bg-white ${formData.room.roomType === type
-                                            ? "border-blue-500 bg-blue-50 shadow-md"
-                                            : "border-gray-200 hover:border-blue-300"
-                                            }`}
-                                        onClick={() =>
-                                            setFormData((prev) => ({
-                                                ...prev,
-                                                room: { ...prev.room, roomType: type },
-                                            }))
-                                        }
-                                    >
-                                        <div className="flex justify-center mb-2">
-                                            {type === "private" && <FaBed className="w-8 h-8 text-blue-600" />}
-                                            {type === "shared-2" && <FaUsers className="w-8 h-8 text-blue-600" />}
-                                            {type === "shared-3+" && <FaUsers className="w-8 h-8 text-blue-600" />}
-                                        </div>
-                                        <p className="text-center font-medium text-gray-800">
-                                            {type === "private" && "Private Room"}
-                                            {type === "shared-2" && "Shared (2)"}
-                                            {type === "shared-3+" && "Shared (3+)"}
-                                        </p>
-                                        <p className="text-center text-sm text-gray-500 mt-1">
-                                            {type === "private" && "Single Occupancy"}
-                                            {type === "shared-2" && "Double Occupancy"}
-                                            {type === "shared-3+" && "Dormitory Style"}
-                                        </p>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                        {/* Section 2: Budget Range */}
-                        <div className="bg-green-50 p-6 rounded-xl border border-green-100 shadow-sm">
-                            <h3 className="text-lg font-medium mb-4 text-green-800 flex items-center">
-                                <span className="bg-green-100 p-2 rounded-lg mr-3">
-                                    <FaRupeeSign className="h-5 w-5 text-green-600" />
-                                </span>
-                                2. What is your preferred budget range (monthly)?
-                            </h3>
-                            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                                {["₹2000", "₹2000 - ₹5000", "₹5000 - ₹8000", "₹8000+"].map((range) => (
-                                    <button
-                                        key={range}
-                                        type="button"
-                                        className={`border-2 rounded-lg p-3 transition-all duration-200 bg-white ${formData.room.budget === range
-                                            ? "border-green-500 bg-green-50 text-green-700 shadow-md font-semibold"
-                                            : "border-gray-200 hover:border-green-300"
-                                            }`}
-                                        onClick={() =>
-                                            setFormData((prev) => ({
-                                                ...prev,
-                                                room: { ...prev.room, budget: range },
-                                            }))
-                                        }
-                                    >
-                                        {range}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-                        {/* Section 3: Amenities */}
-                        <div className="bg-purple-50 p-6 rounded-xl border border-purple-100 shadow-sm">
-                            <h3 className="text-lg font-medium mb-4 text-purple-800 flex items-center">
-                                <span className="bg-purple-100 p-2 rounded-lg mr-3">
-                                    <FaWifi className="h-5 w-5 text-purple-600" />
-                                </span>
-                                3. Do you have any specific amenities requirements?
-                            </h3>
-                            <div className="grid grid-cols-2 gap-3">
-                                {[
-                                    { id: "wifi", label: "Wi-Fi Internet", icon: <FaWifi /> },
-                                    { id: "ac", label: "Air Conditioning", icon: <FaSnowflake /> },
-                                    { id: "bathroom", label: "Attached Bathroom", icon: <FaBath /> },
-                                    { id: "study", label: "Study Table", icon: <FaBook /> },
-                                    { id: "laundry", label: "Laundry Facilities", icon: <FaTshirt /> },
-                                    { id: "parking", label: "Parking", icon: <FaCar /> },
-                                ].map((amenity) => (
-                                    <label key={amenity.id} className="flex items-center p-2">
-                                        <span className="mr-2 text-purple-600">{amenity.icon}</span>
-                                        <input
-                                            type="checkbox"
-                                            name="amenities"
-                                            value={amenity.id}
-                                            checked={formData.room.amenities.includes(amenity.id)}
-                                            onChange={handleRoomChange}
-                                            className="mr-2 w-4 h-4 text-purple-600 bg-purple-600 border-purple-600 rounded focus:ring-purple-500 focus:ring-0"
-                                        />
-                                        <span className="text-gray-700">{amenity.label}</span>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        Business Name *
                                     </label>
-                                ))}
+                                    <input
+                                        type="text"
+                                        name="businessName"
+                                        value={formData.business.businessName}
+                                        onChange={handleBusinessChange}
+                                        className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none bg-gray-50"
+                                        placeholder="Enter your business name"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        Business Type *
+                                    </label>
+                                    <select
+                                        name="businessType"
+                                        value={formData.business.businessType}
+                                        onChange={handleBusinessChange}
+                                        className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none bg-gray-50"
+                                    >
+                                        <option value="pg">Paying Guest (PG)</option>
+                                        <option value="hostel">Hostel</option>
+                                        <option value="independent">Independent Property</option>
+                                    </select>
+                                </div>
                             </div>
-                        </div>
-                    </div>
-                );
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        Property Type *
+                                    </label>
+                                    <select
+                                        name="propertyType"
+                                        value={formData.business.propertyType}
+                                        onChange={handleBusinessChange}
+                                        className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none bg-gray-50"
+                                    >
+                                        <option value="independent">Independent House/Apartment</option>
+                                        <option value="building">Entire Building</option>
+                                        <option value="complex">Commercial Complex</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        Number of Rooms *
+                                    </label>
+                                    <input
+                                        type="number"
+                                        name="roomCount"
+                                        value={formData.business.roomCount}
+                                        onChange={handleBusinessChange}
+                                        className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none bg-gray-50"
+                                        placeholder="Total number of rooms available"
+                                        min="1"
+                                    />
+                                </div>
+                            </div>
+
+                            {/* Room Types Offered */}
+                            <div className="bg-white p-6 rounded-xl border border-blue-100 shadow-sm mt-6">
+                                <h3 className="text-lg font-medium mb-4 text-blue-800">
+                                    Room Types You Offer *
+                                </h3>
+                                <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                                    {["1RK", "1BHK", "2BHK", "3BHK", "Single Room", "Double Sharing"].map((type) => (
+                                        <label key={type} className="flex items-center space-x-2 p-3 border rounded-lg cursor-pointer hover:bg-blue-50 border-gray-200">
+                                            <input
+                                                type="checkbox"
+                                                name="roomTypes"
+                                                value={type}
+                                                checked={formData.business.roomTypes.includes(type)}
+                                                onChange={handleBusinessChange}
+                                                className="w-4 h-4 text-blue-600"
+                                            />
+                                            <span className="text-sm font-medium">{type}</span>
+                                        </label>
+                                    ))}
+                                </div>
+                            </div>
+
+
             case 2: // Mess Questions
                 return (
                     <div className="space-y-6">
@@ -725,22 +817,12 @@ const ProfileCompletePage = () => {
     // RENDER
     // -------------------
 
-    if (isOwner) {
+    if (loading) {
         return (
             <div className="min-h-screen bg-[#F5F2E8] p-4 sm:p-6 flex justify-center items-center">
-                <div className="max-w-2xl w-full bg-white p-8 rounded-xl shadow-lg border border-green-100">
-                    <div className="text-center mb-8">
-                        <h1 className="text-3xl font-bold text-[#1a2e25] mb-2">Owner Profile Setup</h1>
-                        <p className="text-gray-500">
-                            Welcome! Please confirm your details to start listing properties.
-                        </p>
-                    </div>
-
-                    {/* Owner Form Component */}
-                    <OwnerProfileForm
-                        user={user}
-                        onComplete={() => navigate("/profile/view")}
-                    />
+                <div className="text-center">
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto mb-4"></div>
+                    <p className="text-gray-600">Loading profile data...</p>
                 </div>
             </div>
         );
