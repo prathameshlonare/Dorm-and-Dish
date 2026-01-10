@@ -820,7 +820,6 @@ const ProfileCompletePage = () => {
     if (loading) {
         return (
             <div className="min-h-screen bg-[#F5F2E8] p-4 sm:p-6 flex justify-center items-center">
-<<<<<<< HEAD
                 <div className="max-w-6xl w-full bg-white p-8 rounded-xl shadow-lg border border-green-100">
                     <div className="text-center mb-8">
                         <h1 className="text-3xl font-bold text-[#1a2e25] mb-2">Owner Profile Setup</h1>
@@ -834,11 +833,6 @@ const ProfileCompletePage = () => {
                         user={user}
                         onComplete={() => navigate("/profile/view")}
                     />
-=======
-                <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto mb-4"></div>
-                    <p className="text-gray-600">Loading profile data...</p>
->>>>>>> 50df0e78e56b604b97cdda595cb4d2bc44ab05fa
                 </div>
             </div>
         );
