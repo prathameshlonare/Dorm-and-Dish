@@ -29,7 +29,7 @@ const ProfileCompletionNotification = ({ user }) => {
     };
 
     const handleComplete = () => {
-        navigate('/profile/complete');
+        navigate('/profile/edit');
     };
 
     if (!isVisible) return null;

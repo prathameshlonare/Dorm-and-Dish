@@ -133,11 +133,11 @@ const ProfileCompletePage = () => {
                 });
             }
         };
-
         if (user) {
             loadProfileData();
         }
     }, [user]);
+
     // -------------------
     // HANDLE STEP NAVIGATION
     // -------------------
@@ -478,7 +478,6 @@ const ProfileCompletePage = () => {
                         </div>
                     </div>
                 );
-
             case 1: // Business Details (for owners)
                 return (
                     <div className="space-y-6">
@@ -573,8 +572,9 @@ const ProfileCompletePage = () => {
                                     ))}
                                 </div>
                             </div>
-
-
+                        </div>
+                    </div>
+                );
             case 2: // Mess Questions
                 return (
                     <div className="space-y-6">
@@ -628,7 +628,8 @@ const ProfileCompletePage = () => {
                                         max="6000"
                                         step="100"
                                         value={formData.mess.budget}
-                                        onChange={handleBudgetChange}
+                                        // FIXED: Explicitly pass the event object
+                                        onChange={(e) => handleBudgetChange(e)}
                                         className="w-full h-2 bg-blue-200 rounded-lg appearance-none cursor-pointer [&::-webkit-slider-thumb]:bg-blue-600 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:rounded-full"
                                     />
                                     <p className="text-xs text-gray-500 mt-2 text-center">
@@ -637,6 +638,7 @@ const ProfileCompletePage = () => {
                                 </div>
                             </div>
                         </div>
+
                         {/* Section 2: Food Preference - Using Green */}
                         <div className="bg-green-50 p-6 rounded-xl border border-green-100 shadow-sm">
                             <h3 className="text-lg font-medium mb-4 text-green-800 flex items-center">
@@ -679,6 +681,7 @@ const ProfileCompletePage = () => {
                                 ))}
                             </div>
                         </div>
+
                         {/* Section 3: Service Type - Using Purple */}
                         <div className="bg-purple-50 p-6 rounded-xl border border-purple-100 shadow-sm">
                             <h3 className="text-lg font-medium mb-4 text-purple-800 flex items-center">
@@ -816,7 +819,6 @@ const ProfileCompletePage = () => {
     // -------------------
     // RENDER
     // -------------------
-
     if (loading) {
         return (
             <div className="min-h-screen bg-[#F5F2E8] p-4 sm:p-6 flex justify-center items-center">
@@ -827,7 +829,6 @@ const ProfileCompletePage = () => {
                             Welcome! Please confirm your details to start listing properties.
                         </p>
                     </div>
-
                     {/* Owner Form Component */}
                     <OwnerProfileForm
                         user={user}
@@ -837,6 +838,7 @@ const ProfileCompletePage = () => {
             </div>
         );
     }
+
     return (
         <div className="min-h-screen bg-[#F5F2E8] p-4 sm:p-6">
             <div className="max-w-5xl mx-auto">
@@ -853,10 +855,12 @@ const ProfileCompletePage = () => {
                                     : "Review your details before submitting your profile."}
                     </p>
                 </div>
+
                 {/* Progress Section */}
                 <div className="w-full px-2 mb-8">
                     <StepProgress steps={steps.length} currentStep={currentStep} />
                 </div>
+
                 <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
                     {/* Left Sidebar */}
                     <div className="lg:col-span-1">
@@ -875,10 +879,10 @@ const ProfileCompletePage = () => {
                                 <div className="w-full bg-gray-200 rounded-full h-2.5">
                                     <div
                                         className="bg-green-600 h-2.5 rounded-full"
-                                        style={{ width: `${(currentStep / 3) * 100}%` }}
+                                        style={{ width: `${(currentStep / (steps.length - 1)) * 100}%` }} // Corrected percentage calculation
                                     ></div>
                                 </div>
-                                <p className="text-xs text-gray-500 mt-1">{Math.round((currentStep / 3) * 100)}%</p>
+                                <p className="text-xs text-gray-500 mt-1">{Math.round((currentStep / (steps.length - 1)) * 100)}%</p>
                             </div>
                             {steps.map((step, index) => (
                                 <div key={step.id} className="flex items-center mb-2">
@@ -897,9 +901,11 @@ const ProfileCompletePage = () => {
                             ))}
                         </div>
                     </div>
+
                     {/* Main Content */}
                     <div className="lg:col-span-3 bg-white p-6 rounded-xl shadow-md">
                         {renderStepContent()}
+
                         {/* Navigation Buttons */}
                         <div className="flex justify-between mt-8">
                             {/* Left side: Save as Draft (always visible) + Back (if applicable) */}
@@ -921,14 +927,15 @@ const ProfileCompletePage = () => {
                                     Save as Draft
                                 </button>
                             </div>
+
                             {/* Right side: Next or Submit */}
-                            {currentStep < 3 ? (
+                            {currentStep < steps.length - 1 ? ( // Use steps.length - 1 for dynamic length
                                 <button
                                     type="button"
                                     onClick={handleNext}
                                     className="px-4 py-2 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700"
                                 >
-                                    Next: {steps[currentStep + 1].title} →
+                                    Next: {steps[currentStep + 1]?.title} → {/* Added optional chaining */}
                                 </button>
                             ) : (
                                 <button

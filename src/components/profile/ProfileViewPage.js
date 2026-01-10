@@ -3,15 +3,18 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { getProfile } from "../../api/listingService";
+import { useAuth } from "../../context/AuthContext";
+import OwnerProfileForm from "./OwnerProfileForm";
 import { FaUser, FaHome, FaUtensils, FaEdit, FaBuilding } from "react-icons/fa"; // FaBuilding add kela
 import Spinner from "../../components/common/Spinner"; // Spinner cha vapr karu
 
 const ProfileViewPage = () => {
     const navigate = useNavigate();
+    const { user } = useAuth();
     const [profile, setProfile] = useState(null);
     const [loading, setLoading] = useState(true);
 
-    useEffect(() => {
+useEffect(() => {
         const fetchProfile = async () => {
             try {
                 const data = await getProfile();
@@ -21,8 +24,20 @@ const ProfileViewPage = () => {
                 if (data && data.profileExists) {
                     setProfile(data);
                 } else {
-                    toast.info("Please complete your profile first.");
-                    navigate("/profile/edit");
+                    // For owners, show the form even if profile doesn't exist
+                    const userIsOwner = user?.groups?.includes('owner') || user?.role === 'owner';
+                    if (userIsOwner) {
+                        setProfile({
+                            personal: {},
+                            business: {},
+                            room: {},
+                            mess: {},
+                            profileExists: false
+                        });
+                    } else {
+                        toast.info("Please complete your profile first.");
+                        navigate("/profile/edit");
+                    }
                 }
             } catch (error) {
                 console.error(error);
@@ -33,7 +48,7 @@ const ProfileViewPage = () => {
         };
 
         fetchProfile();
-    }, [navigate]);
+    }, [navigate, user]);
 
     if (loading) {
         return (
@@ -43,7 +58,7 @@ const ProfileViewPage = () => {
         );
     }
 
-    if (!profile) return null;
+    if (!profile && !isOwner) return null;
 
     // Safely access properties
     const personal = profile.personal || {};
@@ -51,21 +66,29 @@ const ProfileViewPage = () => {
     const mess = profile.mess || {};
     const ownerDetails = profile.ownerDetails || {}; // Owner data sathi
 
-    // Check if user is Owner (Jar ownerDetails astil tar to owner ahe)
-    const isOwner = !!profile.ownerDetails;
+// Check if user is Owner from auth context
+    const isOwner = user?.groups?.includes('owner') || user?.role === 'owner';
 
-    return (
+return (
         <div className="max-w-4xl mx-auto p-4 sm:p-6 bg-gray-50 min-h-screen">
-            <div className="flex justify-between items-center mb-6">
-                <h1 className="text-2xl font-bold text-gray-800">Your Profile</h1>
+            {/* Show OwnerProfileForm for owners, otherwise show read-only profile view */}
+            {isOwner ? (
+                <OwnerProfileForm 
+                    user={user} 
+                    onComplete={() => navigate("/dashboard")} 
+                />
+            ) : (
+                <>
+                    <div className="flex justify-between items-center mb-6">
+                        <h1 className="text-2xl font-bold text-gray-800">Your Profile</h1>
 
-                <button
-                    onClick={() => navigate("/profile/edit")}
-                    className="flex items-center gap-2 bg-green-600 text-white px-5 py-2.5 rounded-lg hover:bg-green-700 transition-colors shadow-sm font-medium"
-                >
-                    <FaEdit /> Edit Profile
-                </button>
-            </div>
+                        <button
+                            onClick={() => navigate("/profile/edit")}
+                            className="flex items-center gap-2 bg-green-600 text-white px-5 py-2.5 rounded-lg hover:bg-green-700 transition-colors shadow-sm font-medium"
+                        >
+                            <FaEdit /> Edit Profile
+                        </button>
+                    </div>
 
             {/* 1. Personal Details (Common for Student & Owner) */}
             <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 mb-6">
@@ -190,6 +213,8 @@ const ProfileViewPage = () => {
                         </div>
                     </div>
                 </>
+            )}
+            </>
             )}
         </div>
     );

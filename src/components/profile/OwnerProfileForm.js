@@ -1,5 +1,5 @@
 // src/components/profile/OwnerProfileForm.js
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
@@ -7,8 +7,12 @@ import { RadioGroup, RadioGroupItem } from '../ui/RadioGroup';
 import { Label } from '../ui/label';
 import { Textarea } from '../ui/textarea';
 import { Badge } from '../ui/badge';
+import { useAuth } from "../../context/AuthContext";
+import { saveProfile, getProfile } from "../../api/listingService";
+import { toast } from "sonner";
 
 const OwnerProfileForm = ({ onComplete, user }) => {
+    // Dynamic data loading from auth and API
     const [formData, setFormData] = useState({
         firstName: '',
         lastName: '',
@@ -33,6 +37,53 @@ const OwnerProfileForm = ({ onComplete, user }) => {
     const [step, setStep] = useState(1);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
+
+    // -------------------
+    // DYNAMIC PRE-FILL FROM AUTH
+    // -------------------
+    useEffect(() => {
+        const loadProfileData = async () => {
+            // 1. Cognito data (always available)
+            const cognitoData = {
+                firstName: user?.given_name || "",
+                lastName: user?.family_name || "",
+                email: user?.email || "",
+                phone: user?.phone || user?.["custom:phone"] || "",
+            };
+
+            // 2. Try to load saved profile (from backend)
+            let savedProfile = null;
+            try {
+                savedProfile = await getProfile();
+            } catch (error) {
+                console.warn("No saved profile found, using Cognito data only");
+            }
+
+            // 3. Merge: Saved data overrides Cognito
+            const mergedData = {
+                firstName: savedProfile?.personal?.firstName || cognitoData.firstName || "",
+                lastName: savedProfile?.personal?.lastName || cognitoData.lastName || "",
+                email: savedProfile?.personal?.email || cognitoData.email || "",
+                phone: savedProfile?.personal?.phone || cognitoData.phone || "",
+                whatsapp: savedProfile?.personal?.whatsapp || "",
+                gender: savedProfile?.personal?.gender || "male",
+                address: savedProfile?.personal?.address || "",
+                bio: savedProfile?.personal?.bio || "",
+                businessName: savedProfile?.business?.businessName || "",
+                businessType: savedProfile?.business?.businessType || "pg",
+                propertyType: savedProfile?.business?.propertyType || "independent",
+                roomCount: savedProfile?.business?.roomCount || "",
+                roomTypes: savedProfile?.business?.roomTypes || [],
+                amenities: savedProfile?.business?.amenities || [],
+            };
+
+            setFormData(mergedData);
+        };
+
+        if (user) {
+            loadProfileData();
+        }
+    }, [user]);
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -68,23 +119,77 @@ const OwnerProfileForm = ({ onComplete, user }) => {
         }));
     };
 
+    // -------------------
+    // DYNAMIC SUBMIT HANDLER
+    // -------------------
     const handleSubmit = async (e) => {
         e.preventDefault();
         setLoading(true);
         setError(null);
 
         try {
-            // In a real app, this would send data to your API
-            console.log("Submitting owner profile data:", formData);
+            const payload = {
+                profileType: "completed",
+                personal: {
+                    firstName: formData.firstName,
+                    lastName: formData.lastName,
+                    email: formData.email,
+                    phone: formData.phone,
+                    whatsapp: formData.whatsapp,
+                    gender: formData.gender,
+                    address: formData.address,
+                    bio: formData.bio,
+                },
+                business: {
+                    businessName: formData.businessName,
+                    businessType: formData.businessType,
+                    propertyType: formData.propertyType,
+                    roomCount: formData.roomCount,
+                    roomTypes: formData.roomTypes,
+                    amenities: formData.amenities,
+                },
+            };
 
-            // Simulate API call
-            await new Promise(resolve => setTimeout(resolve, 1000));
-
-            // Mark profile as complete
-            onComplete();
+            await saveProfile(payload);
+            toast.success("Owner profile completed successfully!");
+            setTimeout(() => onComplete && onComplete(), 1500);
         } catch (err) {
-            setError("Failed to save profile. Please try again.");
+            setError(err.message || "Failed to save profile. Please try again.");
+            toast.error(err.message || "Failed to save profile");
             console.error(err);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleSaveDraft = async () => {
+        try {
+            setLoading(true);
+            const payload = {
+                profileType: "draft",
+                personal: {
+                    firstName: formData.firstName,
+                    lastName: formData.lastName,
+                    email: formData.email,
+                    phone: formData.phone,
+                    whatsapp: formData.whatsapp,
+                    gender: formData.gender,
+                    address: formData.address,
+                    bio: formData.bio,
+                },
+                business: {
+                    businessName: formData.businessName,
+                    businessType: formData.businessType,
+                    propertyType: formData.propertyType,
+                    roomCount: formData.roomCount,
+                    roomTypes: formData.roomTypes,
+                    amenities: formData.amenities,
+                },
+            };
+            await saveProfile(payload);
+            toast.success("Profile saved as draft!");
+        } catch (error) {
+            toast.error(error.message || "Failed to save draft");
         } finally {
             setLoading(false);
         }
@@ -121,7 +226,7 @@ const OwnerProfileForm = ({ onComplete, user }) => {
                     {/* Line between steps */}
                     <div className={`flex-1 h-1 mx-4 ${step >= 2 ? 'bg-[#5D8C68]' : 'bg-[#C4C4C4]'}`}></div>
 
-                    {/* Identity Step */}
+                    {/* Business Details Step */}
                     <div className="flex flex-col items-center">
                         <div className={`w-12 h-12 rounded-full flex items-center justify-center ${step >= 2 ? 'bg-[#5D8C68] text-white' : 'bg-white border-2 border-[#C4C4C4]'}`}>
                             {step >= 2 ? (
@@ -135,7 +240,7 @@ const OwnerProfileForm = ({ onComplete, user }) => {
                                 <span className="text-sm">2</span>
                             )}
                         </div>
-                        <span className={`mt-2 text-sm font-medium ${step >= 2 ? 'text-[#5D8C68]' : 'text-[#C4C4C4]'}`}>Identity</span>
+                        <span className={`mt-2 text-sm font-medium ${step >= 2 ? 'text-[#5D8C68]' : 'text-[#C4C4C4]'}`}>Business Details</span>
                     </div>
 
                     {/* Line between steps */}
@@ -154,7 +259,7 @@ const OwnerProfileForm = ({ onComplete, user }) => {
                                 <span className="text-sm">3</span>
                             )}
                         </div>
-                        <span className={`mt-2 text-sm font-medium ${step >= 3 ? 'text-[#5D8C68]' : 'text-[#C4C4C4]'}`}>Payment Details</span>
+                        <span className={`mt-2 text-sm font-medium ${step >= 3 ? 'text-[#5D8C68]' : 'text-[#C4C4C4]'}`}>Property Details</span>
                     </div>
 
                     {/* Line between steps */}
@@ -231,7 +336,7 @@ const OwnerProfileForm = ({ onComplete, user }) => {
                             <div className={`flex items-center p-3 rounded-lg ${step === 2 ? 'bg-[#5D8C68]/10 text-[#5D8C68]' : 'text-gray-600'}`}>
                                 <div className="w-2 h-2 rounded-full bg-current mr-2"></div>
                                 <div>
-                                    <span className="font-medium">Identity</span>
+                                    <span className="font-medium">Business Details</span>
                                     <div className={`text-xs ${step === 2 ? 'text-[#5D8C68]' : 'text-gray-500'}`}>
                                         {step === 2 ? 'In Progress' : step > 2 ? 'Completed' : 'Next Step'}
                                     </div>
@@ -240,7 +345,7 @@ const OwnerProfileForm = ({ onComplete, user }) => {
                             <div className={`flex items-center p-3 rounded-lg ${step === 3 ? 'bg-[#5D8C68]/10 text-[#5D8C68]' : 'text-gray-600'}`}>
                                 <div className="w-2 h-2 rounded-full bg-current mr-2"></div>
                                 <div>
-                                    <span className="font-medium">Payment Details</span>
+                                    <span className="font-medium">Property Details</span>
                                     <div className={`text-xs ${step === 3 ? 'text-[#5D8C68]' : 'text-gray-500'}`}>
                                         {step === 3 ? 'In Progress' : step > 3 ? 'Completed' : 'Next Step'}
                                     </div>
@@ -421,7 +526,7 @@ const OwnerProfileForm = ({ onComplete, user }) => {
                                             name="bio"
                                             value={formData.bio}
                                             onChange={handleChange}
-                                            placeholder="Tell potential tenants or students a bit about yourself as a host... (e.g., 'I manage two properties near the university and ensure a safe, study-friendly environment for all my tenants.')"
+                                            placeholder="Tell potential tenants or students a bit about yourself as a host... (e.g., 'I manage two properties near university and ensure a safe, study-friendly environment for all my tenants.')"
                                             className="border-gray-300 focus:border-[#5D8C68] focus:ring-[#5D8C68]"
                                             rows={6}
                                         />
@@ -434,7 +539,7 @@ const OwnerProfileForm = ({ onComplete, user }) => {
                                 {error && <p className="text-red-500 text-sm">{error}</p>}
 
                                 <div className="flex justify-end space-x-4 pt-6">
-                                    <Button variant="outline" type="button" onClick={handleLocationChange}>
+                                    <Button variant="outline" type="button" onClick={handleSaveDraft}>
                                         Save as Draft
                                     </Button>
                                     <Button
@@ -442,7 +547,7 @@ const OwnerProfileForm = ({ onComplete, user }) => {
                                         onClick={nextStep}
                                         className="bg-[#5D8C68] hover:bg-[#4A6F57] text-white"
                                     >
-                                        Next: Identity
+                                        Next: Business Details
                                     </Button>
                                 </div>
                             </form>
@@ -460,8 +565,8 @@ const OwnerProfileForm = ({ onComplete, user }) => {
                                         </svg>
                                     </div>
                                     <div>
-                                        <h2 className="text-2xl font-bold">Identity Verification</h2>
-                                        <p className="text-gray-600">Verify your identity to build trust with potential tenants</p>
+                                        <h2 className="text-2xl font-bold">Business Details</h2>
+                                        <p className="text-gray-600">Information about your property business</p>
                                     </div>
                                 </div>
 
@@ -469,47 +574,55 @@ const OwnerProfileForm = ({ onComplete, user }) => {
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     <div>
-                                        <Label htmlFor="idType" className="text-gray-700 font-medium">ID Type</Label>
-                                        <Select>
-                                            <SelectTrigger className="mt-1 border-gray-300 focus:border-[#5D8C68] focus:ring-[#5D8C68]">
-                                                <SelectValue placeholder="Select ID type" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="aadhaar">Aadhaar Card</SelectItem>
-                                                <SelectItem value="pan">PAN Card</SelectItem>
-                                                <SelectItem value="passport">Passport</SelectItem>
-                                                <SelectItem value="driving">Driving License</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                    <div>
-                                        <Label htmlFor="idNumber" className="text-gray-700 font-medium">ID Number</Label>
+                                        <Label htmlFor="businessName" className="text-gray-700 font-medium">Business Name</Label>
                                         <Input
-                                            id="idNumber"
-                                            name="idNumber"
+                                            id="businessName"
+                                            name="businessName"
                                             type="text"
-                                            placeholder="Enter your ID number"
+                                            value={formData.businessName}
+                                            onChange={handleChange}
+                                            placeholder="Enter your business name"
                                             className="mt-1 border-gray-300 focus:border-[#5D8C68] focus:ring-[#5D8C68]"
                                         />
+                                    </div>
+                                    <div>
+                                        <Label htmlFor="businessType" className="text-gray-700 font-medium">Business Type</Label>
+                                        <Select value={formData.businessType} onValueChange={(value) => setFormData({ ...formData, businessType: value })}>
+                                            <SelectTrigger className="mt-1 border-gray-300 focus:border-[#5D8C68] focus:ring-[#5D8C68]">
+                                                <SelectValue placeholder="Select business type" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="pg">Paying Guest (PG)</SelectItem>
+                                                <SelectItem value="hostel">Hostel</SelectItem>
+                                                <SelectItem value="independent">Independent Property</SelectItem>
+                                            </SelectContent>
+                                        </Select>
                                     </div>
                                 </div>
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     <div>
-                                        <Label htmlFor="issueDate" className="text-gray-700 font-medium">Issue Date</Label>
-                                        <Input
-                                            id="issueDate"
-                                            name="issueDate"
-                                            type="date"
-                                            className="mt-1 border-gray-300 focus:border-[#5D8C68] focus:ring-[#5D8C68]"
-                                        />
+                                        <Label htmlFor="propertyType" className="text-gray-700 font-medium">Property Type</Label>
+                                        <Select value={formData.propertyType} onValueChange={(value) => setFormData({ ...formData, propertyType: value })}>
+                                            <SelectTrigger className="mt-1 border-gray-300 focus:border-[#5D8C68] focus:ring-[#5D8C68]">
+                                                <SelectValue placeholder="Select property type" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="independent">Independent House/Apartment</SelectItem>
+                                                <SelectItem value="building">Entire Building</SelectItem>
+                                                <SelectItem value="complex">Commercial Complex</SelectItem>
+                                            </SelectContent>
+                                        </Select>
                                     </div>
                                     <div>
-                                        <Label htmlFor="expiryDate" className="text-gray-700 font-medium">Expiry Date</Label>
+                                        <Label htmlFor="roomCount" className="text-gray-700 font-medium">Number of Rooms</Label>
                                         <Input
-                                            id="expiryDate"
-                                            name="expiryDate"
-                                            type="date"
+                                            id="roomCount"
+                                            name="roomCount"
+                                            type="number"
+                                            value={formData.roomCount}
+                                            onChange={handleChange}
+                                            placeholder="Total number of rooms"
                                             className="mt-1 border-gray-300 focus:border-[#5D8C68] focus:ring-[#5D8C68]"
                                         />
                                     </div>
@@ -517,27 +630,20 @@ const OwnerProfileForm = ({ onComplete, user }) => {
 
                                 <div className="grid grid-cols-1 gap-6">
                                     <div>
-                                        <Label className="text-gray-700 font-medium">Upload Documents</Label>
-                                        <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center mt-1">
-                                            <div className="text-4xl mb-2">📁</div>
-                                            <p className="text-gray-600 mb-2">Drag and drop your documents here</p>
-                                            <Button variant="outline" className="mt-2">
-                                                Browse Files
-                                            </Button>
+                                        <Label className="text-gray-700 font-medium">Room Types You Offer</Label>
+                                        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mt-2">
+                                            {["1RK", "1BHK", "2BHK", "3BHK", "Single Room", "Double Sharing"].map((type) => (
+                                                <label key={type} className="flex items-center space-x-2 p-3 border rounded-lg cursor-pointer hover:bg-gray-50 border-gray-200">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={formData.roomTypes.includes(type)}
+                                                        onChange={() => handleRoomTypeChange(type)}
+                                                        className="w-4 h-4 text-[#5D8C68]"
+                                                    />
+                                                    <span className="text-sm font-medium">{type}</span>
+                                                </label>
+                                            ))}
                                         </div>
-                                    </div>
-                                </div>
-
-                                <div className="grid grid-cols-1 gap-6">
-                                    <div>
-                                        <Label htmlFor="verificationNotes" className="text-gray-700 font-medium">Additional Notes</Label>
-                                        <Textarea
-                                            id="verificationNotes"
-                                            name="verificationNotes"
-                                            placeholder="Add any additional information about your identity verification"
-                                            className="mt-1 border-gray-300 focus:border-[#5D8C68] focus:ring-[#5D8C68]"
-                                            rows={4}
-                                        />
                                     </div>
                                 </div>
 
@@ -550,7 +656,7 @@ const OwnerProfileForm = ({ onComplete, user }) => {
                                         onClick={nextStep}
                                         className="bg-[#5D8C68] hover:bg-[#4A6F57] text-white"
                                     >
-                                        Next: Payment Details
+                                        Next: Property Details
                                     </Button>
                                 </div>
                             </div>
@@ -567,99 +673,29 @@ const OwnerProfileForm = ({ onComplete, user }) => {
                                         </svg>
                                     </div>
                                     <div>
-                                        <h2 className="text-2xl font-bold">Payment Details</h2>
-                                        <p className="text-gray-600">Set up your payment information for receiving rent payments</p>
+                                        <h2 className="text-2xl font-bold">Property Details</h2>
+                                        <p className="text-gray-600">Amenities and features of your property</p>
                                     </div>
                                 </div>
 
                                 <hr className="border-gray-200 mb-6" />
 
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                    <div>
-                                        <Label htmlFor="bankName" className="text-gray-700 font-medium">Bank Name</Label>
-                                        <Input
-                                            id="bankName"
-                                            name="bankName"
-                                            type="text"
-                                            placeholder="Enter your bank name"
-                                            className="mt-1 border-gray-300 focus:border-[#5D8C68] focus:ring-[#5D8C68]"
-                                        />
-                                    </div>
-                                    <div>
-                                        <Label htmlFor="accountHolder" className="text-gray-700 font-medium">Account Holder Name</Label>
-                                        <Input
-                                            id="accountHolder"
-                                            name="accountHolder"
-                                            type="text"
-                                            placeholder="Enter account holder name"
-                                            className="mt-1 border-gray-300 focus:border-[#5D8C68] focus:ring-[#5D8C68]"
-                                        />
-                                    </div>
-                                </div>
-
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                    <div>
-                                        <Label htmlFor="accountNumber" className="text-gray-700 font-medium">Account Number</Label>
-                                        <Input
-                                            id="accountNumber"
-                                            name="accountNumber"
-                                            type="text"
-                                            placeholder="Enter your account number"
-                                            className="mt-1 border-gray-300 focus:border-[#5D8C68] focus:ring-[#5D8C68]"
-                                        />
-                                    </div>
-                                    <div>
-                                        <Label htmlFor="ifscCode" className="text-gray-700 font-medium">IFSC Code</Label>
-                                        <Input
-                                            id="ifscCode"
-                                            name="ifscCode"
-                                            type="text"
-                                            placeholder="Enter IFSC code"
-                                            className="mt-1 border-gray-300 focus:border-[#5D8C68] focus:ring-[#5D8C68]"
-                                        />
-                                    </div>
-                                </div>
-
                                 <div className="grid grid-cols-1 gap-6">
                                     <div>
-                                        <Label htmlFor="upiId" className="text-gray-700 font-medium">UPI ID (Optional)</Label>
-                                        <Input
-                                            id="upiId"
-                                            name="upiId"
-                                            type="text"
-                                            placeholder="Enter UPI ID (e.g., username@upi)"
-                                            className="mt-1 border-gray-300 focus:border-[#5D8C68] focus:ring-[#5D8C68]"
-                                        />
-                                    </div>
-                                </div>
-
-                                <div className="grid grid-cols-1 gap-6">
-                                    <div>
-                                        <Label htmlFor="paymentMethod" className="text-gray-700 font-medium">Preferred Payment Method</Label>
-                                        <Select>
-                                            <SelectTrigger className="mt-1 border-gray-300 focus:border-[#5D8C68] focus:ring-[#5D8C68]">
-                                                <SelectValue placeholder="Select preferred payment method" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="bank-transfer">Bank Transfer</SelectItem>
-                                                <SelectItem value="upi">UPI Payment</SelectItem>
-                                                <SelectItem value="cheque">Cheque</SelectItem>
-                                                <SelectItem value="cash">Cash</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                </div>
-
-                                <div className="grid grid-cols-1 gap-6">
-                                    <div>
-                                        <Label htmlFor="taxId" className="text-gray-700 font-medium">GST/Tax ID (Optional)</Label>
-                                        <Input
-                                            id="taxId"
-                                            name="taxId"
-                                            type="text"
-                                            placeholder="Enter GST/Tax ID if applicable"
-                                            className="mt-1 border-gray-300 focus:border-[#5D8C68] focus:ring-[#5D8C68]"
-                                        />
+                                        <Label className="text-gray-700 font-medium">Property Amenities</Label>
+                                        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mt-2">
+                                            {["WiFi", "Parking", "Air Conditioning", "TV", "Gym", "Kitchen", "Laundry", "Security"].map((amenity) => (
+                                                <label key={amenity} className="flex items-center space-x-2 p-3 border rounded-lg cursor-pointer hover:bg-gray-50 border-gray-200">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={formData.amenities.includes(amenity.toLowerCase().replace(' ', ''))}
+                                                        onChange={() => handleAmenityChange(amenity.toLowerCase().replace(' ', ''))}
+                                                        className="w-4 h-4 text-[#5D8C68]"
+                                                    />
+                                                    <span className="text-sm font-medium">{amenity}</span>
+                                                </label>
+                                            ))}
+                                        </div>
                                     </div>
                                 </div>
 
@@ -689,7 +725,7 @@ const OwnerProfileForm = ({ onComplete, user }) => {
                                     </div>
                                     <div>
                                         <h2 className="text-2xl font-bold">Review Your Information</h2>
-                                        <p className="text-gray-600">Please review all the information before submitting your profile</p>
+                                        <p className="text-gray-600">Please review all information before submitting your profile</p>
                                     </div>
                                 </div>
 
@@ -730,57 +766,31 @@ const OwnerProfileForm = ({ onComplete, user }) => {
                                 </div>
 
                                 <div className="bg-[#F8F5ED] rounded-lg p-6 mt-6">
-                                    <h3 className="font-bold text-lg mb-4">Identity Verification</h3>
+                                    <h3 className="font-bold text-lg mb-4">Business Details</h3>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                                         <div>
-                                            <span className="text-sm text-gray-500">ID Type:</span>
-                                            <p className="font-medium">Aadhaar Card</p>
+                                            <span className="text-sm text-gray-500">Business Name:</span>
+                                            <p className="font-medium">{formData.businessName}</p>
                                         </div>
                                         <div>
-                                            <span className="text-sm text-gray-500">ID Number:</span>
-                                            <p className="font-medium">XXXX XXXX XXXX</p>
+                                            <span className="text-sm text-gray-500">Business Type:</span>
+                                            <p className="font-medium">{formData.businessType}</p>
                                         </div>
                                         <div>
-                                            <span className="text-sm text-gray-500">Issue Date:</span>
-                                            <p className="font-medium">2020-05-15</p>
+                                            <span className="text-sm text-gray-500">Property Type:</span>
+                                            <p className="font-medium">{formData.propertyType}</p>
                                         </div>
                                         <div>
-                                            <span className="text-sm text-gray-500">Expiry Date:</span>
-                                            <p className="font-medium">2030-05-15</p>
+                                            <span className="text-sm text-gray-500">Room Count:</span>
+                                            <p className="font-medium">{formData.roomCount}</p>
                                         </div>
-                                    </div>
-                                    <div>
-                                        <span className="text-sm text-gray-500">Documents Uploaded:</span>
-                                        <p className="font-medium mt-1">Front and back of Aadhaar card</p>
-                                    </div>
-                                </div>
-
-                                <div className="bg-[#F8F5ED] rounded-lg p-6 mt-6">
-                                    <h3 className="font-bold text-lg mb-4">Payment Details</h3>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                                        <div>
-                                            <span className="text-sm text-gray-500">Bank Name:</span>
-                                            <p className="font-medium">State Bank of India</p>
+                                        <div className="col-span-2">
+                                            <span className="text-sm text-gray-500">Room Types:</span>
+                                            <p className="font-medium mt-1">{formData.roomTypes.length > 0 ? formData.roomTypes.join(', ') : 'None'}</p>
                                         </div>
-                                        <div>
-                                            <span className="text-sm text-gray-500">Account Holder:</span>
-                                            <p className="font-medium">Alex Johnson</p>
-                                        </div>
-                                        <div>
-                                            <span className="text-sm text-gray-500">Account Number:</span>
-                                            <p className="font-medium">XXXX XXXX XXXX XXXX</p>
-                                        </div>
-                                        <div>
-                                            <span className="text-sm text-gray-500">IFSC Code:</span>
-                                            <p className="font-medium">SBIN0001234</p>
-                                        </div>
-                                        <div>
-                                            <span className="text-sm text-gray-500">UPI ID:</span>
-                                            <p className="font-medium">alexjohnson@ybl</p>
-                                        </div>
-                                        <div>
-                                            <span className="text-sm text-gray-500">Payment Method:</span>
-                                            <p className="font-medium">Bank Transfer</p>
+                                        <div className="col-span-2">
+                                            <span className="text-sm text-gray-500">Amenities:</span>
+                                            <p className="font-medium mt-1">{formData.amenities.length > 0 ? formData.amenities.join(', ') : 'None'}</p>
                                         </div>
                                     </div>
                                 </div>
@@ -795,7 +805,7 @@ const OwnerProfileForm = ({ onComplete, user }) => {
                                         disabled={loading}
                                         className="bg-[#5D8C68] hover:bg-[#4A6F57] text-white"
                                     >
-                                        {loading ? 'Submitting...' : 'Complete Profile'}
+                                        {loading ? 'Submitting...' : 'Submit Profile'}
                                     </Button>
                                 </div>
                             </div>
