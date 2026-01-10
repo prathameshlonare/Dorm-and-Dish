@@ -692,7 +692,7 @@ const ProfileCompletePage = () => {
     if (isOwner) {
         return (
             <div className="min-h-screen bg-[#F5F2E8] p-4 sm:p-6 flex justify-center items-center">
-                <div className="max-w-2xl w-full bg-white p-8 rounded-xl shadow-lg border border-green-100">
+                <div className="max-w-6xl w-full bg-white p-8 rounded-xl shadow-lg border border-green-100">
                     <div className="text-center mb-8">
                         <h1 className="text-3xl font-bold text-[#1a2e25] mb-2">Owner Profile Setup</h1>
                         <p className="text-gray-500">
