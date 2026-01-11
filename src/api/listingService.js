@@ -46,7 +46,7 @@ async function apiRequest(method, path, body = null, requireAuth = true) {
         if (body) {
             options.body = body; // 'body' fakt POST/PUT sathi asel
         }
-
+        console.log(`API Request [${method} ${path}]:`, options);
         // AWS Amplify cha API call
         const restOperation = method({
             apiName: API_NAME,
@@ -211,7 +211,7 @@ export const saveProfile = (profileData) => {
 };
 
 export const updateProfile = (profileData) => {
-    return apiRequest(put, '/profiles', profileData, true);
+    return apiRequest(post, '/profiles', profileData, true);
 }
 
 export const getRoomsForOwner = () => {

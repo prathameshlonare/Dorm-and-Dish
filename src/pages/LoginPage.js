@@ -29,7 +29,7 @@ const LoginPage = () => {
                 await signOut();
                 toast.error(`Login failed. You are registered as a '${actualRole}', not as a '${userType}'.`);
 } else {
-                navigate(actualRole === 'admin' ? '/admin' : '/homepage', { replace: true });
+                navigate(actualRole === 'admin' ? '/homepage' : '/homepage', { replace: true });
             }
         } catch (err) {
             toast.error(err.message || 'An error occurred during sign in.');

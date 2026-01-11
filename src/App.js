@@ -65,11 +65,11 @@ function App() {
               <Route path="/room/:itemId" element={<RoomDetailPage />} />
               <Route path="/mess/:itemId" element={<MessDetailPage />} />
 
-              {/* PROFILE COMPLETION PAGE — NEW ROUTE */}
+{/* PROFILE COMPLETION PAGE — NEW ROUTE */}
               <Route
                 path="/profile/edit"
                 element={
-                  <ProtectedRoute roles={['student', 'owner']} mandatoryCheck>
+                  <ProtectedRoute roles={['student', 'owner']}>
                     <ProfileCompletePage />
                   </ProtectedRoute>
                 }

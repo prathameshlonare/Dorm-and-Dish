@@ -1,23 +1,25 @@
+// src/components/profile/ProfileCompletionCheck.js
 import React, { useState, useEffect } from "react";
+import { useLocation } from "react-router-dom"; // 🔹 IMPORT ADDED
 import ProfileCompletionNotification from "./ProfileCompletionNotification";
 import { useAuth } from "../../context/AuthContext";
-import { getProfile } from "../../api/listingService"; // For real status
+import { getProfile } from "../../api/listingService";
 
 const ProfileCompletionCheck = ({ children }) => {
     const { user } = useAuth();
+    const location = useLocation(); // 🔹 Get current URL
     const [loading, setLoading] = useState(true);
     const [profileComplete, setProfileComplete] = useState(false);
 
     useEffect(() => {
         const checkProfileStatus = async () => {
-            // Step 1: User exists ka?
+            // 1. Check if user exists
             if (!user) {
                 setProfileComplete(false);
                 setLoading(false);
                 return;
             }
 
-// Step 2: Admin/Moderator? Skip check
             const userRole = user?.role || "student";
             if (userRole === "admin") {
                 setProfileComplete(true);
@@ -25,62 +27,58 @@ const ProfileCompletionCheck = ({ children }) => {
                 return;
             }
 
-// 🔹 STEP 3: REAL PROFILE CHECK
+            // 🔹 CRITICAL FIX: BYPASS CHECK IF ON EDIT PAGE
+            // If user is explicitly on /profile/edit, let them access the form
+            // regardless of current status.
+            if (location.pathname === '/profile/edit') {
+                setProfileComplete(false); // Assume incomplete to show form fields
+                setLoading(false);
+                return;
+            }
+
+// Otherwise, perform the check (for /dashboard, /view, etc)
             try {
-                // First, check the profile completion from auth context
-                const authProfileComplete = user?.profileComplete;
+                // ✅ FIXED: Check SessionStorage first for immediate response
+                const sessionComplete = sessionStorage.getItem('profileCompleted') === 'true';
+                if (sessionComplete) {
+                    setProfileComplete(true);
+                    setLoading(false);
+                    return;
+                }
+
+                // Check Auth Context second
+                if (user.profileComplete === true) {
+                    setProfileComplete(true);
+                    setLoading(false);
+                    return;
+                }
+
+                // Verify with API
+                const profileData = await getProfile();
                 
-                if (authProfileComplete !== undefined) {
-                    // Use the value from auth context if available
-                    setProfileComplete(authProfileComplete);
+                if (profileData?.profileType === 'completed') {
+                    setProfileComplete(true);
+                    // Sync SessionStorage
+                    sessionStorage.setItem('profileCompleted', 'true');
                 } else {
-                    // Fallback: Make API call to check profile status
-                    const profileData = await getProfile();
-                    setProfileComplete(profileData.profileComplete || false);
+                    setProfileComplete(false);
                 }
                 
             } catch (error) {
                 console.error("Profile check failed:", error);
-                // If API fails, check user attributes as fallback
-                const attributes = user?.attributes;
-                if (user?.role === "student") {
-                    setProfileComplete(!!(
-                        attributes?.given_name && 
-                        attributes?.family_name && 
-                        attributes?.email && 
-                        attributes?.phone
-                    ));
-                } else if (user?.role === "owner") {
-                    setProfileComplete(!!(
-                        attributes?.given_name && 
-                        attributes?.family_name && 
-                        attributes?.email && 
-                        attributes?.phone && 
-                        attributes?.['custom:business_name']
-                    ));
-                } else {
-                    // Fallback to false if we can't determine status
-                    setProfileComplete(false);
-                }
+                // 🔹 FIX: Handle 404 (No Profile) gracefully
+                // If API fails (likely 404), just assume incomplete
+                // But don't crash, and ensure loading is false
+                setProfileComplete(false);
             }
 
             setLoading(false);
         };
 
         checkProfileStatus();
-    }, [user]);
+    }, [user, location]); // 🔹 Add location to dependencies
 
-// 🔹 DEBUG: Log status to console
-    useEffect(() => {
-        if (!loading) {
-            console.log("Profile Check Result:", {
-                user: !!user,
-                profileComplete,
-                role: user?.role
-            });
-        }
-    }, [loading, profileComplete, user]);
-
+    // Loading state
     if (loading) {
         return (
             <div className="flex justify-center items-center min-h-screen">
@@ -92,7 +90,9 @@ const ProfileCompletionCheck = ({ children }) => {
         );
     }
 
-    if (!profileComplete) {
+    // 🔹 FIX: Only block/render Notification if NOT on Edit page AND Not Complete
+    // If on Edit page, just render children (the Form)
+    if (location.pathname !== '/profile/edit' && !profileComplete) {
         return <ProfileCompletionNotification />;
     }
 

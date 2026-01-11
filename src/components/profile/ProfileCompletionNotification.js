@@ -1,14 +1,18 @@
 // src/components/profile/ProfileCompletionNotification.js
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { useAuth } from "../../context/AuthContext"; // 🔹 IMPORT ADDED
 import { Button } from '../ui/button';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { AlertCircle, X } from 'lucide-react';
 
-const ProfileCompletionNotification = ({ user }) => {
+const ProfileCompletionNotification = ({ user: userProp }) => {
     const navigate = useNavigate();
     const location = useLocation();
     const [isVisible, setIsVisible] = useState(true);
+
+    // 🔹 FIX: Use Auth Context directly since parent wasn't passing 'user' prop
+    const { user } = useAuth();
 
     // Check if user dismissed it in this session
     useEffect(() => {
@@ -18,8 +22,13 @@ const ProfileCompletionNotification = ({ user }) => {
         }
     }, []);
 
-    // Don’t show on profile completion page, for admins, or if profile is complete
-    if (!user || user.role === 'admin' || user.profileComplete || location.pathname === '/profile/complete') {
+    // 🔹 FIX: Don’t show if we are already on the Edit page (avoids loop)
+    if (location.pathname === '/profile/edit') {
+        return null;
+    }
+
+    // Don’t show if user is admin or profile is already marked complete
+    if (!user || user.role === 'admin' || user.profileComplete) {
         return null;
     }
 

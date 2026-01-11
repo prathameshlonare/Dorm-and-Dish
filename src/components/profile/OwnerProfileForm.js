@@ -8,11 +8,12 @@ import { Label } from '../ui/label';
 import { Textarea } from '../ui/textarea';
 import { Badge } from '../ui/badge';
 import { useAuth } from "../../context/AuthContext";
-import { saveProfile, getProfile } from "../../api/listingService";
+import { saveProfile, updateProfile, getProfile } from "../../api/listingService"; // 🔹 ADDED updateProfile
 import { toast } from "sonner";
 
 const OwnerProfileForm = ({ onComplete, user }) => {
-    // Dynamic data loading from auth and API
+    const { updateProfileStatus } = useAuth();
+    // Updated state initialization to include Payment Details fields
     const [formData, setFormData] = useState({
         firstName: '',
         lastName: '',
@@ -22,21 +23,26 @@ const OwnerProfileForm = ({ onComplete, user }) => {
         gender: 'male',
         address: '',
         bio: '',
-        businessName: '',
-        businessType: 'pg',
-        location: {
-            lat: 0,
-            lng: 0
-        },
-        propertyType: 'independent',
-        roomCount: '',
-        roomTypes: [],
-        amenities: []
+        // Identity Fields
+        idProofType: 'aadhar',
+        idNumber: '',
+        uploadedFiles: [],
+        // Payment Details Fields
+        accountHolderName: '',
+        accountNumber: '',
+        ifscCode: '',
+        upiId: ''
     });
+
+    // 🔹 ADDED: Flag to track if we are loading existing data (Editing vs Creating)
+    const [hasExistingData, setHasExistingData] = useState(false);
 
     const [step, setStep] = useState(1);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
+
+    // 🔹 ADDED: Access setUser to force update Auth Context
+    const { setUser } = useAuth();
 
     // -------------------
     // DYNAMIC PRE-FILL FROM AUTH
@@ -55,6 +61,11 @@ const OwnerProfileForm = ({ onComplete, user }) => {
             let savedProfile = null;
             try {
                 savedProfile = await getProfile();
+                
+                // 🔹 LOGIC: If profile exists, we are in EDIT mode
+                if (savedProfile && (savedProfile.profileExists || savedProfile.personal)) {
+                    setHasExistingData(true);
+                }
             } catch (error) {
                 console.warn("No saved profile found, using Cognito data only");
             }
@@ -69,12 +80,15 @@ const OwnerProfileForm = ({ onComplete, user }) => {
                 gender: savedProfile?.personal?.gender || "male",
                 address: savedProfile?.personal?.address || "",
                 bio: savedProfile?.personal?.bio || "",
-                businessName: savedProfile?.business?.businessName || "",
-                businessType: savedProfile?.business?.businessType || "pg",
-                propertyType: savedProfile?.business?.propertyType || "independent",
-                roomCount: savedProfile?.business?.roomCount || "",
-                roomTypes: savedProfile?.business?.roomTypes || [],
-                amenities: savedProfile?.business?.amenities || [],
+                // Identity Merge
+                idProofType: savedProfile?.identity?.idProofType || "aadhar",
+                idNumber: savedProfile?.identity?.idNumber || "",
+                uploadedFiles: savedProfile?.identity?.uploadedFiles || [],
+                // Payment Merge
+                accountHolderName: savedProfile?.payment?.accountHolderName || "",
+                accountNumber: savedProfile?.payment?.accountNumber || "",
+                ifscCode: savedProfile?.payment?.ifscCode || "",
+                upiId: savedProfile?.payment?.upiId || "",
             };
 
             setFormData(mergedData);
@@ -83,40 +97,75 @@ const OwnerProfileForm = ({ onComplete, user }) => {
         if (user) {
             loadProfileData();
         }
-    }, [user]);
+    }, [user, setUser]);
 
+    // 🔹 Updated handleChange to sanitize phone/whatsapp inputs
     const handleChange = (e) => {
         const { name, value } = e.target;
+
+        // Sanitize Phone and WhatsApp: Allow only numbers
+        if (name === 'phone' || name === 'whatsapp') {
+            const numericValue = value.replace(/\D/g, ''); // Remove non-digits
+            setFormData(prev => ({ ...prev, [name]: numericValue }));
+            return;
+        }
+
         setFormData(prev => ({ ...prev, [name]: value }));
     };
 
-    const handleLocationChange = (e) => {
-        // In a real app, you'd get geolocation here
+    // File Upload Handler
+    const handleFileUpload = (e) => {
+        const files = Array.from(e.target.files);
         setFormData(prev => ({
             ...prev,
-            location: {
-                lat: 19.1986,
-                lng: 72.8476
+            uploadedFiles: [...prev.uploadedFiles, ...files]
+        }));
+    };
+
+    // Remove File Handler
+    const removeFile = (index) => {
+        setFormData(prev => ({
+            ...prev,
+            uploadedFiles: prev.uploadedFiles.filter((_, i) => i !== index)
+        }));
+    };
+
+    // -------------------
+    // VALIDATION LOGIC
+    // -------------------
+    const validateCurrentStep = () => {
+        if (step === 1) {
+            if (!formData.firstName.trim() || !formData.lastName.trim() || 
+                !formData.phone.trim() || !formData.whatsapp.trim() || 
+                !formData.address.trim() || !formData.bio.trim()) {
+                toast.error("Please complete all fields in Personal Details.");
+                return false;
             }
-        }));
-    };
-
-    const handleRoomTypeChange = (value) => {
-        setFormData(prev => ({
-            ...prev,
-            roomTypes: prev.roomTypes.includes(value)
-                ? prev.roomTypes.filter(v => v !== value)
-                : [...prev.roomTypes, value]
-        }));
-    };
-
-    const handleAmenityChange = (value) => {
-        setFormData(prev => ({
-            ...prev,
-            amenities: prev.amenities.includes(value)
-                ? prev.amenities.filter(v => v !== value)
-                : [...prev.amenities, value]
-        }));
+            // Added Length Validation for Phone Numbers (10 digits)
+            if (formData.phone.length !== 10) {
+                toast.error("Phone number must be exactly 10 digits.");
+                return false;
+            }
+            if (formData.whatsapp.length !== 10) {
+                toast.error("WhatsApp number must be exactly 10 digits.");
+                return false;
+            }
+        } else if (step === 2) {
+            if (!formData.idNumber.trim() || 
+                !formData.uploadedFiles || formData.uploadedFiles.length === 0) {
+                toast.error("Please complete Identity Verification (ID Number and Document Upload).");
+                return false;
+            }
+        } else if (step === 3) {
+            if (!formData.accountHolderName.trim() || 
+                !formData.accountNumber.trim() || 
+                !formData.ifscCode.trim() || 
+                !formData.upiId.trim()) {
+                toast.error("Please fill in all Payment Details.");
+                return false;
+            }
+        }
+        return true;
     };
 
     // -------------------
@@ -140,23 +189,45 @@ const OwnerProfileForm = ({ onComplete, user }) => {
                     address: formData.address,
                     bio: formData.bio,
                 },
-                business: {
-                    businessName: formData.businessName,
-                    businessType: formData.businessType,
-                    propertyType: formData.propertyType,
-                    roomCount: formData.roomCount,
-                    roomTypes: formData.roomTypes,
-                    amenities: formData.amenities,
+                identity: {
+                    idProofType: formData.idProofType,
+                    idNumber: formData.idNumber,
+                    uploadedFiles: formData.uploadedFiles.map(file => ({
+                        name: file.name,
+                        type: file.type,
+                        size: file.size
+                    }))
                 },
+                // Payment Section in Payload
+                payment: {
+                    accountHolderName: formData.accountHolderName,
+                    accountNumber: formData.accountNumber,
+                    ifscCode: formData.ifscCode,
+                    upiId: formData.upiId,
+                }
             };
 
-            await saveProfile(payload);
+            // 🔹 CRITICAL FIX: Use updateProfile if editing, saveProfile if new
+            const response = hasExistingData ? 
+                await updateProfile(payload) : 
+                await saveProfile(payload);
+            
+            // ✅ FIXED: Verify response to ensure profile was saved correctly
+            if (!response || response.profileType !== 'completed') {
+                throw new Error('Profile was not saved correctly. Please try again.');
+            }
+            
+            // 🔹 FIX: Update Session Storage
+            sessionStorage.setItem('profileCompleted', 'true');
+
+            // ✅ FIXED: Use updateProfileStatus function from context
+            updateProfileStatus(true);
+
             toast.success("Owner profile completed successfully!");
             setTimeout(() => onComplete && onComplete(), 1500);
         } catch (err) {
             setError(err.message || "Failed to save profile. Please try again.");
             toast.error(err.message || "Failed to save profile");
-            console.error(err);
         } finally {
             setLoading(false);
         }
@@ -177,16 +248,25 @@ const OwnerProfileForm = ({ onComplete, user }) => {
                     address: formData.address,
                     bio: formData.bio,
                 },
-                business: {
-                    businessName: formData.businessName,
-                    businessType: formData.businessType,
-                    propertyType: formData.propertyType,
-                    roomCount: formData.roomCount,
-                    roomTypes: formData.roomTypes,
-                    amenities: formData.amenities,
+                identity: {
+                    idProofType: formData.idProofType,
+                    idNumber: formData.idNumber,
+                    uploadedFiles: formData.uploadedFiles
+                },
+                payment: {
+                    accountHolderName: formData.accountHolderName,
+                    accountNumber: formData.accountNumber,
+                    ifscCode: formData.ifscCode,
+                    upiId: formData.upiId,
                 },
             };
-            await saveProfile(payload);
+            
+            if (hasExistingData) {
+                await updateProfile(payload);
+            } else {
+                await saveProfile(payload);
+            }
+            
             toast.success("Profile saved as draft!");
         } catch (error) {
             toast.error(error.message || "Failed to save draft");
@@ -196,6 +276,9 @@ const OwnerProfileForm = ({ onComplete, user }) => {
     };
 
     const nextStep = () => {
+        if (!validateCurrentStep()) {
+            return;
+        }
         setStep(prev => prev + 1);
     };
 
@@ -226,7 +309,7 @@ const OwnerProfileForm = ({ onComplete, user }) => {
                     {/* Line between steps */}
                     <div className={`flex-1 h-1 mx-4 ${step >= 2 ? 'bg-[#5D8C68]' : 'bg-[#C4C4C4]'}`}></div>
 
-                    {/* Business Details Step */}
+                    {/* Identity Verification Step */}
                     <div className="flex flex-col items-center">
                         <div className={`w-12 h-12 rounded-full flex items-center justify-center ${step >= 2 ? 'bg-[#5D8C68] text-white' : 'bg-white border-2 border-[#C4C4C4]'}`}>
                             {step >= 2 ? (
@@ -240,7 +323,7 @@ const OwnerProfileForm = ({ onComplete, user }) => {
                                 <span className="text-sm">2</span>
                             )}
                         </div>
-                        <span className={`mt-2 text-sm font-medium ${step >= 2 ? 'text-[#5D8C68]' : 'text-[#C4C4C4]'}`}>Business Details</span>
+                        <span className={`mt-2 text-sm font-medium ${step >= 2 ? 'text-[#5D8C68]' : 'text-[#C4C4C4]'}`}>Identity</span>
                     </div>
 
                     {/* Line between steps */}
@@ -259,7 +342,7 @@ const OwnerProfileForm = ({ onComplete, user }) => {
                                 <span className="text-sm">3</span>
                             )}
                         </div>
-                        <span className={`mt-2 text-sm font-medium ${step >= 3 ? 'text-[#5D8C68]' : 'text-[#C4C4C4]'}`}>Property Details</span>
+                        <span className={`mt-2 text-sm font-medium ${step >= 3 ? 'text-[#5D8C68]' : 'text-[#C4C4C4]'}`}>Payment Details</span>
                     </div>
 
                     {/* Line between steps */}
@@ -336,7 +419,7 @@ const OwnerProfileForm = ({ onComplete, user }) => {
                             <div className={`flex items-center p-3 rounded-lg ${step === 2 ? 'bg-[#5D8C68]/10 text-[#5D8C68]' : 'text-gray-600'}`}>
                                 <div className="w-2 h-2 rounded-full bg-current mr-2"></div>
                                 <div>
-                                    <span className="font-medium">Business Details</span>
+                                    <span className="font-medium">Identity Verification</span>
                                     <div className={`text-xs ${step === 2 ? 'text-[#5D8C68]' : 'text-gray-500'}`}>
                                         {step === 2 ? 'In Progress' : step > 2 ? 'Completed' : 'Next Step'}
                                     </div>
@@ -345,7 +428,7 @@ const OwnerProfileForm = ({ onComplete, user }) => {
                             <div className={`flex items-center p-3 rounded-lg ${step === 3 ? 'bg-[#5D8C68]/10 text-[#5D8C68]' : 'text-gray-600'}`}>
                                 <div className="w-2 h-2 rounded-full bg-current mr-2"></div>
                                 <div>
-                                    <span className="font-medium">Property Details</span>
+                                    <span className="font-medium">Payment Details</span>
                                     <div className={`text-xs ${step === 3 ? 'text-[#5D8C68]' : 'text-gray-500'}`}>
                                         {step === 3 ? 'In Progress' : step > 3 ? 'Completed' : 'Next Step'}
                                     </div>
@@ -446,6 +529,8 @@ const OwnerProfileForm = ({ onComplete, user }) => {
                                                 type="tel"
                                                 value={formData.phone}
                                                 onChange={handleChange}
+                                                placeholder="10 digit number"
+                                                maxLength={10}
                                                 required
                                                 className="pl-10 border-gray-300 focus:border-[#5D8C68] focus:ring-[#5D8C68]"
                                             />
@@ -468,6 +553,8 @@ const OwnerProfileForm = ({ onComplete, user }) => {
                                                 type="tel"
                                                 value={formData.whatsapp}
                                                 onChange={handleChange}
+                                                placeholder="10 digit number"
+                                                maxLength={10}
                                                 required
                                                 className="pl-10 border-gray-300 focus:border-[#5D8C68] focus:ring-[#5D8C68]"
                                             />
@@ -529,6 +616,7 @@ const OwnerProfileForm = ({ onComplete, user }) => {
                                             placeholder="Tell potential tenants or students a bit about yourself as a host... (e.g., 'I manage two properties near university and ensure a safe, study-friendly environment for all my tenants.')"
                                             className="border-gray-300 focus:border-[#5D8C68] focus:ring-[#5D8C68]"
                                             rows={6}
+                                            required
                                         />
                                         <div className="text-right text-xs text-gray-500 mt-1">
                                             {formData.bio.length}/300 characters
@@ -547,7 +635,7 @@ const OwnerProfileForm = ({ onComplete, user }) => {
                                         onClick={nextStep}
                                         className="bg-[#5D8C68] hover:bg-[#4A6F57] text-white"
                                     >
-                                        Next: Business Details
+                                        Next: Identity Verification
                                     </Button>
                                 </div>
                             </form>
@@ -558,94 +646,120 @@ const OwnerProfileForm = ({ onComplete, user }) => {
                                 <div className="flex items-center mb-6">
                                     <div className="w-12 h-12 bg-[#E8E2DA] rounded-lg flex items-center justify-center mr-4">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5D8C68" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-                                            <line x1="7" y1="10" x2="17" y2="10" />
-                                            <line x1="7" y1="14" x2="17" y2="14" />
-                                            <line x1="10" y1="17" x2="10" y2="17" />
+                                            <path d="M20 21v-2a4 4 0 0 0-5.656-5.656L12 11.656l-2.343-2.343A4 4 0 0 0 4 15v2" />
+                                            <circle cx="12" cy="7" r="4" />
                                         </svg>
                                     </div>
                                     <div>
-                                        <h2 className="text-2xl font-bold">Business Details</h2>
-                                        <p className="text-gray-600">Information about your property business</p>
+                                        <h2 className="text-2xl font-bold">Identity Verification</h2>
+                                        <p className="text-gray-600">Upload official documents to verify your identity</p>
                                     </div>
                                 </div>
-
                                 <hr className="border-gray-200 mb-6" />
 
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                    <div>
-                                        <Label htmlFor="businessName" className="text-gray-700 font-medium">Business Name</Label>
-                                        <Input
-                                            id="businessName"
-                                            name="businessName"
-                                            type="text"
-                                            value={formData.businessName}
-                                            onChange={handleChange}
-                                            placeholder="Enter your business name"
-                                            className="mt-1 border-gray-300 focus:border-[#5D8C68] focus:ring-[#5D8C68]"
-                                        />
-                                    </div>
-                                    <div>
-                                        <Label htmlFor="businessType" className="text-gray-700 font-medium">Business Type</Label>
-                                        <Select value={formData.businessType} onValueChange={(value) => setFormData({ ...formData, businessType: value })}>
-                                            <SelectTrigger className="mt-1 border-gray-300 focus:border-[#5D8C68] focus:ring-[#5D8C68]">
-                                                <SelectValue placeholder="Select business type" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="pg">Paying Guest (PG)</SelectItem>
-                                                <SelectItem value="hostel">Hostel</SelectItem>
-                                                <SelectItem value="independent">Independent Property</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                </div>
-
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                    <div>
-                                        <Label htmlFor="propertyType" className="text-gray-700 font-medium">Property Type</Label>
-                                        <Select value={formData.propertyType} onValueChange={(value) => setFormData({ ...formData, propertyType: value })}>
-                                            <SelectTrigger className="mt-1 border-gray-300 focus:border-[#5D8C68] focus:ring-[#5D8C68]">
-                                                <SelectValue placeholder="Select property type" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="independent">Independent House/Apartment</SelectItem>
-                                                <SelectItem value="building">Entire Building</SelectItem>
-                                                <SelectItem value="complex">Commercial Complex</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                    <div>
-                                        <Label htmlFor="roomCount" className="text-gray-700 font-medium">Number of Rooms</Label>
-                                        <Input
-                                            id="roomCount"
-                                            name="roomCount"
-                                            type="number"
-                                            value={formData.roomCount}
-                                            onChange={handleChange}
-                                            placeholder="Total number of rooms"
-                                            className="mt-1 border-gray-300 focus:border-[#5D8C68] focus:ring-[#5D8C68]"
-                                        />
-                                    </div>
-                                </div>
-
+                                {/* ID Proof Type */}
                                 <div className="grid grid-cols-1 gap-6">
                                     <div>
-                                        <Label className="text-gray-700 font-medium">Room Types You Offer</Label>
-                                        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mt-2">
-                                            {["1RK", "1BHK", "2BHK", "3BHK", "Single Room", "Double Sharing"].map((type) => (
-                                                <label key={type} className="flex items-center space-x-2 p-3 border rounded-lg cursor-pointer hover:bg-gray-50 border-gray-200">
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={formData.roomTypes.includes(type)}
-                                                        onChange={() => handleRoomTypeChange(type)}
-                                                        className="w-4 h-4 text-[#5D8C68]"
-                                                    />
-                                                    <span className="text-sm font-medium">{type}</span>
-                                                </label>
-                                            ))}
+                                        <Label htmlFor="idProofType" className="text-gray-700 font-medium">ID Proof Type</Label>
+                                        <Select
+                                            value={formData.idProofType}
+                                            onValueChange={(value) => setFormData(prev => ({ ...prev, idProofType: value }))}
+                                        >
+                                            <SelectTrigger className="mt-1 border-gray-300 focus:border-[#5D8C68] focus:ring-[#5D8C68]">
+                                                <SelectValue placeholder="Select ID type" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="aadhar">Aadhar Card</SelectItem>
+                                                <SelectItem value="pan">PAN Card</SelectItem>
+                                                <SelectItem value="passport">Passport</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+
+                                    {/* ID Number */}
+                                    <div>
+                                        <Label htmlFor="idNumber" className="text-gray-700 font-medium">
+                                            {formData.idProofType === 'aadhar' ? 'Aadhar No.' : formData.idProofType === 'pan' ? 'PAN No.' : 'Passport No.'}
+                                        </Label>
+                                        <Input
+                                            id="idNumber"
+                                            name="idNumber"
+                                            value={formData.idNumber}
+                                            onChange={handleChange}
+                                            placeholder={`Enter your ${formData.idProofType === 'aadhar' ? '12-digit Aadhar number' : formData.idProofType === 'pan' ? '10-character PAN number' : 'Passport number'}`}
+                                            className="mt-1 border-gray-300 focus:border-[#5D8C68] focus:ring-[#5D8C68]"
+                                            required
+                                        />
+                                    </div>
+
+                                    {/* Document Upload */}
+                                    <div>
+                                        <Label className="text-gray-700 font-medium">Document Upload (Front & Back)</Label>
+                                        <div className="mt-2 border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mx-auto mb-4">
+                                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                                <polyline points="17 8 12 3 7 8" />
+                                                <line x1="12" y1="3" x2="12" y2="15" />
+                                            </svg>
+                                            <p className="text-sm text-gray-600 mb-2">Upload a file or drag and drop</p>
+                                            <p className="text-xs text-gray-500">PNG, JPG, PDF up to 10MB</p>
+                                            <input
+                                                type="file"
+                                                multiple
+                                                accept=".png,.jpg,.jpeg,.pdf"
+                                                onChange={handleFileUpload}
+                                                className="hidden"
+                                                id="documentUpload"
+                                                required
+                                            />
+                                            <label htmlFor="documentUpload" className="inline-block mt-4 px-4 py-2 bg-green-600 text-white rounded-lg cursor-pointer hover:bg-green-700">
+                                                Upload a file
+                                            </label>
                                         </div>
+
+                                        {/* Uploaded Files List */}
+                                        {formData.uploadedFiles && formData.uploadedFiles.length > 0 && (
+                                            <div className="mt-4 space-y-2">
+                                                {formData.uploadedFiles.map((file, index) => (
+                                                    <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                                                        <div className="flex items-center">
+                                                            {file.type.startsWith('image') ? (
+                                                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6B7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                                                                    <circle cx="8.5" cy="8.5" r="1.5" />
+                                                                    <polyline points="21 15 16 10 5 21" />
+                                                                </svg>
+                                                            ) : file.type === 'application/pdf' ? (
+                                                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6B7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                                    <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+                                                                    <polyline points="14 2 14 8 20 8" />
+                                                                    <line x1="16" y1="13" x2="8" y2="13" />
+                                                                    <line x1="16" y1="17" x2="8" y2="17" />
+                                                                    <line x1="10" y1="9" x2="8" y2="9" />
+                                                                </svg>
+                                                            ) : (
+                                                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6B7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                                    <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+                                                                    <polyline points="14 2 14 8 20 8" />
+                                                                </svg>
+                                                            )}
+                                                            <span className="ml-2 text-sm">{file.name}</span>
+                                                        </div>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => removeFile(index)}
+                                                            className="text-red-600 hover:text-red-800"
+                                                        >
+                                                            ×
+                                                        </button>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
+
+                                {error && <p className="text-red-500 text-sm">{error}</p>}
 
                                 <div className="flex justify-end space-x-4 pt-6">
                                     <Button variant="outline" type="button" onClick={prevStep}>
@@ -656,12 +770,13 @@ const OwnerProfileForm = ({ onComplete, user }) => {
                                         onClick={nextStep}
                                         className="bg-[#5D8C68] hover:bg-[#4A6F57] text-white"
                                     >
-                                        Next: Property Details
+                                        Next: Payment Details
                                     </Button>
                                 </div>
                             </div>
                         )}
 
+                        {/* PAYMENT DETAILS STEP */}
                         {step === 3 && (
                             <div className="space-y-6">
                                 <div className="flex items-center mb-6">
@@ -673,35 +788,94 @@ const OwnerProfileForm = ({ onComplete, user }) => {
                                         </svg>
                                     </div>
                                     <div>
-                                        <h2 className="text-2xl font-bold">Property Details</h2>
-                                        <p className="text-gray-600">Amenities and features of your property</p>
+                                        <h2 className="text-2xl font-bold">Payment Details</h2>
+                                        <p className="text-gray-600">Setup your bank account to receive payments</p>
                                     </div>
                                 </div>
 
                                 <hr className="border-gray-200 mb-6" />
 
-                                <div className="grid grid-cols-1 gap-6">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     <div>
-                                        <Label className="text-gray-700 font-medium">Property Amenities</Label>
-                                        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mt-2">
-                                            {["WiFi", "Parking", "Air Conditioning", "TV", "Gym", "Kitchen", "Laundry", "Security"].map((amenity) => (
-                                                <label key={amenity} className="flex items-center space-x-2 p-3 border rounded-lg cursor-pointer hover:bg-gray-50 border-gray-200">
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={formData.amenities.includes(amenity.toLowerCase().replace(' ', ''))}
-                                                        onChange={() => handleAmenityChange(amenity.toLowerCase().replace(' ', ''))}
-                                                        className="w-4 h-4 text-[#5D8C68]"
-                                                    />
-                                                    <span className="text-sm font-medium">{amenity}</span>
-                                                </label>
-                                            ))}
-                                        </div>
+                                        <Label htmlFor="accountHolderName" className="text-gray-700 font-medium">Account Holder Name</Label>
+                                        <Input
+                                            id="accountHolderName"
+                                            name="accountHolderName"
+                                            value={formData.accountHolderName}
+                                            onChange={handleChange}
+                                            placeholder="Enter account holder name"
+                                            className="mt-1 border-gray-300 focus:border-[#5D8C68] focus:ring-[#5D8C68]"
+                                            required
+                                        />
+                                    </div>
+                                    <div>
+                                        <Label htmlFor="accountNumber" className="text-gray-700 font-medium">Account Number</Label>
+                                        <Input
+                                            id="accountNumber"
+                                            name="accountNumber"
+                                            value={formData.accountNumber}
+                                            onChange={handleChange}
+                                            placeholder="Enter account number"
+                                            className="mt-1 border-gray-300 focus:border-[#5D8C68] focus:ring-[#5D8C68]"
+                                            required
+                                        />
                                     </div>
                                 </div>
 
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div>
+                                        <Label htmlFor="ifscCode" className="text-gray-700 font-medium">IFSC Code</Label>
+                                        <Input
+                                            id="ifscCode"
+                                            name="ifscCode"
+                                            value={formData.ifscCode}
+                                            onChange={(e) => {
+                                                const val = e.target.value.toUpperCase();
+                                                setFormData(prev => ({ ...prev, ifscCode: val }));
+                                            }}
+                                            placeholder="Enter IFSC code"
+                                            className="mt-1 border-gray-300 focus:border-[#5D8C68] focus:ring-[#5D8C68]"
+                                            required
+                                        />
+                                    </div>
+                                    <div>
+                                        <Label htmlFor="upiId" className="text-gray-700 font-medium">UPI ID</Label>
+                                        <Input
+                                            id="upiId"
+                                            name="upiId"
+                                            value={formData.upiId}
+                                            onChange={handleChange}
+                                            placeholder="example@upi"
+                                            className="mt-1 border-gray-300 focus:border-[#5D8C68] focus:ring-[#5D8C68]"
+                                            required
+                                        />
+                                    </div>
+                                </div>
+
+                                {/* Payment Security Notice */}
+                                <div className="flex items-start p-4 bg-green-50 border border-green-100 rounded-lg mt-6">
+                                    <div className="flex-shrink-0 mr-3 text-[#5D8C68]">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <h4 className="text-sm font-semibold text-[#5D8C68]">Secure Payment Information</h4>
+                                        <p className="text-xs text-gray-600 mt-1">
+                                            Your payment information is secure and encrypted. We use industry-standard security measures to protect your data.
+                                        </p>
+                                    </div>
+                                </div>
+
+                                {error && <p className="text-red-500 text-sm">{error}</p>}
+
                                 <div className="flex justify-end space-x-4 pt-6">
                                     <Button variant="outline" type="button" onClick={prevStep}>
-                                        Back
+                                        Back: Identity
+                                    </Button>
+                                    <Button variant="outline" type="button" onClick={handleSaveDraft}>
+                                        Save as Draft
                                     </Button>
                                     <Button
                                         type="button"
@@ -766,31 +940,41 @@ const OwnerProfileForm = ({ onComplete, user }) => {
                                 </div>
 
                                 <div className="bg-[#F8F5ED] rounded-lg p-6 mt-6">
-                                    <h3 className="font-bold text-lg mb-4">Business Details</h3>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                    <h3 className="font-bold text-lg mb-4">Identity Verification</h3>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         <div>
-                                            <span className="text-sm text-gray-500">Business Name:</span>
-                                            <p className="font-medium">{formData.businessName}</p>
+                                            <span className="text-sm text-gray-500">ID Type:</span>
+                                            <p className="font-medium capitalize">{formData.idProofType}</p>
                                         </div>
                                         <div>
-                                            <span className="text-sm text-gray-500">Business Type:</span>
-                                            <p className="font-medium">{formData.businessType}</p>
-                                        </div>
-                                        <div>
-                                            <span className="text-sm text-gray-500">Property Type:</span>
-                                            <p className="font-medium">{formData.propertyType}</p>
-                                        </div>
-                                        <div>
-                                            <span className="text-sm text-gray-500">Room Count:</span>
-                                            <p className="font-medium">{formData.roomCount}</p>
+                                            <span className="text-sm text-gray-500">ID Number:</span>
+                                            <p className="font-medium">{formData.idNumber}</p>
                                         </div>
                                         <div className="col-span-2">
-                                            <span className="text-sm text-gray-500">Room Types:</span>
-                                            <p className="font-medium mt-1">{formData.roomTypes.length > 0 ? formData.roomTypes.join(', ') : 'None'}</p>
+                                            <span className="text-sm text-gray-500">Uploaded Files:</span>
+                                            <p className="font-medium mt-1">{formData.uploadedFiles.length} file(s) uploaded</p>
                                         </div>
-                                        <div className="col-span-2">
-                                            <span className="text-sm text-gray-500">Amenities:</span>
-                                            <p className="font-medium mt-1">{formData.amenities.length > 0 ? formData.amenities.join(', ') : 'None'}</p>
+                                    </div>
+                                </div>
+
+                                <div className="bg-[#F8F5ED] rounded-lg p-6 mt-6">
+                                    <h3 className="font-bold text-lg mb-4">Payment Details</h3>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div>
+                                            <span className="text-sm text-gray-500">Account Holder:</span>
+                                            <p className="font-medium">{formData.accountHolderName}</p>
+                                        </div>
+                                        <div>
+                                            <span className="text-sm text-gray-500">Account Number:</span>
+                                            <p className="font-medium">{formData.accountNumber}</p>
+                                        </div>
+                                        <div>
+                                            <span className="text-sm text-gray-500">IFSC Code:</span>
+                                            <p className="font-medium">{formData.ifscCode}</p>
+                                        </div>
+                                        <div>
+                                            <span className="text-sm text-gray-500">UPI ID:</span>
+                                            <p className="font-medium">{formData.upiId || 'Not provided'}</p>
                                         </div>
                                     </div>
                                 </div>
