@@ -3,7 +3,7 @@ import { getRooms, getMess } from '../api/listingService';
 import Spinner from '../components/common/Spinner';
 import { FaUtensils, FaBed, FaUsers, FaBuilding, FaSearch, FaFilter, FaMapMarkerAlt, FaStar, FaPhone, FaEnvelope } from 'react-icons/fa';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../context/AuthContext';
 import { motion } from 'framer-motion';
 import { Button } from '../components/ui/button';
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '../components/ui/accordion';

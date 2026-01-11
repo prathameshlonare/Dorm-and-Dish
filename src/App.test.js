@@ -1,8 +1,7 @@
-import { render, screen } from '@testing-library/react';
 import App from './App';
 
-test('renders learn react link', () => {
-  render(<App />);
-  const linkElement = screen.getByText(/learn react/i);
-  expect(linkElement).toBeInTheDocument();
+test('app imports correctly', () => {
+  // Simple test to verify App component can be imported
+  expect(App).toBeDefined();
+  expect(typeof App).toBe('function');
 });

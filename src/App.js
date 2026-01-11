@@ -1,7 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
-import { toast } from "sonner";
+
 import './index.css';
 import Layout from './components/common/Layout';
 import ProtectedRoute from './components/layout/ProtectedRoute';

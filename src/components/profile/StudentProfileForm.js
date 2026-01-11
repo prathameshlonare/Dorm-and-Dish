@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { RadioGroup, RadioGroupItem } from '../ui/RadioGroup';
 import { Label } from '../ui/label';
 import { Textarea } from '../ui/textarea';
+import { Progress } from '../ui/progress';
 
 const StudentProfileForm = ({ onComplete, user }) => {
     const [formData, setFormData] = useState({
@@ -95,12 +96,7 @@ const StudentProfileForm = ({ onComplete, user }) => {
 
                     <div className="mb-6">
                         <h4 className="font-medium mb-2">Profile Completion</h4>
-                        <div className="w-full bg-gray-200 rounded-full h-2 mb-2">
-                            <div 
-                                className="bg-[#5D8C68] h-2 rounded-full"
-                                style={{ width: `${step * 25}%` }}
-                            ></div>
-                        </div>
+                        <Progress value={step * 25} className="h-2 mb-2" />
                         <p className="text-sm text-gray-500">{step * 25}% complete</p>
                     </div>
 

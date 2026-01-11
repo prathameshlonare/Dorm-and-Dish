@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { resetPassword, confirmResetPassword } from 'aws-amplify/auth';
+import { resetPassword, confirmResetPassword } from '@aws-amplify/auth';
 import { toast } from "sonner";
 import { FaHome } from 'react-icons/fa';
 

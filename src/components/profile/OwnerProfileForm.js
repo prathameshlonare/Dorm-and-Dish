@@ -7,8 +7,9 @@ import { RadioGroup, RadioGroupItem } from '../ui/RadioGroup';
 import { Label } from '../ui/label';
 import { Textarea } from '../ui/textarea';
 import { Badge } from '../ui/badge';
+import { Progress } from '../ui/progress';
 import { useAuth } from "../../context/AuthContext";
-import { saveProfile, updateProfile, getProfile } from "../../api/listingService"; // 🔹 ADDED updateProfile
+import { saveProfile, updateProfile, getProfile } from "../../api/listingService";
 import { toast } from "sonner";
 
 const OwnerProfileForm = ({ onComplete, user }) => {
@@ -397,12 +398,7 @@ const OwnerProfileForm = ({ onComplete, user }) => {
                                 <span className="text-sm font-medium text-[#5D8C68]">{Math.round(step * 25)}%</span>
                                 <span className="text-xs text-gray-500">Complete</span>
                             </div>
-                            <div className="w-full bg-[#E8E2DA] rounded-full h-2">
-                                <div
-                                    className="bg-[#5D8C68] h-2 rounded-full"
-                                    style={{ width: `${step * 25}%` }}
-                                ></div>
-                            </div>
+                            <Progress value={step * 25} className="h-2" />
                         </div>
 
                         {/* Step Navigation */}

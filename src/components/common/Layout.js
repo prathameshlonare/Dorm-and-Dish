@@ -2,12 +2,13 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Link, useNavigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { signOut } from 'aws-amplify/auth';
+import { signOut } from '@aws-amplify/auth';
 import Sidebar from './Sidebar';
 import { FaBars, FaUserCircle, FaSignOutAlt, FaCalendarAlt, FaCog, FaQuestionCircle } from 'react-icons/fa';
 import { cn } from '../../lib/utils';
 import { Button } from '../../components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '../ui/sheet';
+import { NavigationMenu, NavigationMenuList, NavigationMenuItem, NavigationMenuLink } from '../../components/ui/navigation-menu';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '../../components/ui/dropdown-menu';
 import { Badge } from '../../components/ui/badge';
 import ProfileCompletionNotification from '../../components/profile/ProfileCompletionNotification';
@@ -81,11 +82,63 @@ const Layout = () => {
                     {/* Header Title or Logo */}
                     {!isHomepage && <h1 className="text-xl font-semibold hidden md:block">{headerTitle}</h1>}
 
-                    {/* Navigation Links (Home / About) */}
-                    <div className="hidden md:flex items-center gap-6 ml-4">
-                        <Link to="/homepage" className={cn("text-sm font-medium transition-colors", isHomepage ? "hover:text-white/80" : "hover:text-gray-600")}>Home</Link>
-                        <Link to="/about" className={cn("text-sm font-medium transition-colors", isHomepage ? "hover:text-white/80" : "hover:text-gray-600")}>About</Link>
-                    </div>
+                    {/* Navigation Menu (Home / About / Explore) */}
+                    <NavigationMenu className="hidden md:flex items-center gap-6 ml-4">
+                        <NavigationMenuList>
+                            <NavigationMenuItem>
+                                <NavigationMenuLink asChild>
+                                    <Link 
+                                        to="/homepage" 
+                                        className={cn(
+                                            "text-sm font-medium transition-colors px-3 py-2 rounded-md hover:bg-white/10",
+                                            isHomepage ? "text-white/90 hover:text-white" : "text-gray-700 hover:text-gray-900"
+                                        )}
+                                    >
+                                        Home
+                                    </Link>
+                                </NavigationMenuLink>
+                            </NavigationMenuItem>
+                            <NavigationMenuItem>
+                                <NavigationMenuLink asChild>
+                                    <Link 
+                                        to="/rooms" 
+                                        className={cn(
+                                            "text-sm font-medium transition-colors px-3 py-2 rounded-md hover:bg-white/10",
+                                            isHomepage ? "text-white/90 hover:text-white" : "text-gray-700 hover:text-gray-900"
+                                        )}
+                                    >
+                                        Rooms
+                                    </Link>
+                                </NavigationMenuLink>
+                            </NavigationMenuItem>
+                            <NavigationMenuItem>
+                                <NavigationMenuLink asChild>
+                                    <Link 
+                                        to="/mess" 
+                                        className={cn(
+                                            "text-sm font-medium transition-colors px-3 py-2 rounded-md hover:bg-white/10",
+                                            isHomepage ? "text-white/90 hover:text-white" : "text-gray-700 hover:text-gray-900"
+                                        )}
+                                    >
+                                        Mess
+                                    </Link>
+                                </NavigationMenuLink>
+                            </NavigationMenuItem>
+                            <NavigationMenuItem>
+                                <NavigationMenuLink asChild>
+                                    <Link 
+                                        to="/about" 
+                                        className={cn(
+                                            "text-sm font-medium transition-colors px-3 py-2 rounded-md hover:bg-white/10",
+                                            isHomepage ? "text-white/90 hover:text-white" : "text-gray-700 hover:text-gray-900"
+                                        )}
+                                    >
+                                        About
+                                    </Link>
+                                </NavigationMenuLink>
+                            </NavigationMenuItem>
+                        </NavigationMenuList>
+                    </NavigationMenu>
                 </div>
 
                 <div className="flex items-center gap-4">

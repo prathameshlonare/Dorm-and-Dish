@@ -341,10 +341,10 @@ const OwnerBookings = () => {
                         </div>
                     ))
                 ) : (
-                    // Empty State - Replace table empty row
+                        // Empty State - Replace table empty row
                     <div className="col-span-full flex flex-col items-center justify-center text-center p-12">
                         <div className="relative mb-6">
-                            <div className="absolute inset-0 bg-green-100 rounded-full animate-pulse" style={{ animationDuration: "3s" }}></div>
+                            <div className="absolute inset-0 bg-green-100 rounded-full animate-pulse"></div>
                             <div className="relative bg-white p-4 rounded-full shadow-lg">
                                 <Clock className="h-12 w-12 text-green-500" />
                             </div>

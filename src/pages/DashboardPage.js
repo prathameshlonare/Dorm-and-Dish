@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../context/AuthContext';
 import StudentBookings from '../components/listings/StudentBookings';
 import OwnerBookings from '../components/listings/OwnerBookings';
 import CreateRoomForm from '../components/listings/CreateRoomForm';

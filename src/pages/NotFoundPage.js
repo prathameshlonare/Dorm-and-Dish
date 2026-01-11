@@ -1,10 +1,12 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/ui/button';
 import { FaHome, FaSearch, FaArrowLeft } from 'react-icons/fa';
 
 const NotFoundPage = () => {
     const navigate = useNavigate();
+    const { user } = useAuth();
 
     return (
         <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
@@ -94,7 +96,7 @@ const NotFoundPage = () => {
                             <p className="text-gray-500 mt-1">Discover meal plans</p>
                         </div>
                         <div>
-                            {localStorage.getItem('authToken') ? (
+                            {user ? (
                                 <Link 
                                     to="/dashboard"
                                     className="text-blue-600 hover:text-blue-700 font-medium block"
@@ -110,7 +112,7 @@ const NotFoundPage = () => {
                                 </Link>
                             )}
                             <p className="text-gray-500 mt-1">
-                                {localStorage.getItem('authToken') ? 'Manage your bookings' : 'Access your account'}
+                                {user ? 'Manage your bookings' : 'Access your account'}
                             </p>
                         </div>
                     </div>

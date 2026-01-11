@@ -4,15 +4,14 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "../../context/AuthContext";
 import { StepProgress } from "../ui/StepProgress";
+import { Progress } from "../ui/progress";
 import { saveProfile, getProfile } from "../../api/listingService";
 import OwnerProfileForm from "./OwnerProfileForm";
 import Spinner from "../../components/common/Spinner";
 
 // Icons
 import {
-    FaUser, FaHome, FaUtensils, FaPhone, FaUniversity,
-    FaMapMarkerAlt, FaVenusMars, FaBed, FaRupeeSign,
-    FaWifi, FaSnowflake, FaBath, FaBook, FaTshirt, FaCar,
+    FaUser, FaHome, FaUtensils,
     FaLeaf, FaDrumstickBite, FaTruck, FaUsers, FaUtensilSpoon, FaRandom
 } from "react-icons/fa";
 
@@ -571,13 +570,11 @@ const handleSubmit = async () => {
                                 <h3 className="font-bold">{formData.personal.firstName} {formData.personal.lastName}</h3>
                                 <p className="text-sm text-gray-600">Student</p>
                             </div>
-                            <div className="mb-4">
-                                <h4 className="text-sm font-medium mb-1">COMPLETION STATUS</h4>
-                                <div className="w-full bg-gray-200 rounded-full h-2.5">
-                                    <div className="bg-green-600 h-2.5 rounded-full" style={{ width: `${(currentStep / (steps.length - 1)) * 100}%` }}></div>
-                                </div>
-                                <p className="text-xs text-gray-500 mt-1">{Math.round((currentStep / (steps.length - 1)) * 100)}%</p>
-                            </div>
+                             <div className="mb-4">
+                                 <h4 className="text-sm font-medium mb-1">COMPLETION STATUS</h4>
+                                 <Progress value={(currentStep / (steps.length - 1)) * 100} className="h-2.5" />
+                                 <p className="text-xs text-gray-500 mt-1">{Math.round((currentStep / (steps.length - 1)) * 100)}%</p>
+                             </div>
                             {steps.map((step, index) => (
                                 <div key={step.id} className="flex items-center mb-2">
                                     <span className={`w-4 h-4 rounded-full mr-2 ${index < currentStep ? "bg-green-600" : index === currentStep ? "bg-green-500" : "bg-gray-300"}`}></span>

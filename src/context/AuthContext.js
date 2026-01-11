@@ -1,7 +1,7 @@
 // src/context/AuthContext.js
 import React, { createContext, useState, useEffect, useContext } from 'react';
-import { getCurrentUser, fetchAuthSession, fetchUserAttributes } from 'aws-amplify/auth';
-import { Hub } from 'aws-amplify/utils';
+import { getCurrentUser, fetchUserAttributes } from '@aws-amplify/auth';
+import { Hub, fetchAuthSession } from '@aws-amplify/core';
 
 export const AuthContext = createContext();
 
@@ -12,6 +12,8 @@ export const useAuth = () => {
     }
     return context;
 };
+
+
 
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);

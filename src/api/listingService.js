@@ -1,5 +1,5 @@
-import { get, post, put, del } from 'aws-amplify/api';
-import { fetchAuthSession } from 'aws-amplify/auth';
+import { get, post, put, del } from '@aws-amplify/api';
+import { fetchAuthSession } from '@aws-amplify/core';
 
 const API_NAME = 'StudentAccommodationAPI';
 

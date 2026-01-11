@@ -1,7 +1,7 @@
 // src/components/layout/ProtectedRoute.js
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { useAuth } from '../../hooks/useAuth'; // Or '../../context/AuthContext' depending on your file structure
+import { useAuth } from '../../context/AuthContext';
 import Spinner from '../common/Spinner';
 
 const ProtectedRoute = ({ children, roles, mandatoryCheck }) => {

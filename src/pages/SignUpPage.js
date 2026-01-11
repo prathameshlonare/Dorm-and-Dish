@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { signUp, confirmSignUp, fetchAuthSession } from 'aws-amplify/auth';
+import { signUp, confirmSignUp } from '@aws-amplify/auth';
+import { fetchAuthSession } from '@aws-amplify/core';
 import { toast } from "sonner";
 import { FaHome } from 'react-icons/fa';
 

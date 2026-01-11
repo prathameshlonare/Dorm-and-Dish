@@ -13,7 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
 import { Separator } from '../components/ui/separator';
 import { Star, MapPin, Calendar, CheckCircle, XCircle, User, MessageSquare, Phone, Clock, Utensils, Leaf, Drumstick, Package } from 'lucide-react';
 import { toast } from "sonner";
-import { useAuth } from '../context/AuthContext'; // Import useAuth hook
+import { useAuth } from '../context/AuthContext';
 
 // Import Carousel components from shadcn
 import {
