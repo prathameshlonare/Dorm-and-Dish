@@ -17,7 +17,6 @@ const ProfileViewPage = () => {
         const fetchProfile = async () => {
             try {
                 const data = await getProfile();
-                console.log("API Response Data:", data);
 
                 // 🔹 FIX 1: Handle Null Data (404 from Lambda)
                 // If data is null, don't redirect. Just show "No Profile".
@@ -90,7 +89,7 @@ const ProfileViewPage = () => {
     const isOwner = user?.groups?.includes('owner') || user?.role === 'owner';
 
     return (
-        <div className="max-w-7xl mx-auto p-4 sm:p-6 bg-gray-50 min-h-screen">
+        <div className="max-w-6xl mx-auto p-4 sm:p-6 bg-gray-50 min-h-screen">
 
             {/* Header */}
             <div className="flex justify-between items-center mb-6 bg-white p-4 rounded-xl shadow-sm border border-gray-200">

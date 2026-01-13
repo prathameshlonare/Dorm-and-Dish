@@ -9,7 +9,7 @@ import { Textarea } from '../ui/textarea';
 import { Badge } from '../ui/badge';
 import { Progress } from '../ui/progress';
 import { useAuth } from "../../context/AuthContext";
-import { saveProfile, updateProfile, getProfile } from "../../api/listingService";
+import { saveProfile, updateProfile, getProfile, getUploadUrl } from "../../api/listingService";
 import { toast } from "sonner";
 
 const OwnerProfileForm = ({ onComplete, user }) => {
@@ -39,8 +39,9 @@ const OwnerProfileForm = ({ onComplete, user }) => {
     const [hasExistingData, setHasExistingData] = useState(false);
 
     const [step, setStep] = useState(1);
-    const [loading, setLoading] = useState(false);
+const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
+    const [uploadingFiles, setUploadingFiles] = useState(false);
 
     // 🔹 ADDED: Access setUser to force update Auth Context
     const { setUser } = useAuth();
@@ -114,13 +115,72 @@ const OwnerProfileForm = ({ onComplete, user }) => {
         setFormData(prev => ({ ...prev, [name]: value }));
     };
 
-    // File Upload Handler
-    const handleFileUpload = (e) => {
+// File Upload Handler - Upload to S3 and store URLs
+    const handleFileUpload = async (e) => {
         const files = Array.from(e.target.files);
-        setFormData(prev => ({
-            ...prev,
-            uploadedFiles: [...prev.uploadedFiles, ...files]
-        }));
+        const uploadedFileUrls = [];
+        
+        if (files.length === 0) return;
+        
+        // Filter out PDFs for now since Lambda doesn't support them
+        const validFiles = files.filter(file => file.type.startsWith('image/'));
+        const pdfFiles = files.filter(file => file.type === 'application/pdf');
+        
+        if (pdfFiles.length > 0) {
+            toast.error("PDF uploads are temporarily disabled. Please use JPG or PNG images for ID proof.");
+            return;
+        }
+        
+        if (validFiles.length === 0) {
+            toast.error("Please select valid image files (JPG, PNG)");
+            return;
+        }
+        
+        setUploadingFiles(true);
+        
+        try {
+            // Upload each file to S3
+            for (const file of validFiles) {
+                try {
+                    const uploadResponse = await getUploadUrl(file.type, 'profile');
+                    
+                    if (uploadResponse && uploadResponse.uploadUrl) {
+                        // Upload file to S3 using pre-signed URL
+                        await fetch(uploadResponse.uploadUrl, {
+                            method: 'PUT',
+                            headers: {
+                                'Content-Type': file.type,
+                            },
+                            body: file,
+                        });
+                        
+                        // Store the file URL from response
+                        uploadedFileUrls.push({
+                            name: file.name,
+                            type: file.type,
+                            size: file.size,
+                            url: uploadResponse.fileUrl || uploadResponse.url || uploadResponse.imageUrl
+                        });
+                    }
+                } catch (uploadError) {
+                    console.error("Error uploading individual file:", uploadError);
+                    toast.error(`Failed to upload ${file.name}`);
+                }
+            }
+            
+            if (uploadedFileUrls.length > 0) {
+                setFormData(prev => ({
+                    ...prev,
+                    uploadedFiles: [...prev.uploadedFiles, ...uploadedFileUrls]
+                }));
+                toast.success(`${uploadedFileUrls.length} file(s) uploaded successfully!`);
+            }
+        } catch (error) {
+            console.error("File upload error:", error);
+            toast.error("Failed to upload files. Please try again.");
+        } finally {
+            setUploadingFiles(false);
+        }
     };
 
     // Remove File Handler
@@ -197,8 +257,7 @@ identity: {
                         name: file.name,
                         type: file.type,
                         size: file.size,
-                        // Don't include actual file object to avoid model error
-                        url: URL.createObjectURL(file) // Temporary URL reference
+                        url: file.url // Use the S3 URL from upload, not create new one
                     }))
                 },
                 // Payment Section in Payload
@@ -210,13 +269,11 @@ identity: {
                 }
             };
 
-// 🔹 CRITICAL FIX: Use updateProfile if editing, saveProfile if new
+            // 🔹 CRITICAL FIX: Use updateProfile if editing, saveProfile if new
             const response = hasExistingData ? 
                 await updateProfile(payload) : 
                 await saveProfile(payload);
             
-            // DEBUG: Log response to understand structure
-            console.log("Owner profile save response:", response);
             
             // ✅ FIXED: Verify response to ensure profile was saved correctly
             // Since backend saves successfully, just check if response exists
@@ -225,8 +282,6 @@ identity: {
                 throw new Error('Profile was not saved correctly. Please try again.');
             }
             
-            // Consider any successful response as success since backend is working
-            console.log("Owner profile save validated successfully");
             
             // 🔹 FIX: Update Session Storage
             sessionStorage.setItem('profileCompleted', 'true');
@@ -266,7 +321,7 @@ identity: {
                         name: file.name,
                         type: file.type,
                         size: file.size,
-                        url: URL.createObjectURL(file)
+                        url: file.url // S3 URL from upload
                     }))
                 },
                 payment: {
@@ -303,7 +358,7 @@ identity: {
     };
 
     return (
-        <div className="min-h-screen bg-[#F8F5ED] p-6">
+        <div className="min-h-screen bg-[#F8F5ED] p-6 max-w-7xl mx-auto">
             {/* Progress Bar at Top */}
             <div className="flex justify-center mb-8">
                 <div className="flex items-center w-full max-w-4xl">
@@ -712,19 +767,20 @@ identity: {
                                                 <polyline points="17 8 12 3 7 8" />
                                                 <line x1="12" y1="3" x2="12" y2="15" />
                                             </svg>
-                                            <p className="text-sm text-gray-600 mb-2">Upload a file or drag and drop</p>
-                                            <p className="text-xs text-gray-500">PNG, JPG, PDF up to 10MB</p>
-                                            <input
+<p className="text-sm text-gray-600 mb-2">Upload a file or drag and drop</p>
+                                            <p className="text-xs text-gray-500">PNG, JPG up to 10MB</p>
+<input
                                                 type="file"
                                                 multiple
-                                                accept=".png,.jpg,.jpeg,.pdf"
+                                                accept=".png,.jpg,.jpeg"
                                                 onChange={handleFileUpload}
                                                 className="hidden"
                                                 id="documentUpload"
                                                 required
+                                                disabled={uploadingFiles}
                                             />
-                                            <label htmlFor="documentUpload" className="inline-block mt-4 px-4 py-2 bg-green-600 text-white rounded-lg cursor-pointer hover:bg-green-700">
-                                                Upload a file
+<label htmlFor="documentUpload" className="inline-block mt-4 px-4 py-2 bg-green-600 text-white rounded-lg cursor-pointer hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed">
+                                                {uploadingFiles ? 'Uploading...' : 'Upload a file'}
                                             </label>
                                         </div>
 

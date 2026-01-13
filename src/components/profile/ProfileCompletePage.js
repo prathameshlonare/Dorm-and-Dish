@@ -261,7 +261,7 @@ const ProfileCompletePage = () => {
         }));
     };
 
-const handleSubmit = async () => {
+    const handleSubmit = async () => {
         try {
             setLoading(true);
             const payload = {
@@ -271,12 +271,12 @@ const handleSubmit = async () => {
                 room: formData.room,
                 mess: formData.mess,
             };
-            
-const response = await saveProfile(payload);
-            
+
+            const response = await saveProfile(payload);
+
             // DEBUG: Log response to understand structure
             console.log("Profile save response:", response);
-            
+
             // ✅ FIXED: Verify response to ensure profile was saved correctly
             // Handle both direct response and wrapped response structures
             // Since backend saves successfully, just check if response exists
@@ -284,13 +284,13 @@ const response = await saveProfile(payload);
                 console.error("Profile validation failed - no response:", { response });
                 throw new Error('Profile was not saved correctly. Please try again.');
             }
-            
+
             // Consider any successful response as success since backend is working
             console.log("Profile save validated successfully");
-            
+
             // ✅ FIXED: Update profile status in context and session storage
             updateProfileStatus(true);
-            
+
             toast.success("Profile completed successfully!");
             setTimeout(() => navigate("/profile/view"), 1500);
         } catch (error) {
@@ -579,11 +579,11 @@ const response = await saveProfile(payload);
                                 <h3 className="font-bold">{formData.personal.firstName} {formData.personal.lastName}</h3>
                                 <p className="text-sm text-gray-600">Student</p>
                             </div>
-                             <div className="mb-4">
-                                 <h4 className="text-sm font-medium mb-1">COMPLETION STATUS</h4>
-                                 <Progress value={(currentStep / (steps.length - 1)) * 100} className="h-2.5" />
-                                 <p className="text-xs text-gray-500 mt-1">{Math.round((currentStep / (steps.length - 1)) * 100)}%</p>
-                             </div>
+                            <div className="mb-4">
+                                <h4 className="text-sm font-medium mb-1">COMPLETION STATUS</h4>
+                                <Progress value={(currentStep / (steps.length - 1)) * 100} className="h-2.5" />
+                                <p className="text-xs text-gray-500 mt-1">{Math.round((currentStep / (steps.length - 1)) * 100)}%</p>
+                            </div>
                             {steps.map((step, index) => (
                                 <div key={step.id} className="flex items-center mb-2">
                                     <span className={`w-4 h-4 rounded-full mr-2 ${index < currentStep ? "bg-green-600" : index === currentStep ? "bg-green-500" : "bg-gray-300"}`}></span>

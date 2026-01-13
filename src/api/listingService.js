@@ -46,7 +46,6 @@ async function apiRequest(method, path, body = null, requireAuth = true) {
         if (body) {
             options.body = body; // 'body' fakt POST/PUT sathi asel
         }
-        console.log(`API Request [${method} ${path}]:`, options);
         // AWS Amplify cha API call
         const restOperation = method({
             apiName: API_NAME,
