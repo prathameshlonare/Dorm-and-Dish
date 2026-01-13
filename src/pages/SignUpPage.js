@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { signUp, confirmSignUp } from '@aws-amplify/auth';
-import { fetchAuthSession } from '@aws-amplify/core';
+import { signUp, confirmSignUp, fetchAuthSession } from 'aws-amplify/auth';
 import { toast } from "sonner";
 import { FaHome } from 'react-icons/fa';
 
-// ✅ Shadcn UI Components
+// Shadcn UI Components
 import { Button } from "../components/ui/button";
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
@@ -18,7 +17,6 @@ const validateEmail = (email) => {
 };
 
 const validatePassword = (password) => {
-    // Minimum 8 characters, at least one uppercase, one lowercase, one number
     return password.length >= 8 && 
            /[A-Z]/.test(password) && 
            /[a-z]/.test(password) && 
@@ -26,7 +24,6 @@ const validatePassword = (password) => {
 };
 
 const validateName = (name) => {
-    // Name should be at least 2 characters and only contain letters, spaces, hyphens
     return name.length >= 2 && /^[a-zA-Z\s-]+$/.test(name);
 };
 
@@ -37,17 +34,14 @@ const SignUpPage = () => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
-    const [role, setRole] = useState('student');
+    const [role, setRole] = useState('student'); // Default: student
     const [confirmationCode, setConfirmationCode] = useState('');
     const navigate = useNavigate();
 
-const handleSignUp = async (e) => {
+    const handleSignUp = async (e) => {
         e.preventDefault();
-        
-        // Clear any existing toasts
         toast.dismiss();
-        
-        // First Name validation
+
         if (!firstName.trim()) {
             toast.error('First name is required');
             return;
@@ -56,8 +50,7 @@ const handleSignUp = async (e) => {
             toast.error('First name must be at least 2 characters and contain only letters');
             return;
         }
-        
-        // Last Name validation
+
         if (!lastName.trim()) {
             toast.error('Last name is required');
             return;
@@ -66,8 +59,7 @@ const handleSignUp = async (e) => {
             toast.error('Last name must be at least 2 characters and contain only letters');
             return;
         }
-        
-        // Email validation
+
         if (!email.trim()) {
             toast.error('Email is required');
             return;
@@ -76,8 +68,7 @@ const handleSignUp = async (e) => {
             toast.error('Please enter a valid email address');
             return;
         }
-        
-        // Password validation
+
         if (!password) {
             toast.error('Password is required');
             return;
@@ -86,8 +77,7 @@ const handleSignUp = async (e) => {
             toast.error('Password must be at least 8 characters with uppercase, lowercase, and number');
             return;
         }
-        
-        // Confirm Password validation
+
         if (!confirmPassword) {
             toast.error('Please confirm your password');
             return;
@@ -122,7 +112,6 @@ const handleSignUp = async (e) => {
         try {
             await confirmSignUp({ username: email, confirmationCode });
             const session = await fetchAuthSession();
-            const user = session?.tokens?.idToken?.payload;
             toast.success('Account confirmed. You can now log in.');
             navigate('/login');
         } catch (err) {
@@ -131,198 +120,193 @@ const handleSignUp = async (e) => {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-[#F5F2E8] p-4">
-            <Card className="w-full max-w-4xl p-6 md:p-8 bg-white shadow-xl rounded-2xl border-0 flex flex-col md:flex-row gap-8">
+        <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+            <Card className="w-full max-w-5xl overflow-hidden rounded-2xl shadow-xl border border-gray-200 bg-white flex flex-col md:flex-row min-h-[520px]">
 
-                {/* Left Side: Image Placeholder (Same as LoginPage) */}
-                <div className="md:w-1/2 flex flex-col justify-center items-center p-6 md:p-8">
-                    <div className="w-32 h-32 md:w-48 md:h-48 rounded-full bg-green-100 flex items-center justify-center mb-4">
-                        <FaHome size={48} className="text-green-600" />
+                {/* Left Side: Green Gradient Section */}
+                <div className="md:w-1/2 bg-gradient-to-br from-[#6D9773] to-[#0C3B2E] p-8 md:p-12 rounded-l-2xl flex flex-col justify-center text-white">
+                    <div className="space-y-4">
+                        <h1 className="text-3xl md:text-4xl font-bold leading-tight tracking-tight">
+                            Join Our<br />
+                            Student<br />
+                            Community
+                        </h1>
+                        <p className="text-sm md:text-base opacity-90 mt-4">
+                            Join thousands of students finding their ideal homes and healthy tiffin services with Dorm & Dish.
+                        </p>
+                        
+                        <div className="mt-8 w-24 h-24 bg-white bg-opacity-20 rounded-lg flex items-center justify-center mx-auto shadow-md">
+                            <FaHome className="text-white text-3xl" />
+                        </div>
                     </div>
-                    <h2 className="text-2xl md:text-3xl font-bold text-gray-800 text-center">
-                        {step === 1 ? "Create Your Account" : "Confirm Your Email"}
-                    </h2>
-                    <p className="text-base text-gray-600 mt-2 text-center">
-                        {step === 1
-                            ? "Sign up to get started with your student or owner profile."
-                            : `We've sent a confirmation code to ${email}.`}
-                    </p>
                 </div>
 
-                {/* Right Side: Form */}
-                <div className="md:w-1/2">
-                    {step === 1 ? (
-                        <form onSubmit={handleSignUp} className="space-y-6">
-                            <div>
-                                <Label htmlFor="role" className="text-base font-medium text-gray-700">
-                                    I AM A
-                                </Label>
-                                <select
-                                    id="role"
-                                    value={role}
-                                    onChange={(e) => setRole(e.target.value)}
-                                    className="w-full h-12 px-4 mt-1 text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 bg-white"
-                                >
-                                    <option value="student">Student</option>
-                                    <option value="owner">Owner</option>
-                                </select>
-                            </div>
+                {/* Right Side: Form Section */}
+                <div className="md:w-1/2 p-8 md:p-12 rounded-r-2xl flex flex-col justify-center">
+                    <div className="space-y-4">
+                        <div className="flex justify-center mb-4">
+                            <FaHome className="text-[#0C3B2E] text-2xl" />
+                        </div>
+                        
+                        <h2 className="text-2xl font-bold text-gray-800 text-center">Create Account</h2>
+                        <p className="text-gray-500 text-sm text-center mb-6">
+                            Start your journey with us today.
+                        </p>
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div>
-                                    <Label htmlFor="firstName" className="text-base font-medium text-gray-700">
-                                        FIRST NAME
-                                    </Label>
-<Input
-                                        id="firstName"
-                                        type="text"
-                                        value={firstName}
-                                        onChange={(e) => setFirstName(e.target.value)}
-                                        required
-                                        placeholder="Enter first name"
-                                        className={`h-12 mt-1 px-4 text-base border-gray-300 focus:ring-2 focus:ring-green-500 focus:border-green-500 ${
-                                            firstName && !validateName(firstName) ? 'border-red-500' : ''
-                                        }`}
-                                    />
-                                    {firstName && !validateName(firstName) && (
-                                        <p className="text-xs text-red-600 mt-1">Name must be at least 2 characters with letters only</p>
-                                    )}
-                                </div>
-                                <div>
-                                    <Label htmlFor="lastName" className="text-base font-medium text-gray-700">
-                                        LAST NAME
-                                    </Label>
-<Input
-                                        id="lastName"
-                                        type="text"
-                                        value={lastName}
-                                        onChange={(e) => setLastName(e.target.value)}
-                                        required
-                                        placeholder="Enter last name"
-                                        className={`h-12 mt-1 px-4 text-base border-gray-300 focus:ring-2 focus:ring-green-500 focus:border-green-500 ${
-                                            lastName && !validateName(lastName) ? 'border-red-500' : ''
-                                        }`}
-                                    />
-                                    {lastName && !validateName(lastName) && (
-                                        <p className="text-xs text-red-600 mt-1">Name must be at least 2 characters with letters only</p>
-                                    )}
-                                </div>
-                            </div>
-
-                            <div>
-                                <Label htmlFor="email" className="text-base font-medium text-gray-700">
-                                    EMAIL
-                                </Label>
-<Input
-                                    id="email"
-                                    type="email"
-                                    value={email}
-                                    onChange={(e) => setEmail(e.target.value)}
-                                    required
-                                    placeholder="Enter your email"
-                                    className={`h-12 mt-1 px-4 text-base border-gray-300 focus:ring-2 focus:ring-green-500 focus:border-green-500 ${
-                                        email && !validateEmail(email) ? 'border-red-500' : ''
-                                    }`}
-                                />
-                                {email && !validateEmail(email) && (
-                                    <p className="text-xs text-red-600 mt-1">Please enter a valid email address</p>
-                                )}
-                            </div>
-
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div>
-                                    <Label htmlFor="password" className="text-base font-medium text-gray-700">
-                                        PASSWORD
-                                    </Label>
-<Input
-                                        id="password"
-                                        type="password"
-                                        value={password}
-                                        onChange={(e) => setPassword(e.target.value)}
-                                        required
-                                        minLength={8}
-                                        placeholder="Enter password"
-                                        className="h-12 mt-1 px-4 text-base border-gray-300 focus:ring-2 focus:ring-green-500 focus:border-green-500"
-                                    />
-                                    {/* Password Requirements */}
-                                    <div className="mt-2 space-y-1">
-                                        <p className="text-xs text-gray-600">Password must contain:</p>
-                                        <div className="space-y-1">
-                                            <div className={`text-xs ${password.length >= 8 ? 'text-green-600' : 'text-gray-500'}`}>
-                                                ✓ At least 8 characters
-                                            </div>
-                                            <div className={`text-xs ${/[A-Z]/.test(password) ? 'text-green-600' : 'text-gray-500'}`}>
-                                                ✓ One uppercase letter
-                                            </div>
-                                            <div className={`text-xs ${/[a-z]/.test(password) ? 'text-green-600' : 'text-gray-500'}`}>
-                                                ✓ One lowercase letter
-                                            </div>
-                                            <div className={`text-xs ${/\d/.test(password) ? 'text-green-600' : 'text-gray-500'}`}>
-                                                ✓ One number
-                                            </div>
-                                        </div>
+                        {step === 1 ? (
+                            <form onSubmit={handleSignUp} className="space-y-4">
+                                {/* First Name & Last Name */}
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <Label htmlFor="firstName" className="text-xs font-medium text-gray-600 uppercase block mb-1">
+                                            First Name
+                                        </Label>
+                                        <Input
+                                            id="firstName"
+                                            type="text"
+                                            value={firstName}
+                                            onChange={(e) => setFirstName(e.target.value)}
+                                            required
+                                            placeholder=""
+                                            className={`h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 focus:ring-2 focus:ring-[#6D9773] focus:border-[#6D9773] rounded-lg ${
+                                                firstName && !validateName(firstName) ? 'border-red-500' : ''
+                                            }`}
+                                        />
+                                    </div>
+                                    <div>
+                                        <Label htmlFor="lastName" className="text-xs font-medium text-gray-600 uppercase block mb-1">
+                                            Last Name
+                                        </Label>
+                                        <Input
+                                            id="lastName"
+                                            type="text"
+                                            value={lastName}
+                                            onChange={(e) => setLastName(e.target.value)}
+                                            required
+                                            placeholder=""
+                                            className={`h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 focus:ring-2 focus:ring-[#6D9773] focus:border-[#6D9773] rounded-lg ${
+                                                lastName && !validateName(lastName) ? 'border-red-500' : ''
+                                            }`}
+                                        />
                                     </div>
                                 </div>
+
+                                {/* Email */}
                                 <div>
-                                    <Label htmlFor="confirmPassword" className="text-base font-medium text-gray-700">
-                                        CONFIRM PASSWORD
+                                    <Label htmlFor="email" className="text-xs font-medium text-gray-600 uppercase block mb-1">
+                                        Email
                                     </Label>
-<Input
-                                        id="confirmPassword"
-                                        type="password"
-                                        value={confirmPassword}
-                                        onChange={(e) => setConfirmPassword(e.target.value)}
+                                    <Input
+                                        id="email"
+                                        type="email"
+                                        value={email}
+                                        onChange={(e) => setEmail(e.target.value)}
                                         required
-                                        placeholder="Confirm password"
-                                        className={`h-12 mt-1 px-4 text-base border-gray-300 focus:ring-2 focus:ring-green-500 focus:border-green-500 ${
-                                            confirmPassword && password !== confirmPassword ? 'border-red-500' : ''
+                                        placeholder=""
+                                        className={`h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 focus:ring-2 focus:ring-[#6D9773] focus:border-[#6D9773] rounded-lg ${
+                                            email && !validateEmail(email) ? 'border-red-500' : ''
                                         }`}
                                     />
-                                    {confirmPassword && password !== confirmPassword && (
-                                        <p className="text-xs text-red-600 mt-1">Passwords do not match</p>
-                                    )}
                                 </div>
-                            </div>
 
-                            <Button
-                                type="submit"
-                                className="w-full h-12 bg-green-600 hover:bg-green-700 text-white font-bold text-base rounded-lg transition-all"
-                            >
-                                SIGN UP
-                            </Button>
+                                {/* Password & Confirm Password */}
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <Label htmlFor="password" className="text-xs font-medium text-gray-600 uppercase block mb-1">
+                                            Password
+                                        </Label>
+                                        <Input
+                                            id="password"
+                                            type="password"
+                                            value={password}
+                                            onChange={(e) => setPassword(e.target.value)}
+                                            required
+                                            placeholder=""
+                                            className="h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 focus:ring-2 focus:ring-[#6D9773] focus:border-[#6D9773] rounded-lg"
+                                        />
+                                    </div>
+                                    <div>
+                                        <Label htmlFor="confirmPassword" className="text-xs font-medium text-gray-600 uppercase block mb-1">
+                                            Confirm Password
+                                        </Label>
+                                        <Input
+                                            id="confirmPassword"
+                                            type="password"
+                                            value={confirmPassword}
+                                            onChange={(e) => setConfirmPassword(e.target.value)}
+                                            required
+                                            placeholder=""
+                                            className={`h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 focus:ring-2 focus:ring-[#6D9773] focus:border-[#6D9773] rounded-lg ${
+                                                confirmPassword && password !== confirmPassword ? 'border-red-500' : ''
+                                            }`}
+                                        />
+                                    </div>
+                                </div>
 
-                            <p className="text-center text-sm text-gray-600 mt-4">
-                                Already have an account?{' '}
-                                <Link to="/login" className="text-green-600 hover:text-green-700 font-medium">
-                                    Login
-                                </Link>
-                            </p>
-                        </form>
-                    ) : (
-                        <form onSubmit={handleConfirmation} className="space-y-6">
-                            <div>
-                                <Label htmlFor="confirmationCode" className="text-base font-medium text-gray-700">
-                                    CONFIRMATION CODE
-                                </Label>
-                                <Input
-                                    id="confirmationCode"
-                                    type="text"
-                                    value={confirmationCode}
-                                    onChange={(e) => setConfirmationCode(e.target.value)}
-                                    required
-                                    placeholder="Enter code from your email"
-                                    className="h-12 mt-1 px-4 text-base border-gray-300 focus:ring-2 focus:ring-green-500 focus:border-green-500"
-                                />
-                            </div>
+                                {/* ✅ Role Selection - Only Student & Owner */}
+                                <div className="mt-4">
+                                    <Label className="text-xs font-medium text-gray-600 uppercase block mb-2">
+                                        I AM A:
+                                    </Label>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        {['student', 'owner'].map((r) => (
+                                            <Button
+                                                key={r}
+                                                type="button"
+                                                variant={role === r ? "default" : "outline"}
+                                                className={`h-10 text-xs font-medium capitalize rounded-lg transition-all ${
+                                                    role === r
+                                                        ? "bg-[#6D9773] hover:bg-[#5D8763] text-white"
+                                                        : "bg-white text-gray-600 border-gray-300 hover:bg-gray-50"
+                                                }`}
+                                                onClick={() => setRole(r)}
+                                            >
+                                                {r}
+                                            </Button>
+                                        ))}
+                                    </div>
+                                </div>
 
-                            <Button
-                                type="submit"
-                                className="w-full h-12 bg-green-600 hover:bg-green-700 text-white font-bold text-base rounded-lg transition-all"
-                            >
-                                Confirm Account
-                            </Button>
-                        </form>
-                    )}
+                                <Button
+                                    type="submit"
+                                    className="w-full h-10 bg-[#6D9773] hover:bg-[#5D8763] text-white font-medium text-sm rounded-lg transition-all mt-4"
+                                >
+                                    CREATE ACCOUNT
+                                </Button>
+
+                                <p className="text-center text-xs text-gray-500 mt-4">
+                                    Already have an account?{' '}
+                                    <Link to="/login" className="text-[#0C3B2E] hover:text-[#6D9773] font-medium">
+                                        Sign in
+                                    </Link>
+                                </p>
+                            </form>
+                        ) : (
+                            <form onSubmit={handleConfirmation} className="space-y-4">
+                                <div>
+                                    <Label htmlFor="confirmationCode" className="text-xs font-medium text-gray-600 uppercase block mb-1">
+                                        Confirmation Code
+                                    </Label>
+                                    <Input
+                                        id="confirmationCode"
+                                        type="text"
+                                        value={confirmationCode}
+                                        onChange={(e) => setConfirmationCode(e.target.value)}
+                                        required
+                                        placeholder=""
+                                        className="h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 focus:ring-2 focus:ring-[#6D9773] focus:border-[#6D9773] rounded-lg"
+                                    />
+                                </div>
+
+                                <Button
+                                    type="submit"
+                                    className="w-full h-10 bg-[#6D9773] hover:bg-[#5D8763] text-white font-medium text-sm rounded-lg transition-all mt-4"
+                                >
+                                    Confirm Account
+                                </Button>
+                            </form>
+                        )}
+                    </div>
                 </div>
             </Card>
         </div>

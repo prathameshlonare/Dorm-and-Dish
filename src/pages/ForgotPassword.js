@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { resetPassword, confirmResetPassword } from '@aws-amplify/auth';
+import { resetPassword, confirmResetPassword } from 'aws-amplify/auth';
 import { toast } from "sonner";
 import { FaHome } from 'react-icons/fa';
 
-// ✅ Shadcn UI Components
+// Shadcn UI Components
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
 import { Button } from "../components/ui/button";
@@ -51,121 +51,138 @@ const ForgotPassword = () => {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-[#F5F2E8] p-4">
-            <Card className="w-full max-w-4xl p-6 md:p-8 bg-white shadow-xl rounded-2xl border-0 flex flex-col md:flex-row gap-8">
+        <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+            {/* Main Card */}
+            <Card className="w-full max-w-4xl overflow-hidden rounded-2xl shadow-xl border border-gray-200 bg-white flex flex-col md:flex-row min-h-[520px]">
 
-                {/* Left Side: Image Placeholder */}
-                <div className="md:w-1/2 flex flex-col justify-center items-center p-6 md:p-8">
-                    <div className="w-32 h-32 md:w-48 md:h-48 rounded-full bg-green-100 flex items-center justify-center mb-4">
-                        <FaHome size={48} className="text-green-600" />
+                {/* Left Side: Green Gradient Section - Photo Jasa */}
+                <div className="md:w-1/2 bg-gradient-to-br from-[#6D9773] to-[#0C3B2E] p-8 md:p-12 rounded-l-2xl flex flex-col justify-center text-white">
+                    <div className="space-y-6">
+                        <div className="mt-8 w-24 h-24 bg-white bg-opacity-20 rounded-lg flex items-center justify-center mx-auto shadow-md">
+                            <FaHome className="text-white text-3xl" />
+                        </div>
+                        
+                        <h1 className="text-3xl md:text-4xl font-bold leading-tight tracking-tight mt-8">
+                            Reset Your Password
+                        </h1>
+                        <p className="text-sm md:text-base opacity-90 mt-4">
+                            Don't worry, it happens. We'll help you get back into your account.
+                        </p>
                     </div>
-                    <h2 className="text-2xl md:text-3xl font-bold text-gray-800 text-center">
-                        {step === 1 ? "Reset Password" : "Confirm New Password"}
-                    </h2>
-                    <p className="text-base text-gray-600 mt-2 text-center">
-                        {step === 1
-                            ? "Enter your email to receive a verification code."
-                            : `Enter the code sent to ${email} and your new password.`}
-                    </p>
                 </div>
 
-                {/* Right Side: Form */}
-                <div className="md:w-1/2">
-                    <form
-                        onSubmit={step === 1 ? handleSendCode : handleConfirmNewPassword}
-                        className="space-y-6"
-                    >
+                {/* Right Side: Form Section - Photo Jasa */}
+                <div className="md:w-1/2 p-8 md:p-12 rounded-r-2xl flex flex-col justify-center">
+                    <div className="space-y-6">
+                        {/* Logo/Icon */}
+                        <div className="flex justify-center mb-4">
+                            <FaHome className="text-[#0C3B2E] text-2xl" />
+                        </div>
+                        
+                        <h2 className="text-2xl font-bold text-gray-800 text-center">Forgot Password</h2>
+                        <p className="text-gray-500 text-sm text-center mb-6">
+                            Enter your email address to receive a verification code.
+                        </p>
+
                         {step === 1 ? (
-                            <>
+                            <form onSubmit={handleSendCode} className="space-y-6">
+                                {/* Email */}
                                 <div>
-                                    <Label htmlFor="email" className="text-base font-medium text-gray-700">
-                                        EMAIL
+                                    <Label htmlFor="email" className="text-xs font-medium text-gray-600 uppercase block mb-1">
+                                        Email Address
                                     </Label>
                                     <Input
                                         id="email"
                                         type="email"
-                                        placeholder="Enter your email"
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
                                         required
-                                        className="h-12 mt-1 px-4 text-base border-gray-300 focus:ring-2 focus:ring-green-500 focus:border-green-500"
+                                        placeholder="Enter your registered email"
+                                        className="h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 focus:ring-2 focus:ring-[#6D9773] focus:border-[#6D9773] rounded-lg"
                                     />
                                 </div>
+
+                                {/* Submit Button */}
                                 <Button
                                     type="submit"
-                                    className="w-full h-12 bg-green-600 hover:bg-green-700 text-white font-bold text-base rounded-lg transition-all"
+                                    className="w-full h-10 bg-[#6D9773] hover:bg-[#5D8763] text-white font-medium text-sm rounded-lg transition-all mt-4"
                                 >
                                     SEND VERIFICATION CODE
                                 </Button>
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    onClick={() => navigate('/login')}
-                                    className="w-full text-sm text-green-600 hover:text-green-700 font-medium"
-                                >
-                                    BACK TO LOGIN
-                                </Button>
-                            </>
+
+                                {/* Back to Login Link */}
+                                <p className="text-center text-xs text-gray-500 mt-4">
+                                    <button
+                                        type="button"
+                                        onClick={() => navigate('/login')}
+                                        className="text-[#0C3B2E] hover:text-[#6D9773] font-medium flex items-center justify-center gap-1"
+                                    >
+                                        ← Back to Sign in
+                                    </button>
+                                </p>
+                            </form>
                         ) : (
-                            <>
+                            <form onSubmit={handleConfirmNewPassword} className="space-y-6">
+                                {/* Verification Code */}
                                 <div>
-                                    <Label htmlFor="code" className="text-base font-medium text-gray-700">
-                                        VERIFICATION CODE
+                                    <Label htmlFor="code" className="text-xs font-medium text-gray-600 uppercase block mb-1">
+                                        Verification Code
                                     </Label>
                                     <Input
                                         id="code"
                                         type="text"
-                                        placeholder="Enter code from your email"
                                         value={verificationCode}
                                         onChange={(e) => setVerificationCode(e.target.value)}
                                         required
-                                        className="h-12 mt-1 px-4 text-base border-gray-300 focus:ring-2 focus:ring-green-500 focus:border-green-500"
+                                        placeholder="Enter code from your email"
+                                        className="h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 focus:ring-2 focus:ring-[#6D9773] focus:border-[#6D9773] rounded-lg"
                                     />
                                 </div>
 
+                                {/* New Password */}
                                 <div>
-                                    <Label htmlFor="newPassword" className="text-base font-medium text-gray-700">
-                                        NEW PASSWORD
+                                    <Label htmlFor="newPassword" className="text-xs font-medium text-gray-600 uppercase block mb-1">
+                                        New Password
                                     </Label>
                                     <Input
                                         id="newPassword"
                                         type="password"
-                                        placeholder="Enter new password"
                                         value={newPassword}
                                         onChange={(e) => setNewPassword(e.target.value)}
                                         required
-                                        className="h-12 mt-1 px-4 text-base border-gray-300 focus:ring-2 focus:ring-green-500 focus:border-green-500"
+                                        placeholder="Enter new password"
+                                        className="h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 focus:ring-2 focus:ring-[#6D9773] focus:border-[#6D9773] rounded-lg"
                                     />
                                 </div>
 
+                                {/* Submit Button */}
                                 <Button
                                     type="submit"
-                                    className="w-full h-12 bg-green-600 hover:bg-green-700 text-white font-bold text-base rounded-lg transition-all"
+                                    className="w-full h-10 bg-[#6D9773] hover:bg-[#5D8763] text-white font-medium text-sm rounded-lg transition-all mt-4"
                                 >
                                     CONFIRM & RESET
                                 </Button>
 
-                                <div className="flex justify-between">
-                                    <Button
+                                {/* Back to Login & Resend Code Links */}
+                                <div className="flex justify-between text-xs">
+                                    <button
                                         type="button"
-                                        variant="ghost"
                                         onClick={() => setStep(1)}
-                                        className="text-sm text-green-600 hover:text-green-700 font-medium"
+                                        className="text-[#0C3B2E] hover:text-[#6D9773] font-medium"
                                     >
-                                        RESEND CODE
-                                    </Button>
-                                    <Button
+                                        Resend Code
+                                    </button>
+                                    <button
                                         type="button"
-                                        variant="ghost"
                                         onClick={() => navigate('/login')}
-                                        className="text-sm text-green-600 hover:text-green-700 font-medium"
+                                        className="text-[#0C3B2E] hover:text-[#6D9773] font-medium"
                                     >
-                                        BACK TO LOGIN
-                                    </Button>
+                                        Back to Sign in
+                                    </button>
                                 </div>
-                            </>
+                            </form>
                         )}
-                    </form>
+                    </div>
                 </div>
             </Card>
         </div>
