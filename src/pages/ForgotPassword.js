@@ -50,18 +50,37 @@ const ForgotPassword = () => {
         }
     };
 
+    // Replace with your actual image URL
+    const backgroundImageUrl = "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80";
+
     return (
         <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
             {/* Main Card */}
             <Card className="w-full max-w-4xl overflow-hidden rounded-2xl shadow-xl border border-gray-200 bg-white flex flex-col md:flex-row min-h-[520px]">
 
-                {/* Left Side: Green Gradient Section - Photo Jasa */}
-                <div className="md:w-1/2 bg-gradient-to-br from-[#6D9773] to-[#0C3B2E] p-8 md:p-12 rounded-l-2xl flex flex-col justify-center text-white">
-                    <div className="space-y-6">
-                        <div className="mt-8 w-24 h-24 bg-white bg-opacity-20 rounded-lg flex items-center justify-center mx-auto shadow-md">
-                            <FaHome className="text-white text-3xl" />
-                        </div>
-                        
+                {/* Left Side: Green Gradient Section with Photo + Glossy Effect */}
+                <div 
+                    className="md:w-1/2 p-8 md:p-12 rounded-l-2xl flex flex-col justify-center text-white relative"
+                    style={{
+                        backgroundImage: `url(${backgroundImageUrl})`,
+                        backgroundSize: 'cover',
+                        backgroundPosition: 'center',
+                        backgroundRepeat: 'no-repeat',
+                    }}
+                >
+                    {/* Dark Overlay for Readability */}
+                    <div className="absolute inset-0 bg-black bg-opacity-40"></div>
+                    
+                    {/* Glossy Shine Effect (Top-left highlight) */}
+                    <div 
+                        className="absolute inset-0 opacity-30"
+                        style={{
+                            background: `radial-gradient(circle at 20% 20%, rgba(255,255,255,0.4), transparent 40%)`
+                        }}
+                    ></div>
+
+                    {/* Content */}
+                    <div className="flex flex-col justify-end h-full relative z-10 pb-12">
                         <h1 className="text-3xl md:text-4xl font-bold leading-tight tracking-tight mt-8">
                             Reset Your Password
                         </h1>
@@ -75,8 +94,28 @@ const ForgotPassword = () => {
                 <div className="md:w-1/2 p-8 md:p-12 rounded-r-2xl flex flex-col justify-center">
                     <div className="space-y-6">
                         {/* Logo/Icon */}
-                        <div className="flex justify-center mb-4">
-                            <FaHome className="text-[#0C3B2E] text-2xl" />
+                        <div className="w-24 h-24 bg-white bg-opacity-20 rounded-lg flex items-center justify-center mx-auto shadow-md mt-4">
+                            <img
+                                src={require("../assets/logo.png")} // Correct relative path from pages to assets
+                                alt="Logo"
+                                className="w-24 h-24 object-cover rounded-lg" // Rounded corners to match background
+                                onError={(e) => {
+                                    console.log('Logo failed to load, using fallback icon');
+                                    if (e && e.target) {
+                                        e.target.style.display = 'none';
+                                        const fallback = document.getElementById('logo-fallback');
+                                        if (fallback) {
+                                            fallback.style.display = 'flex';
+                                        }
+                                    }
+                                }}
+                            />
+                            {/* Fallback icon if logo fails to load */}
+                            {/* <FaHome 
+                                id="logo-fallback"
+                                className="text-white text-3xl" 
+                                style={{ display: 'none' }}
+                            /> */}
                         </div>
                         
                         <h2 className="text-2xl font-bold text-gray-800 text-center">Forgot Password</h2>
