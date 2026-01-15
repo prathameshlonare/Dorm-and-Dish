@@ -49,7 +49,7 @@ const LoginPage = () => {
             <Card className="w-full max-w-5xl overflow-hidden rounded-2xl shadow-xl border border-gray-200 bg-white flex flex-col md:flex-row">
 
                 {/* Left Side: Green Gradient Section with Photo + Glossy Effect */}
-                <div 
+                <div
                     className="md:w-1/2 p-8 md:p-12 rounded-l-2xl flex flex-col justify-center text-white relative"
                     style={{
                         backgroundImage: `url(${backgroundImageUrl})`,
@@ -60,9 +60,9 @@ const LoginPage = () => {
                 >
                     {/* Dark Overlay for Readability */}
                     <div className="absolute inset-0 bg-black bg-opacity-40"></div>
-                    
+
                     {/* Glossy Shine Effect (Top-left highlight) */}
-                    <div 
+                    <div
                         className="absolute inset-0 opacity-30"
                         style={{
                             background: `radial-gradient(circle at 20% 20%, rgba(255,255,255,0.4), transparent 40%)`
@@ -70,19 +70,17 @@ const LoginPage = () => {
                     ></div>
 
                     {/* Content */}
-                    <div className="space-y-8 relative z-10">
-                        <h1 className="text-3xl md:text-4xl font-bold leading-tight tracking-tight">
-                            Find Your<br />
-                            Perfect Student<br />
-                            Accommodation
-                        </h1>
-                        <p className="text-sm md:text-base opacity-90 mt-4">
-                            The simplest way to discover rooms and mess services near your university.
-                        </p>
-                        
-                        {/* Home Icon Box - Slightly Transparent with Shadow */}
-                        <div className="mt-8 w-24 h-24 bg-white bg-opacity-20 rounded-lg flex items-center justify-center mx-auto shadow-md">
-                            <FaHome className="text-white text-3xl" />
+                    <div className="flex flex-col justify-end h-full relative z-10 pb-12"> {/* Changed to justify-end and added pb-12 */}
+                        {/* Text - Bottom */}
+                        <div>
+                            <h1 className="text-3xl md:text-4xl font-bold leading-tight tracking-tight">
+                                Find Your<br />
+                                Perfect Student<br />
+                                Accommodation
+                            </h1>
+                            <p className="text-sm md:text-base opacity-90 mt-4">
+                                The simplest way to discover rooms and mess services near your university.
+                            </p>
                         </div>
                     </div>
                 </div>
@@ -91,10 +89,30 @@ const LoginPage = () => {
                 <div className="md:w-1/2 p-8 md:p-12 rounded-r-2xl flex flex-col justify-center">
                     <div className="space-y-8">
                         {/* Logo/Icon */}
-                        <div className="flex justify-center mb-4">
-                            <FaHome className="text-[#0C3B2E] text-2xl" />
+                        <div className="w-24 h-24 bg-white bg-opacity-20 rounded-lg flex items-center justify-center mx-auto shadow-md mt-4">
+                            <img
+                                src={require("../assets/logo.png")} // Correct relative path from pages to assets
+                                alt="Logo"
+                                className="w-24 h-24 object-cover rounded-lg" // Rounded corners to match background
+                                onError={(e) => {
+                                    console.log('Logo failed to load, using fallback icon');
+                                    if (e && e.target) {
+                                        e.target.style.display = 'none';
+                                        const fallback = document.getElementById('logo-fallback');
+                                        if (fallback) {
+                                            fallback.style.display = 'flex';
+                                        }
+                                    }
+                                }}
+                            />
+                            {/* Fallback icon if logo fails to load */}
+                            {/* <FaHome 
+                                id="logo-fallback"
+                                className="text-white text-3xl" 
+                                style={{ display: 'none' }}
+                            /> */}
                         </div>
-                        
+
                         <h2 className="text-2xl font-bold text-gray-800 text-center">Welcome Back!</h2>
                         <p className="text-gray-500 text-sm text-center mb-6">
                             Let's find your perfect home away from home.
@@ -149,11 +167,10 @@ const LoginPage = () => {
                                             key={role}
                                             type="button"
                                             variant={userType === role ? "default" : "outline"}
-                                            className={`h-10 text-xs font-medium capitalize rounded-lg transition-all ${
-                                                userType === role
-                                                    ? "bg-[#6D9773] hover:bg-[#5D8763] text-white"
-                                                    : "bg-white text-gray-600 border-gray-300 hover:bg-gray-50"
-                                            }`}
+                                            className={`h-10 text-xs font-medium capitalize rounded-lg transition-all ${userType === role
+                                                ? "bg-[#6D9773] hover:bg-[#5D8763] text-white"
+                                                : "bg-white text-gray-600 border-gray-300 hover:bg-gray-50"
+                                                }`}
                                             onClick={() => handleRoleSelect(role)}
                                         >
                                             {role}
@@ -181,8 +198,8 @@ const LoginPage = () => {
                         </form>
                     </div>
                 </div>
-            </Card>
-        </div>
+            </Card >
+        </div >
     );
 };
 
