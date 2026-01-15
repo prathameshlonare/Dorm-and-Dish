@@ -11,6 +11,11 @@ import { Progress } from '../ui/progress';
 import { useAuth } from "../../context/AuthContext";
 import { saveProfile, updateProfile, getProfile, getUploadUrl } from "../../api/listingService";
 import { toast } from "sonner";
+import { 
+    FaUser, FaHome, FaUsers, FaCamera, FaEnvelope, 
+    FaPhone, FaWhatsapp, FaUpload, FaImage, FaFileAlt, FaFile, 
+    FaCreditCard, FaLock, FaAddressCard 
+} from 'react-icons/fa';
 
 const OwnerProfileForm = ({ onComplete, user }) => {
     const { updateProfileStatus } = useAuth();
@@ -366,10 +371,7 @@ identity: {
                     <div className="flex flex-col items-center">
                         <div className={`w-12 h-12 rounded-full flex items-center justify-center ${step >= 1 ? 'bg-[#5D8C68] text-white' : 'bg-white border-2 border-[#C4C4C4]'}`}>
                             {step >= 1 ? (
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                    <path d="M20 21v-2a4 4 0 0 0-5.656-5.656L12 11.656l-2.343-2.343A4 4 0 0 0 4 15v2" />
-                                    <circle cx="12" cy="7" r="4" />
-                                </svg>
+                                <FaUser />
                             ) : (
                                 <span className="text-sm">1</span>
                             )}
@@ -384,12 +386,7 @@ identity: {
                     <div className="flex flex-col items-center">
                         <div className={`w-12 h-12 rounded-full flex items-center justify-center ${step >= 2 ? 'bg-[#5D8C68] text-white' : 'bg-white border-2 border-[#C4C4C4]'}`}>
                             {step >= 2 ? (
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-                                    <line x1="7" y1="10" x2="17" y2="10" />
-                                    <line x1="7" y1="14" x2="17" y2="14" />
-                                    <line x1="10" y1="17" x2="10" y2="17" />
-                                </svg>
+                                <FaAddressCard  />
                             ) : (
                                 <span className="text-sm">2</span>
                             )}
@@ -404,11 +401,7 @@ identity: {
                     <div className="flex flex-col items-center">
                         <div className={`w-12 h-12 rounded-full flex items-center justify-center ${step >= 3 ? 'bg-[#5D8C68] text-white' : 'bg-white border-2 border-[#C4C4C4]'}`}>
                             {step >= 3 ? (
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-                                    <line x1="3" y1="9" x2="21" y2="9" />
-                                    <line x1="3" y1="15" x2="21" y2="15" />
-                                </svg>
+                                <FaCreditCard />
                             ) : (
                                 <span className="text-sm">3</span>
                             )}
@@ -423,10 +416,7 @@ identity: {
                     <div className="flex flex-col items-center">
                         <div className={`w-12 h-12 rounded-full flex items-center justify-center ${step >= 4 ? 'bg-[#5D8C68] text-white' : 'bg-white border-2 border-[#C4C4C4]'}`}>
                             {step >= 4 ? (
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                                    <polyline points="22 4 12 14.01 9 11.01" />
-                                </svg>
+                                <FaUsers />
                             ) : (
                                 <span className="text-sm">4</span>
                             )}
@@ -443,15 +433,10 @@ identity: {
                         {/* Profile Picture */}
                         <div className="relative flex justify-center mb-6">
                             <div className="w-24 h-24 rounded-full bg-[#F5D7C4] flex items-center justify-center">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#5D8C68" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                    <path d="M20 21v-2a4 4 0 0 0-5.656-5.656L12 11.656l-2.343-2.343A4 4 0 0 0 4 15v2" />
-                                    <circle cx="12" cy="7" r="4" />
-                                </svg>
+                                <FaUser style={{ color: '#5D8C68', fontSize: '48px' }} />
                             </div>
                             <div className="absolute bottom-0 right-0 w-8 h-8 bg-[#B88E5A] rounded-full flex items-center justify-center cursor-pointer">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                    <path d="M23 19a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H3a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2m16 0h-2m4 0h-4v-4h4v4z" />
-                                </svg>
+                                <FaCamera color="white" size={16} />
                             </div>
                         </div>
 
@@ -520,10 +505,7 @@ identity: {
                             <form onSubmit={handleSubmit} className="space-y-6">
                                 <div className="flex items-center mb-6">
                                     <div className="w-12 h-12 bg-[#E8E2DA] rounded-lg flex items-center justify-center mr-4">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5D8C68" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                            <path d="M20 21v-2a4 4 0 0 0-5.656-5.656L12 11.656l-2.343-2.343A4 4 0 0 0 4 15v2" />
-                                            <circle cx="12" cy="7" r="4" />
-                                        </svg>
+                                        <FaUser color="#5D8C68" size={24} />
                                     </div>
                                     <div>
                                         <h2 className="text-2xl font-bold">Personal Details</h2>
@@ -563,10 +545,7 @@ identity: {
                                         <Label htmlFor="email" className="text-gray-700 font-medium">Email Address</Label>
                                         <div className="relative mt-1">
                                             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                    <path d="M4 4h16v16H4z" />
-                                                    <path d="M4 8l8 4 8-4" />
-                                                </svg>
+                                                <FaEnvelope color="#9CA3AF" size={16} />
                                             </div>
                                             <Input
                                                 id="email"
@@ -585,9 +564,7 @@ identity: {
                                         <Label htmlFor="phone" className="text-gray-700 font-medium">Phone No.</Label>
                                         <div className="relative mt-1">
                                             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                    <path d="M22 16.92v3a2 2 0 0 0 2-2v-7.13a2 2 0 0 0-2-2H12M22 16.92v3a2 2 0 0 0 2-2v-7.13a2 2 0 0 0-2-2H12M12 12H2v7.13a2 2 0 0 0 2 2h8v-3a2 2 0 0 0-2-2H4" />
-                                                </svg>
+                                                <FaPhone color="#9CA3AF" size={16} />
                                             </div>
                                             <Input
                                                 id="phone"
@@ -609,9 +586,7 @@ identity: {
                                         <Label htmlFor="whatsapp" className="text-gray-700 font-medium">WhatsApp No.</Label>
                                         <div className="relative mt-1">
                                             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
-                                                </svg>
+                                                <FaWhatsapp color="#9CA3AF" size={16} />
                                             </div>
                                             <Input
                                                 id="whatsapp"
@@ -654,9 +629,7 @@ identity: {
                                         <Label htmlFor="address" className="text-gray-700 font-medium">Personal Address</Label>
                                         <div className="relative mt-1">
                                             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                    <path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 001 1h3m-6 0a1 1 0 001-1v-4a1 1 0 00-1-1h-2a1 1 0 00-1 1v4a1 1 0 001 1z" />
-                                                </svg>
+                                                <FaHome color="#9CA3AF" size={16} />
                                             </div>
                                             <Textarea
                                                 id="address"
@@ -711,10 +684,7 @@ identity: {
                             <div className="space-y-6">
                                 <div className="flex items-center mb-6">
                                     <div className="w-12 h-12 bg-[#E8E2DA] rounded-lg flex items-center justify-center mr-4">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5D8C68" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                            <path d="M20 21v-2a4 4 0 0 0-5.656-5.656L12 11.656l-2.343-2.343A4 4 0 0 0 4 15v2" />
-                                            <circle cx="12" cy="7" r="4" />
-                                        </svg>
+                                        <FaAddressCard  color="#5D8C68" size={24} />
                                     </div>
                                     <div>
                                         <h2 className="text-2xl font-bold">Identity Verification</h2>
@@ -762,11 +732,7 @@ identity: {
                                     <div>
                                         <Label className="text-gray-700 font-medium">Document Upload (Front & Back)</Label>
                                         <div className="mt-2 border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mx-auto mb-4">
-                                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                                                <polyline points="17 8 12 3 7 8" />
-                                                <line x1="12" y1="3" x2="12" y2="15" />
-                                            </svg>
+                                            <FaUpload color="#9CA3AF" size={32} className="mx-auto mb-4" />
 <p className="text-sm text-gray-600 mb-2">Upload a file or drag and drop</p>
                                             <p className="text-xs text-gray-500">PNG, JPG up to 10MB</p>
 <input
@@ -791,24 +757,11 @@ identity: {
                                                     <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
                                                         <div className="flex items-center">
                                                             {file.type.startsWith('image') ? (
-                                                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6B7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-                                                                    <circle cx="8.5" cy="8.5" r="1.5" />
-                                                                    <polyline points="21 15 16 10 5 21" />
-                                                                </svg>
+                                                                <FaImage color="#6B7280" size={20} />
                                                             ) : file.type === 'application/pdf' ? (
-                                                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6B7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                                    <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
-                                                                    <polyline points="14 2 14 8 20 8" />
-                                                                    <line x1="16" y1="13" x2="8" y2="13" />
-                                                                    <line x1="16" y1="17" x2="8" y2="17" />
-                                                                    <line x1="10" y1="9" x2="8" y2="9" />
-                                                                </svg>
+                                                                <FaFileAlt color="#6B7280" size={20} />
                                                             ) : (
-                                                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6B7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                                    <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
-                                                                    <polyline points="14 2 14 8 20 8" />
-                                                                </svg>
+                                                                <FaFile color="#6B7280" size={20} />
                                                             )}
                                                             <span className="ml-2 text-sm">{file.name}</span>
                                                         </div>
@@ -848,11 +801,7 @@ identity: {
                             <div className="space-y-6">
                                 <div className="flex items-center mb-6">
                                     <div className="w-12 h-12 bg-[#E8E2DA] rounded-lg flex items-center justify-center mr-4">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5D8C68" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-                                            <line x1="3" y1="9" x2="21" y2="9" />
-                                            <line x1="3" y1="15" x2="21" y2="15" />
-                                        </svg>
+                                        <FaCreditCard color="#5D8C68" size={24} />
                                     </div>
                                     <div>
                                         <h2 className="text-2xl font-bold">Payment Details</h2>
@@ -922,10 +871,7 @@ identity: {
                                 {/* Payment Security Notice */}
                                 <div className="flex items-start p-4 bg-green-50 border border-green-100 rounded-lg mt-6">
                                     <div className="flex-shrink-0 mr-3 text-[#5D8C68]">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                                            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                                        </svg>
+                                        <FaLock color="currentColor" size={20} />
                                     </div>
                                     <div>
                                         <h4 className="text-sm font-semibold text-[#5D8C68]">Secure Payment Information</h4>
@@ -959,10 +905,7 @@ identity: {
                             <div className="space-y-6">
                                 <div className="flex items-center mb-6">
                                     <div className="w-12 h-12 bg-[#E8E2DA] rounded-lg flex items-center justify-center mr-4">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5D8C68" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                                            <polyline points="22 4 12 14.01 9 11.01" />
-                                        </svg>
+                                        <FaUser color="#5D8C68" size={24} />
                                     </div>
                                     <div>
                                         <h2 className="text-2xl font-bold">Review Your Information</h2>
