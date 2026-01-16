@@ -16,7 +16,7 @@ const HomePage = () => {
     const [searchQuery, setSearchQuery] = useState('');
     const [showFilters, setShowFilters] = useState(false);
     const [searchType, setSearchType] = useState('rooms');
-    const [listingType, setListingType] = useState('all'); // 'all', 'room', or 'mess'
+    const [listingType, setListingType] = useState('all');
     const [roomFilters, setRoomFilters] = useState({
         roomType: '',
         gender: ''
@@ -76,11 +76,10 @@ const HomePage = () => {
     const handleSearch = () => {
         const queryParam = searchQuery.trim() ? `?searchQuery=${encodeURIComponent(searchQuery)}` : '';
 
-        // Check kara ki user ne kay select kele ahe
         if (searchType === 'mess') {
             navigate(`/mess${queryParam}`);
         } else {
-            navigate(`/rooms${queryParam}`); // Default rooms
+            navigate(`/rooms${queryParam}`);
         }
     };
 
@@ -102,14 +101,13 @@ const HomePage = () => {
 
     const handleListingTypeChange = (type) => {
         setListingType(type);
-        // Reset specific filters when switching types
         if (type === 'room') {
             setMessFilters({ messType: '', mealFrequency: '' });
         } else if (type === 'mess') {
             setRoomFilters({ roomType: '', gender: '' });
         }
     };
-    // Clear all filters
+
     const clearFilters = () => {
         setSearchQuery('');
         setListingType('all');
@@ -118,7 +116,6 @@ const HomePage = () => {
         setShowFilters(false);
     };
 
-    // Calculate stats
     const totalListings = rooms.length + messServices.length;
     const availableRooms = rooms.filter(room => room.is_available).length;
     const vegMessCount = messServices.filter(mess => mess.food_type === 'veg').length;
@@ -141,163 +138,14 @@ const HomePage = () => {
     );
 
     return (
-        <div className="min-h-screen bg-white overflow-x-hidden font-times">
-            {/* Search Bar Section - MOVED ABOVE HERO SECTION */}
-            <div className="w-full px-4 sm:px-6 lg:px-8 relative z-20 mt-0 md:mt-0 mb-0"
-                style={{
-                    background: 'linear-gradient(to bottom right, hsla(147, 39%, 45%, 1.00), hsl(168 59% 14%))'
-                }}>
-                <div className="max-w-7xl mx-auto">
-                    <div className="rounded-2xl p-4 sm:p-6">
-                        <div className="flex flex-row gap-2 sm:gap-4 items-center">
-                            {/* Search Input - Transparent */}
-                            <div className="flex-1 relative">
-                                <FaSearch className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-200" />
-                                <input
-                                    type="text"
-                                    value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
-                                    onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-                                    placeholder="Search by location, amenities, or service..."
-                                    className="w-full pl-12 pr-4 py-3 bg-white/10 backdrop-blur-sm border border-white/30 rounded-xl text-white placeholder-gray-200 focus:outline-none focus:ring-2 focus:ring-[#5D8C68] focus:border-transparent"
-                                />
-                            </div>
+        <div className="min-h-screen bg-white overflow-x-hidden font-sans">
 
-                            {/* Search Button */}
-                            <Button
-                                type="button"
-                                onClick={handleSearch}
-                                className="bg-white/20 backdrop-blur-sm hover:bg-white/30 text-white px-4 sm:px-8 py-3 rounded-xl whitespace-nowrap h-full flex-shrink-0 border border-white/30"
-                            >
-                                <FaSearch className="sm:mr-2" />
-                                <span className="hidden sm:inline">Search</span>
-                            </Button>
-
-                            {/* Filter Button */}
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setShowFilters(!showFilters)}
-                                className="bg-white/20 backdrop-blur-sm hover:bg-white/30 text-white px-4 sm:px-8 py-3 rounded-xl h-full flex-shrink-0 border border-white/30"
-                            >
-                                <FaFilter className="sm:mr-2" />
-                                <span className="hidden sm:inline">Filters</span>
-                            </Button>
-                        </div>
-
-                        {/* Filter Panel */}
-                        {showFilters && (
-                            <div className="mt-4 p-4 bg-white/10 backdrop-blur-sm rounded-xl border border-white/30 text-white">
-                                <div className="flex flex-wrap gap-4">
-                                    {/* Listing Type Selector */}
-                                    <div>
-                                        <label className="block text-sm font-medium mb-2">
-                                            Listing Type
-                                        </label>
-                                        <select
-                                            value={listingType}
-                                            onChange={(e) => handleListingTypeChange(e.target.value)}
-                                            className="bg-white/20 border border-white/30 rounded-lg px-3 py-2 text-white w-full"
-                                        >
-                                            <option value="all">All Listings</option>
-                                            <option value="room">Rooms Only</option>
-                                            <option value="mess">Mess Only</option>
-                                        </select>
-                                    </div>
-
-                                    {/* Room Filters */}
-                                    {listingType === 'room' && (
-                                        <>
-                                            <div>
-                                                <label className="block text-sm font-medium mb-2">
-                                                    Room Type
-                                                </label>
-                                                <select
-                                                    value={roomFilters.roomType}
-                                                    onChange={(e) => handleRoomTypeChange(e.target.value)}
-                                                    className="bg-white/20 border border-white/30 rounded-lg px-3 py-2 text-white w-full"
-                                                >
-                                                    <option value="">Any</option>
-                                                    <option value="single">Single Room</option>
-                                                    <option value="double">Double Sharing</option>
-                                                    <option value="triple">Triple Sharing</option>
-                                                </select>
-                                            </div>
-                                            <div>
-                                                <label className="block text-sm font-medium mb-2">
-                                                    Gender Preference
-                                                </label>
-                                                <select
-                                                    value={roomFilters.gender}
-                                                    onChange={(e) => handleGenderChange(e.target.value)}
-                                                    className="bg-white/20 border border-white/30 rounded-lg px-3 py-2 text-white w-full"
-                                                >
-                                                    <option value="">Any</option>
-                                                    <option value="boys">Boys Only</option>
-                                                    <option value="girls">Girls Only</option>
-                                                    <option value="mixed">Co-Ed</option>
-                                                </select>
-                                            </div>
-                                        </>
-                                    )}
-
-                                    {/* Mess Filters */}
-                                    {listingType === 'mess' && (
-                                        <>
-                                            <div>
-                                                <label className="block text-sm font-medium mb-2">
-                                                    Mess Type
-                                                </label>
-                                                <select
-                                                    value={messFilters.messType}
-                                                    onChange={(e) => handleMessTypeChange(e.target.value)}
-                                                    className="bg-white/20 border border-white/30 rounded-lg px-3 py-2 text-white w-full"
-                                                >
-                                                    <option value="">Any</option>
-                                                    <option value="veg">Vegetarian</option>
-                                                    <option value="nonveg">Non-Vegetarian</option>
-                                                    <option value="both">Both</option>
-                                                </select>
-                                            </div>
-                                            <div>
-                                                <label className="block text-sm font-medium mb-2">
-                                                    Meal Frequency
-                                                </label>
-                                                <select
-                                                    value={messFilters.mealFrequency}
-                                                    onChange={(e) => handleMealFrequencyChange(e.target.value)}
-                                                    className="bg-white/20 border border-white/30 rounded-lg px-3 py-2 text-white w-full"
-                                                >
-                                                    <option value="">Any</option>
-                                                    <option value="once">Once Daily</option>
-                                                    <option value="twice">Twice Daily</option>
-                                                </select>
-                                            </div>
-                                        </>
-                                    )}
-
-                                    <div className="flex items-end">
-                                        <Button
-                                            type="button"
-                                            onClick={clearFilters}
-                                            className="bg-red-500/20 hover:bg-red-500/30 text-red-200 border border-red-400/30"
-                                        >
-                                            Clear All
-                                        </Button>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-                    </div>
-                </div>
-            </div>
-
-            {/* Hero Section */}
+            {/* HERO SECTION */}
             <motion.section
                 initial={{ opacity: 0, y: 50 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, ease: "easeOut", delay: 0.2 }}
-                className="relative min-h-[60vh] pt-12 pb-16 overflow-hidden"
+                transition={{ duration: 0.8, ease: "easeOut" }}
+                className="relative pt-12 pb-24 lg:pt-20 lg:pb-32 overflow-hidden"
                 style={{
                     background: 'linear-gradient(to bottom right, hsla(147, 39%, 45%, 1.00), hsl(168 59% 14%))'
                 }}
@@ -306,129 +154,231 @@ const HomePage = () => {
                 <div className="absolute top-20 left-10 w-32 h-32 bg-white/10 rounded-full blur-2xl"></div>
                 <div className="absolute bottom-20 right-20 w-48 h-48 bg-white/5 rounded-full blur-3xl"></div>
 
-                <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex flex-col md:flex-row items-center justify-between gap-8 md:gap-12">
-                    {/* Left Text Content */}
-                    <motion.div
-                        initial={{ opacity: 0, x: -50 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ duration: 0.6, delay: 0.4 }}
-                        className="md:w-1/2 text-white z-10"
-                    >
-                        <motion.h1
-                            initial={{ opacity: 0, y: 20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.5, delay: 0.6 }}
-                            className="text-4xl sm:text-5xl md:text-6xl font-bold mb-6 leading-tight"
-                        >
-                            Your Home Away <span className="text-yellow-300">From Home</span>
-                        </motion.h1>
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full relative z-10">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
 
-                        <motion.p
-                            initial={{ opacity: 0, y: 20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.5, delay: 0.7 }}
-                            className="text-lg md:text-xl text-white/90 max-w-xl leading-relaxed mb-8"
-                        >
-                            Focus on your studies, leave the "living" part to us.
-                            Find verified PGs, Hostels, and Daily Tiffin services near your campus.
-                        </motion.p>
-
-                        {/* Quick Stats */}
+                        {/* LEFT COLUMN: Text, Search Bar, Quick Stats */}
                         <motion.div
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            transition={{ duration: 0.5, delay: 0.8 }}
-                            className="flex flex-wrap gap-4 mb-8"
+                            initial={{ opacity: 0, x: -50 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            transition={{ duration: 0.6, delay: 0.4 }}
+                            className="space-y-6 lg:space-y-8"
                         >
-                            <div className="bg-white/20 backdrop-blur-sm rounded-lg px-4 py-2">
-                                <div className="font-bold text-lg">{totalListings}+</div>
-                                <div className="text-sm opacity-90">Listings</div>
+                            {/* Heading & Description */}
+                            <div>
+                                <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold leading-tight text-white mb-4">
+                                    Your Home Away <span className="text-yellow-300">From Home</span>
+                                </h1>
+                                <p className="text-lg md:text-xl text-white/90 max-w-xl leading-relaxed">
+                                    Focus on your studies, leave the "living" part to us.
+                                    Find verified PGs, Hostels, and Daily Tiffin services near your campus.
+                                </p>
                             </div>
-                            <div className="bg-white/20 backdrop-blur-sm rounded-lg px-4 py-2">
-                                <div className="font-bold text-lg">{availableRooms}+</div>
-                                <div className="text-sm opacity-90">Rooms Available</div>
+
+                            {/* SEARCH BAR CARD (Moved to Left) */}
+                            <div className="bg-green-50 rounded-2xl p-5 shadow-2xl">
+                                <div className="mb-3">
+                                    <label className="block text-xs font-bold text-gray-600 mb-2 uppercase tracking-wide">
+                                        What are you looking for?
+                                    </label>
+                                    <div className="flex gap-2">
+                                        <button
+                                            onClick={() => setSearchType("rooms")}
+                                            className={`flex-1 py-2 rounded-lg font-medium transition-colors text-sm ${searchType === "rooms"
+                                                    ? "bg-[#4A6F57] text-white"
+                                                    : "bg-green-100 text-gray-700 hover:bg-green-200"
+                                                }`}
+                                        >
+                                            <FaBed className="inline mr-1" /> Rooms
+                                        </button>
+                                        <button
+                                            onClick={() => setSearchType("mess")}
+                                            className={`flex-1 py-2 rounded-lg font-medium transition-colors text-sm ${searchType === "mess"
+                                                    ? "bg-green-600 text-white"
+                                                    : "bg-green-100 text-gray-700 hover:bg-green-200"
+                                                }`}
+                                        >
+                                            <FaUtensils className="inline mr-1" /> Tiffin
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div className="relative mb-3">
+                                    <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500" />
+                                    <input
+                                        type="text"
+                                        value={searchQuery}
+                                        onChange={(e) => setSearchQuery(e.target.value)}
+                                        onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+                                        placeholder="Search by location, amenities..."
+                                        className="w-full pl-9 pr-4 py-2 bg-green-100 border border-gray-200 rounded-lg text-gray-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#4A6F57]"
+                                    />
+                                </div>
+
+                                {/* Filters Button */}
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    onClick={() => setShowFilters(!showFilters)}
+                                    className="w-full flex items-center justify-between text-gray-600 hover:text-[#4A6F57] py-1 mb-2 px-0 h-auto text-xs"
+                                >
+                                    <span className="font-medium">Advanced Filters</span>
+                                    <FaFilter />
+                                </Button>
+
+                                {/* Filters Dropdown */}
+                                {showFilters && (
+                                    <motion.div
+                                        initial={{ height: 0, opacity: 0 }}
+                                        animate={{ height: "auto", opacity: 1 }}
+                                        className="bg-green-50 rounded-lg p-2 mb-3 border border-green-100 text-xs"
+                                    >
+                                        <div className="flex flex-wrap gap-2">
+                                            <select
+                                                value={listingType}
+                                                onChange={(e) => handleListingTypeChange(e.target.value)}
+                                                className="flex-1 bg-green-50 border border-gray-200 rounded px-2 py-1"
+                                            >
+                                                <option value="all">All</option>
+                                                <option value="room">Rooms</option>
+                                                <option value="mess">Mess</option>
+                                            </select>
+
+                                            {listingType === "room" && (
+                                                <>
+                                                    <select
+                                                        value={roomFilters.roomType}
+                                                        onChange={(e) => handleRoomTypeChange(e.target.value)}
+                                                        className="flex-1 bg-green-50 border border-gray-200 rounded px-2 py-1"
+                                                    >
+                                                        <option value="">Room Type</option>
+                                                        <option value="single">Single</option>
+                                                        <option value="double">Double</option>
+                                                    </select>
+                                                    <select
+                                                        value={roomFilters.gender}
+                                                        onChange={(e) => handleGenderChange(e.target.value)}
+                                                        className="flex-1 bg-green-50 border border-gray-200 rounded px-2 py-1"
+                                                    >
+                                                        <option value="">Gender</option>
+                                                        <option value="boys">Boys</option>
+                                                        <option value="girls">Girls</option>
+                                                    </select>
+                                                </>
+                                            )}
+
+                                            {listingType === "mess" && (
+                                                <>
+                                                    <select
+                                                        value={messFilters.messType}
+                                                        onChange={(e) => handleMessTypeChange(e.target.value)}
+                                                        className="flex-1 bg-green-50 border border-gray-200 rounded px-2 py-1"
+                                                    >
+                                                        <option value="">Type</option>
+                                                        <option value="veg">Veg</option>
+                                                        <option value="nonveg">Non-Veg</option>
+                                                    </select>
+                                                    <select
+                                                        value={messFilters.mealFrequency}
+                                                        onChange={(e) => handleMealFrequencyChange(e.target.value)}
+                                                        className="flex-1 bg-green-50 border border-gray-200 rounded px-2 py-1"
+                                                    >
+                                                        <option value="">Freq</option>
+                                                        <option value="once">Once</option>
+                                                        <option value="twice">Twice</option>
+                                                    </select>
+                                                </>
+                                            )}
+                                        </div>
+                                        <button
+                                            onClick={clearFilters}
+                                            className="text-red-500 text-[10px] font-semibold hover:underline mt-1"
+                                        >
+                                            Clear Filters
+                                        </button>
+                                    </motion.div>
+                                )}
+
+                                {/* Search Now Button */}
+                                <Button
+                                    onClick={handleSearch}
+                                    className={`w-full py-2 font-bold rounded-lg shadow-md hover:shadow-lg transition-all text-sm ${searchType === "mess"
+                                            ? "bg-green-600 hover:bg-green-700"
+                                            : "bg-[#4A6F57] hover:bg-[#3A5B45]"
+                                        } text-white`}
+                                >
+                                    Search Now
+                                </Button>
                             </div>
-                            <div className="bg-white/20 backdrop-blur-sm rounded-lg px-4 py-2">
-                                <div className="font-bold text-lg">{vegMessCount}+</div>
-                                <div className="text-sm opacity-90">Veg Mess</div>
+
+                            {/* QUICK STATS (Below Search) */}
+                            <div className="flex flex-wrap gap-4 pt-2">
+                                <div className="bg-white/20 backdrop-blur-sm rounded-lg px-4 py-2 border border-white/20 flex items-center">
+                                    <span className="font-bold text-lg text-white mr-2">{totalListings}+</span>
+                                    <span className="text-xs opacity-90 text-white">Listings</span>
+                                </div>
+                                <div className="bg-white/20 backdrop-blur-sm rounded-lg px-4 py-2 border border-white/20 flex items-center">
+                                    <span className="font-bold text-lg text-white mr-2">{availableRooms}+</span>
+                                    <span className="text-xs opacity-90 text-white">Rooms</span>
+                                </div>
+                                <div className="bg-white/20 backdrop-blur-sm rounded-lg px-4 py-2 border border-white/20 flex items-center">
+                                    <span className="font-bold text-lg text-white mr-2">{vegMessCount}+</span>
+                                    <span className="text-xs opacity-90 text-white">Veg Mess</span>
+                                </div>
                             </div>
                         </motion.div>
 
-                        {/* CTA Buttons */}
+                        {/* RIGHT COLUMN: Image (Restored Original Visual) */}
                         <motion.div
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            transition={{ duration: 0.5, delay: 0.9 }}
-                            className="flex flex-wrap gap-4"
+                            initial={{ opacity: 0, scale: 0.9 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            transition={{ duration: 0.8, delay: 0.2 }}
+                            className="relative z-10 flex justify-center lg:justify-end"
                         >
-                            <Button
-                                className="bg-white text-[#5D8C68] hover:bg-gray-100 px-6 py-4 text-base sm:text-lg font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all duration-300"
-                                onClick={() => navigate('/rooms')}
-                            >
-                                <FaBed className="mr-2" />
-                                Find Rooms ({rooms.length})
-                            </Button>
-                            <Button
-                                variant="outline"
-                                className="bg-transparent border-2 border-white text-white hover:bg-white/10 px-6 py-4 text-base sm:text-lg font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all duration-300"
-                                onClick={() => navigate('/mess')}
-                            >
-                                <FaUtensils className="mr-2" />
-                                Find Tiffin ({messServices.length})
-                            </Button>
-                        </motion.div>
-                    </motion.div>
+                            <div className="relative w-72 h-72 sm:w-80 sm:h-80 md:w-96 md:h-96">
+                                {/* Main Window - Image Background */}
+                                <div className="absolute inset-0 bg-gradient-to-br from-white/20 to-white/5 backdrop-blur-md rounded-3xl border-2 border-white/30 shadow-2xl overflow-hidden">
+                                    <img
+                                        src="/homepage_logo.png"
+                                        alt="Student Accommodation"
+                                        className="w-full h-full object-cover"
+                                        onError={(e) => { e.target.style.display = 'none'; }}
+                                    />
+                                </div>
 
-                    {/* Right Visual */}
-                    <motion.div
-                        initial={{ opacity: 0, scale: 0.9 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        transition={{ duration: 0.8, delay: 0.2 }}
-                        className="md:w-1/2 relative z-10 flex justify-center md:justify-end"
-                    >
-                        <div className="relative w-72 h-72 sm:w-80 sm:h-80 md:w-96 md:h-96">
-                            {/* Main Window - Image Background */}
-                            <div className="absolute inset-0 bg-gradient-to-br from-white/20 to-white/5 backdrop-blur-md rounded-3xl border-2 border-white/30 shadow-2xl overflow-hidden">
-                                <img
-                                    src="/homepage_logo.png"
-                                    alt="Student Accommodation"
-                                    className="w-full h-full object-cover"
-                                    onError={(e) => { e.target.style.display = 'none'; }}
-                                />
+                                {/* Decorative Elements */}
+                                <motion.div
+                                    animate={{ rotate: 360, scale: [1, 1.1, 1] }}
+                                    transition={{ rotate: { duration: 20, repeat: Infinity, ease: "linear" }, scale: { duration: 2, repeat: Infinity } }}
+                                    className="absolute -top-6 -left-6 text-yellow-300 text-5xl"
+                                >
+                                    ✦
+                                </motion.div>
+                                <motion.div
+                                    animate={{ y: [0, -10, 0], rotate: 360 }}
+                                    transition={{ y: { duration: 3, repeat: Infinity }, rotate: { duration: 15, repeat: Infinity, ease: "linear" } }}
+                                    className="absolute top-12 -left-8 text-yellow-300 text-3xl"
+                                >
+                                    ✦
+                                </motion.div>
+                                <motion.div
+                                    animate={{ y: [0, 10, 0], rotate: -360 }}
+                                    transition={{ y: { duration: 4, repeat: Infinity }, rotate: { duration: 18, repeat: Infinity, ease: "linear" } }}
+                                    className="absolute -bottom-8 -right-8 text-yellow-300 text-5xl"
+                                >
+                                    ✦
+                                </motion.div>
                             </div>
-
-                            {/* Decorative Elements */}
-                            <motion.div
-                                animate={{ rotate: 360, scale: [1, 1.1, 1] }}
-                                transition={{ rotate: { duration: 20, repeat: Infinity, ease: "linear" }, scale: { duration: 2, repeat: Infinity } }}
-                                className="absolute -top-6 -left-6 text-yellow-300 text-5xl"
-                            >
-                                ✦
-                            </motion.div>
-                            <motion.div
-                                animate={{ y: [0, -10, 0], rotate: 360 }}
-                                transition={{ y: { duration: 3, repeat: Infinity }, rotate: { duration: 15, repeat: Infinity, ease: "linear" } }}
-                                className="absolute top-12 -left-8 text-yellow-300 text-3xl"
-                            >
-                                ✦
-                            </motion.div>
-                            <motion.div
-                                animate={{ y: [0, 10, 0], rotate: -360 }}
-                                transition={{ y: { duration: 4, repeat: Infinity }, rotate: { duration: 18, repeat: Infinity, ease: "linear" } }}
-                                className="absolute -bottom-8 -right-8 text-yellow-300 text-5xl"
-                            >
-                                ✦
-                            </motion.div>
-                        </div>
-                    </motion.div>
+                        </motion.div>
+                    </div>
                 </div>
 
-                {/* Wave Divider */}
+                {/* IMPROVED WAVE DIVIDER (3 Layers) */}
                 <div className="absolute bottom-0 left-0 right-0 w-full overflow-hidden leading-none">
-                    <svg viewBox="0 0 1200 120" preserveAspectRatio="none" className="relative block w-full h-16">
-                        <path d="M0,0V46.29c47.79,22.2,103.59,32.17,158,28,70.36-5.37,136.33-33.31,206.8-37.5C438.64,32.43,512.34,53.67,583,72.05c69.27,18,138.3,24.88,209.4,13.08,36.15-6,69.85-17.84,104.45-29.34C989.49,25,1113-14.29,1200,52.47V0Z" opacity=".25" fill="#DCC8A8"></path>
-                        <path d="M0,0V15.81C13,36.92,27.64,56.86,47.69,72.05,99.41,111.27,165,111,224.58,91.58c31.15-10.15,60.09-26.07,89.67-39.8,40.92-19,84.73-46,130.83-49.67,36.26-2.85,70.9,9.42,98.6,31.56,31.77,25.39,62.32,62,103.63,73,40.44,10.79,81.35-6.69,119.13-24.28s75.16-39,116.92-43.05c59.73-5.85,113.28,22.88,168.9,38.84,30.2,8.66,59,6.17,87.09-7.5,22.43-10.89,48-26.93,60.65-49.24V0Z" opacity=".5" fill="#DCC8A8"></path>
-                        <path d="M0,0V5.63C149.93,59,314.09,71.32,475.83,42.57c43-7.64,84.23-20.12,127.61-26.46,59-8.63,112.48,12.24,165.56,35.4C827.93,77.22,886,95.24,951.2,90c86.53-7,172.46-45.71,248.8-84.81V0Z" fill="#DCC8A8"></path>
+                    <svg className="relative block w-full h-20 md:h-24 lg:h-32" viewBox="0 0 1440 320" preserveAspectRatio="none">
+                        <path fill="#DCC8A8" fillOpacity="0.4" d="M0,192L48,197.3C96,203,192,213,288,229.3C384,245,480,267,576,250.7C672,235,768,181,864,181.3C960,181,1056,224,1152,224C1248,224,1344,181,1392,160L1440,139.3L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path>
+                        <path fill="#DCC8A8" fillOpacity="0.7" d="M0,64L48,80C96,96,192,128,288,128C384,128,480,96,576,90.7C672,85,768,107,864,133.3C960,160,1056,192,1152,186.7C1248,181,1344,139,1392,117.3L1440,96L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path>
+                        <path fill="#DCC8A8" fillOpacity="1" d="M0,224L48,213.3C96,203,192,181,288,181.3C384,181,480,203,576,224C672,245,768,267,864,250.7C960,235,1056,181,1152,160C1248,139,1344,149,1392,154.7L1440,160L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path>
                     </svg>
                 </div>
             </motion.section>
@@ -767,7 +717,7 @@ const HomePage = () => {
                                 Yes, you can cancel or pause your tiffin service. Cancellation policies vary by provider, so please check the specific listing details.
                             </AccordionContent>
                         </AccordionItem>
-                         <AccordionItem value="item-4">
+                        <AccordionItem value="item-4">
                             <AccordionTrigger>Are the listings verified?</AccordionTrigger>
                             <AccordionContent>
                                 We strive to verify all listings. Look for the "Verified" badge on property cards for verified accommodations.

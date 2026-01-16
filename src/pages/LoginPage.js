@@ -7,6 +7,7 @@ import { Button } from "../components/ui/button";
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Card } from '../components/ui/card';
+import GradientBackground from "../components/ui/gradient-background";
 
 const LoginPage = () => {
     const [userType, setUserType] = useState('student');
@@ -44,7 +45,8 @@ const LoginPage = () => {
     const backgroundImageUrl = "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80";
 
     return (
-        <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+        <GradientBackground>
+        <div className="min-h-screen flex items-center justify-center p-4">
             {/* Main Login Container - Single Card with Merged Green + White */}
             <Card className="w-full max-w-5xl overflow-hidden rounded-2xl shadow-xl border border-gray-200 bg-white flex flex-col md:flex-row">
 
@@ -200,6 +202,7 @@ const LoginPage = () => {
                 </div>
             </Card >
         </div >
+        </GradientBackground>
     );
 };
 
