@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { resetPassword, confirmResetPassword } from 'aws-amplify/auth';
 import { toast } from "sonner";
-import { FaHome } from 'react-icons/fa';
 
 // Shadcn UI Components
 import { Input } from "../components/ui/input";
@@ -50,15 +49,33 @@ const ForgotPassword = () => {
         }
     };
 
-    // Replace with your actual image URL
+    // Background image URL (from your original)
     const backgroundImageUrl = "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80";
 
+    // 🔁 REVERSED GRADIENT: light on LEFT → dark on RIGHT
+    const gradientBackgroundStyle = {
+        background: `linear-gradient(135deg, #D0E7D2 0%, #B0D9B1 25%, #79AC78 50%, #618264 75%, #3A5F3A 100%)`,
+    };
+
+    // Subtle glossy overlay (unchanged)
+    const glossyOverlayStyle = {
+        background: `linear-gradient(135deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01))`,
+    };
+
     return (
-        <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+        <div
+            className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden"
+            style={gradientBackgroundStyle}
+        >
+            {/* Glossy Overlay */}
+            <div
+                className="absolute inset-0 pointer-events-none"
+                style={glossyOverlayStyle}
+            ></div>
+
             {/* Main Card */}
             <Card className="w-full max-w-4xl overflow-hidden rounded-2xl shadow-xl border border-gray-200 bg-white flex flex-col md:flex-row min-h-[520px]">
-
-                {/* Left Side: Green Gradient Section with Photo + Glossy Effect */}
+                {/* Left Side: Image with overlay (now over light background) */}
                 <div 
                     className="md:w-1/2 p-8 md:p-12 rounded-l-2xl flex flex-col justify-center text-white relative"
                     style={{
@@ -68,18 +85,13 @@ const ForgotPassword = () => {
                         backgroundRepeat: 'no-repeat',
                     }}
                 >
-                    {/* Dark Overlay for Readability */}
                     <div className="absolute inset-0 bg-black bg-opacity-40"></div>
-                    
-                    {/* Glossy Shine Effect (Top-left highlight) */}
                     <div 
                         className="absolute inset-0 opacity-30"
                         style={{
                             background: `radial-gradient(circle at 20% 20%, rgba(255,255,255,0.4), transparent 40%)`
                         }}
                     ></div>
-
-                    {/* Content */}
                     <div className="flex flex-col justify-end h-full relative z-10 pb-12">
                         <h1 className="text-3xl md:text-4xl font-bold leading-tight tracking-tight mt-8">
                             Reset Your Password
@@ -90,34 +102,25 @@ const ForgotPassword = () => {
                     </div>
                 </div>
 
-                {/* Right Side: Form Section - Photo Jasa */}
+                {/* Right Side: Form (now over darker visual context) */}
                 <div className="md:w-1/2 p-8 md:p-12 rounded-r-2xl flex flex-col justify-center">
                     <div className="space-y-6">
-                        {/* Logo/Icon */}
                         <div className="w-24 h-24 bg-white bg-opacity-20 rounded-lg flex items-center justify-center mx-auto shadow-md mt-4">
                             <img
-                                src={require("../assets/logo.png")} // Correct relative path from pages to assets
+                                src={require("../assets/logo.png")}
                                 alt="Logo"
-                                className="w-24 h-24 object-cover rounded-lg" // Rounded corners to match background
+                                className="w-24 h-24 object-cover rounded-lg"
                                 onError={(e) => {
                                     console.log('Logo failed to load, using fallback icon');
-                                    if (e && e.target) {
+                                    if (e?.target) {
                                         e.target.style.display = 'none';
                                         const fallback = document.getElementById('logo-fallback');
-                                        if (fallback) {
-                                            fallback.style.display = 'flex';
-                                        }
+                                        if (fallback) fallback.style.display = 'flex';
                                     }
                                 }}
                             />
-                            {/* Fallback icon if logo fails to load */}
-                            {/* <FaHome 
-                                id="logo-fallback"
-                                className="text-white text-3xl" 
-                                style={{ display: 'none' }}
-                            /> */}
                         </div>
-                        
+
                         <h2 className="text-2xl font-bold text-gray-800 text-center">Forgot Password</h2>
                         <p className="text-gray-500 text-sm text-center mb-6">
                             Enter your email address to receive a verification code.
@@ -125,7 +128,6 @@ const ForgotPassword = () => {
 
                         {step === 1 ? (
                             <form onSubmit={handleSendCode} className="space-y-6">
-                                {/* Email */}
                                 <div>
                                     <Label htmlFor="email" className="text-xs font-medium text-gray-600 uppercase block mb-1">
                                         Email Address
@@ -137,24 +139,22 @@ const ForgotPassword = () => {
                                         onChange={(e) => setEmail(e.target.value)}
                                         required
                                         placeholder="Enter your registered email"
-                                        className="h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 focus:ring-2 focus:ring-[#6D9773] focus:border-[#6D9773] rounded-lg"
+                                        className="h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 focus:ring-2 focus:ring-[#79AC78] focus:border-[#79AC78] rounded-lg"
                                     />
                                 </div>
 
-                                {/* Submit Button */}
                                 <Button
                                     type="submit"
-                                    className="w-full h-10 bg-[#6D9773] hover:bg-[#5D8763] text-white font-medium text-sm rounded-lg transition-all mt-4"
+                                    className="w-full h-10 bg-[#79AC78] hover:bg-[#618264] text-white font-medium text-sm rounded-lg transition-all mt-4"
                                 >
                                     SEND VERIFICATION CODE
                                 </Button>
 
-                                {/* Back to Login Link */}
                                 <p className="text-center text-xs text-gray-500 mt-4">
                                     <button
                                         type="button"
                                         onClick={() => navigate('/login')}
-                                        className="text-[#0C3B2E] hover:text-[#6D9773] font-medium flex items-center justify-center gap-1"
+                                        className="text-[#618264] hover:text-[#79AC78] font-medium flex items-center justify-center gap-1"
                                     >
                                         ← Back to Sign in
                                     </button>
@@ -162,7 +162,6 @@ const ForgotPassword = () => {
                             </form>
                         ) : (
                             <form onSubmit={handleConfirmNewPassword} className="space-y-6">
-                                {/* Verification Code */}
                                 <div>
                                     <Label htmlFor="code" className="text-xs font-medium text-gray-600 uppercase block mb-1">
                                         Verification Code
@@ -174,11 +173,10 @@ const ForgotPassword = () => {
                                         onChange={(e) => setVerificationCode(e.target.value)}
                                         required
                                         placeholder="Enter code from your email"
-                                        className="h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 focus:ring-2 focus:ring-[#6D9773] focus:border-[#6D9773] rounded-lg"
+                                        className="h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 focus:ring-2 focus:ring-[#79AC78] focus:border-[#79AC78] rounded-lg"
                                     />
                                 </div>
 
-                                {/* New Password */}
                                 <div>
                                     <Label htmlFor="newPassword" className="text-xs font-medium text-gray-600 uppercase block mb-1">
                                         New Password
@@ -190,31 +188,29 @@ const ForgotPassword = () => {
                                         onChange={(e) => setNewPassword(e.target.value)}
                                         required
                                         placeholder="Enter new password"
-                                        className="h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 focus:ring-2 focus:ring-[#6D9773] focus:border-[#6D9773] rounded-lg"
+                                        className="h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 focus:ring-2 focus:ring-[#79AC78] focus:border-[#79AC78] rounded-lg"
                                     />
                                 </div>
 
-                                {/* Submit Button */}
                                 <Button
                                     type="submit"
-                                    className="w-full h-10 bg-[#6D9773] hover:bg-[#5D8763] text-white font-medium text-sm rounded-lg transition-all mt-4"
+                                    className="w-full h-10 bg-[#79AC78] hover:bg-[#618264] text-white font-medium text-sm rounded-lg transition-all mt-4"
                                 >
                                     CONFIRM & RESET
                                 </Button>
 
-                                {/* Back to Login & Resend Code Links */}
                                 <div className="flex justify-between text-xs">
                                     <button
                                         type="button"
                                         onClick={() => setStep(1)}
-                                        className="text-[#0C3B2E] hover:text-[#6D9773] font-medium"
+                                        className="text-[#618264] hover:text-[#79AC78] font-medium"
                                     >
                                         Resend Code
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => navigate('/login')}
-                                        className="text-[#0C3B2E] hover:text-[#6D9773] font-medium"
+                                        className="text-[#618264] hover:text-[#79AC78] font-medium"
                                     >
                                         Back to Sign in
                                     </button>
