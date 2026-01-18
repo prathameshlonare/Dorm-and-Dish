@@ -13,6 +13,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Badge } from '../../components/ui/badge';
 import ProfileCompletionNotification from '../../components/profile/ProfileCompletionNotification';
 import { Toaster } from '../../components/ui/sonner';
+import { Avatar, AvatarFallback, AvatarImage } from '../../components/ui/avatar';
 
 const Layout = () => {
     const { user } = useAuth();
@@ -56,10 +57,10 @@ const Layout = () => {
 
             {/* Header - Globally Transparent & Absolute */}
             <header className={cn(
-                "fixed top-0 left-0 right-0 bg-[rgb(216,179,118)] p-4 flex justify-between items-center z-40 transition-all duration-300",
-                isHomepage ? "text-brown/90" : "text-gray-800"
+                "fixed top-0 left-0 right-0 bg-[#327b58] p-4 flex justify-between items-center z-40 transition-all duration-300",
+                isHomepage ? "text-white/90" : "text-white"
             )}>
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-4 justify-center">
                     {/* MENU BUTTON - TRIGGERS SHEET */}
                     <Sheet>
                         <SheetTrigger asChild>
@@ -83,62 +84,73 @@ const Layout = () => {
                     {!isHomepage && <h1 className="text-xl font-semibold hidden md:block">{headerTitle}</h1>}
 
                     {/* Navigation Menu (Home / About / Explore) */}
-                    <NavigationMenu className="hidden md:flex items-center gap-6 ml-4">
-                        <NavigationMenuList>
-                            <NavigationMenuItem>
-                                <NavigationMenuLink asChild>
-                                    <Link 
-                                        to="/homepage" 
-                                        className={cn(
-                                            "text-sm font-medium transition-colors px-3 py-2 rounded-md hover:bg-white/10",
-                                            isHomepage ? "text-white/90 hover:text-white" : "text-gray-700 hover:text-gray-900"
-                                        )}
-                                    >
-                                        Home
-                                    </Link>
-                                </NavigationMenuLink>
-                            </NavigationMenuItem>
-                            <NavigationMenuItem>
-                                <NavigationMenuLink asChild>
-                                    <Link 
-                                        to="/rooms" 
-                                        className={cn(
-                                            "text-sm font-medium transition-colors px-3 py-2 rounded-md hover:bg-white/10",
-                                            isHomepage ? "text-white/90 hover:text-white" : "text-gray-700 hover:text-gray-900"
-                                        )}
-                                    >
-                                        Rooms
-                                    </Link>
-                                </NavigationMenuLink>
-                            </NavigationMenuItem>
-                            <NavigationMenuItem>
-                                <NavigationMenuLink asChild>
-                                    <Link 
-                                        to="/mess" 
-                                        className={cn(
-                                            "text-sm font-medium transition-colors px-3 py-2 rounded-md hover:bg-white/10",
-                                            isHomepage ? "text-white/90 hover:text-white" : "text-gray-700 hover:text-gray-900"
-                                        )}
-                                    >
-                                        Mess
-                                    </Link>
-                                </NavigationMenuLink>
-                            </NavigationMenuItem>
-                            <NavigationMenuItem>
-                                <NavigationMenuLink asChild>
-                                    <Link 
-                                        to="/about" 
-                                        className={cn(
-                                            "text-sm font-medium transition-colors px-3 py-2 rounded-md hover:bg-white/10",
-                                            isHomepage ? "text-white/90 hover:text-white" : "text-gray-700 hover:text-gray-900"
-                                        )}
-                                    >
-                                        About
-                                    </Link>
-                                </NavigationMenuLink>
-                            </NavigationMenuItem>
-                        </NavigationMenuList>
-                    </NavigationMenu>
+                    {/* Navigation Menu (Home / Rooms / Mess / About) */}
+                    <div className="hidden md:flex items-center gap-1 flex-1 justify-center">
+                        <NavigationMenu className="flex items-center gap-1">
+                            <NavigationMenuList>
+                                <NavigationMenuItem>
+                                    <NavigationMenuLink asChild>
+                                        <Link
+                                            to="/homepage"
+                                            className={cn(
+                                                "text-lg font-semibold transition-colors px-5 py-2.5 rounded-xl hover:bg-white/30",
+                                                location.pathname === '/homepage' || location.pathname === '/'
+                                                    ? "text-white bg-white/20 hover:bg-white/30"
+                                                    : "text-white hover:bg-white/20"
+                                            )}
+                                        >
+                                            Home
+                                        </Link>
+                                    </NavigationMenuLink>
+                                </NavigationMenuItem>
+                                <NavigationMenuItem>
+                                    <NavigationMenuLink asChild>
+                                        <Link
+                                            to="/rooms"
+                                            className={cn(
+                                                "text-lg font-semibold transition-colors px-5 py-2.5 rounded-xl hover:bg-white/30",
+                                                location.pathname.startsWith('/rooms')
+                                                    ? "text-white bg-white/20 hover:bg-white/30"
+                                                    : "text-white hover:bg-white/20"
+                                            )}
+                                        >
+                                            Rooms
+                                        </Link>
+                                    </NavigationMenuLink>
+                                </NavigationMenuItem>
+                                <NavigationMenuItem>
+                                    <NavigationMenuLink asChild>
+                                        <Link
+                                            to="/mess"
+                                            className={cn(
+                                                "text-lg font-semibold transition-colors px-5 py-2.5 rounded-xl hover:bg-white/30",
+                                                location.pathname.startsWith('/mess')
+                                                    ? "text-white bg-white/20 hover:bg-white/30"
+                                                    : "text-white hover:bg-white/20"
+                                            )}
+                                        >
+                                            Mess
+                                        </Link>
+                                    </NavigationMenuLink>
+                                </NavigationMenuItem>
+                                <NavigationMenuItem>
+                                    <NavigationMenuLink asChild>
+                                        <Link
+                                            to="/about"
+                                            className={cn(
+                                                "text-lg font-semibold transition-colors px-5 py-2.5 rounded-xl hover:bg-white/30",
+                                                location.pathname === '/about'
+                                                    ? "text-white bg-white/20 hover:bg-white/30"
+                                                    : "text-white hover:bg-white/20"
+                                            )}
+                                        >
+                                            About
+                                        </Link>
+                                    </NavigationMenuLink>
+                                </NavigationMenuItem>
+                            </NavigationMenuList>
+                        </NavigationMenu>
+                    </div>
                 </div>
 
                 <div className="flex items-center gap-4">
@@ -152,16 +164,24 @@ const Layout = () => {
                                         className="relative h-10 w-10 rounded-full p-0"
                                     >
                                         <div className="absolute top-0 right-0 h-2 w-2 rounded-full bg-green-500" />
-                                        <FaUserCircle size={24} className="text-gray-600" />
+                                        <Avatar className="h-10 w-10 border-2 border-white/20">
+                                            <AvatarImage src={user?.attributes?.picture} alt={userName} />
+                                            <AvatarFallback className="bg-green-100 text-green-800">
+                                                {userName.charAt(0).toUpperCase()}
+                                            </AvatarFallback>
+                                        </Avatar>
                                     </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent className="w-80" align="end" forceMount>
                                     {/* User Header */}
                                     <div className="flex items-center p-4">
                                         <div className="flex-shrink-0">
-                                            <div className="w-12 h-12 rounded-full bg-gray-200 flex items-center justify-center">
-                                                <span className="text-sm">{userName.charAt(0).toUpperCase()}</span>
-                                            </div>
+                                            <Avatar className="h-12 w-12">
+                                                <AvatarImage src={user?.attributes?.picture} alt={userName} />
+                                                <AvatarFallback className="bg-green-100 text-green-800">
+                                                    {userName.charAt(0).toUpperCase()}
+                                                </AvatarFallback>
+                                            </Avatar>
                                         </div>
                                         <div className="ml-3">
                                             <p className="font-medium">{userName}</p>
@@ -172,41 +192,41 @@ const Layout = () => {
                                     <DropdownMenuSeparator />
 
                                     {/* Menu Items */}
-                                    <DropdownMenuItem>
-                                        <div className="flex items-center w-full">
+                                    <DropdownMenuItem asChild>
+                                        <Link to="/profile/view" className="flex items-center w-full">
                                             <div className="w-5 h-5 mr-2">
                                                 <FaUserCircle className="text-gray-500" />
                                             </div>
                                             <span>My Profile</span>
-                                        </div>
+                                        </Link>
                                     </DropdownMenuItem>
-                                    <DropdownMenuItem>
-                                        <div className="flex items-center w-full">
+                                    <DropdownMenuItem asChild>
+                                        <Link to="/student/bookings" className="flex items-center w-full">
                                             <div className="w-5 h-5 mr-2">
                                                 <FaCalendarAlt className="text-gray-500" />
                                             </div>
                                             <span>My Bookings</span>
                                             <Badge variant="secondary" className="ml-auto">2 Active</Badge>
-                                        </div>
+                                        </Link>
                                     </DropdownMenuItem>
-                                    <DropdownMenuItem>
-                                        <div className="flex items-center w-full">
+                                    <DropdownMenuItem asChild>
+                                        <Link to="/settings" className="flex items-center w-full">
                                             <div className="w-5 h-5 mr-2">
                                                 <FaCog className="text-gray-500" />
                                             </div>
                                             <span>Settings</span>
-                                        </div>
+                                        </Link>
                                     </DropdownMenuItem>
                                     <DropdownMenuSeparator />
 
                                     {/* Help & Logout */}
-                                    <DropdownMenuItem>
-                                        <div className="flex items-center w-full">
+                                    <DropdownMenuItem asChild>
+                                        <Link to="/help" className="flex items-center w-full">
                                             <div className="w-5 h-5 mr-2">
                                                 <FaQuestionCircle className="text-gray-500" />
                                             </div>
                                             <span>Help & Support</span>
-                                        </div>
+                                        </Link>
                                     </DropdownMenuItem>
                                     <DropdownMenuItem className="text-red-600" onClick={handleLogout}>
                                         <div className="flex items-center w-full">
