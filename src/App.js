@@ -62,7 +62,7 @@ function App() {
               <Route path="/homepage" element={<HomePage />} />
               <Route path="/rooms" element={<RoomsPage />} />
               <Route path="/mess" element={<MessPage />} />
-              <Route path="/room/:itemId" element={<RoomDetailPage />} />
+              <Route path="/rooms/:itemId" element={<RoomDetailPage />} />
               <Route path="/mess/:itemId" element={<MessDetailPage />} />
 
 {/* PROFILE COMPLETION PAGE — NEW ROUTE */}

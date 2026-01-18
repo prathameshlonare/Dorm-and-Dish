@@ -1,12 +1,16 @@
 import React, { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { getRooms, getMess } from '../api/listingService';
 import Spinner from '../components/common/Spinner';
 import { FaUtensils, FaBed, FaUsers, FaBuilding, FaSearch, FaFilter, FaMapMarkerAlt, FaStar, FaPhone, FaEnvelope } from 'react-icons/fa';
-import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { motion } from 'framer-motion';
 import { Button } from '../components/ui/button';
+import { Badge } from '../components/ui/badge';
+import { toast } from "sonner";
+import { Skeleton } from "../components/ui/skeleton";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '../components/ui/accordion';
+import RoomCard from '../components/listings/RoomCard';
 
 const HomePage = () => {
     const [rooms, setRooms] = useState([]);
@@ -185,8 +189,8 @@ const HomePage = () => {
                                         <button
                                             onClick={() => setSearchType("rooms")}
                                             className={`flex-1 py-2 rounded-lg font-medium transition-colors text-sm ${searchType === "rooms"
-                                                    ? "bg-[#4A6F57] text-white"
-                                                    : "bg-green-100 text-gray-700 hover:bg-green-200"
+                                                ? "bg-[#4A6F57] text-white"
+                                                : "bg-green-100 text-gray-700 hover:bg-green-200"
                                                 }`}
                                         >
                                             <FaBed className="inline mr-1" /> Rooms
@@ -194,8 +198,8 @@ const HomePage = () => {
                                         <button
                                             onClick={() => setSearchType("mess")}
                                             className={`flex-1 py-2 rounded-lg font-medium transition-colors text-sm ${searchType === "mess"
-                                                    ? "bg-green-600 text-white"
-                                                    : "bg-green-100 text-gray-700 hover:bg-green-200"
+                                                ? "bg-green-600 text-white"
+                                                : "bg-green-100 text-gray-700 hover:bg-green-200"
                                                 }`}
                                         >
                                             <FaUtensils className="inline mr-1" /> Tiffin
@@ -303,8 +307,8 @@ const HomePage = () => {
                                 <Button
                                     onClick={handleSearch}
                                     className={`w-full py-2 font-bold rounded-lg shadow-md hover:shadow-lg transition-all text-sm ${searchType === "mess"
-                                            ? "bg-green-600 hover:bg-green-700"
-                                            : "bg-[#4A6F57] hover:bg-[#3A5B45]"
+                                        ? "bg-green-600 hover:bg-green-700"
+                                        : "bg-[#4A6F57] hover:bg-[#3A5B45]"
                                         } text-white`}
                                 >
                                     Search Now
@@ -350,21 +354,21 @@ const HomePage = () => {
                                 <motion.div
                                     animate={{ rotate: 360, scale: [1, 1.1, 1] }}
                                     transition={{ rotate: { duration: 20, repeat: Infinity, ease: "linear" }, scale: { duration: 2, repeat: Infinity } }}
-                                    className="absolute -top-6 -left-6 text-yellow-300 text-5xl"
+                                    className="absolute -top-8 -left-8 text-yellow-300 text-6xl sm:text-7xl" // 👈 Larger size
                                 >
                                     ✦
                                 </motion.div>
                                 <motion.div
                                     animate={{ y: [0, -10, 0], rotate: 360 }}
                                     transition={{ y: { duration: 3, repeat: Infinity }, rotate: { duration: 15, repeat: Infinity, ease: "linear" } }}
-                                    className="absolute top-12 -left-8 text-yellow-300 text-3xl"
+                                    className="absolute top-12 -left-10 text-yellow-300 text-4xl sm:text-5xl" // 👈 Larger size
                                 >
                                     ✦
                                 </motion.div>
                                 <motion.div
                                     animate={{ y: [0, 10, 0], rotate: -360 }}
                                     transition={{ y: { duration: 4, repeat: Infinity }, rotate: { duration: 18, repeat: Infinity, ease: "linear" } }}
-                                    className="absolute -bottom-8 -right-8 text-yellow-300 text-5xl"
+                                    className="absolute -bottom-10 -right-10 text-yellow-300 text-6xl sm:text-7xl" // 👈 Larger size
                                 >
                                     ✦
                                 </motion.div>
@@ -384,7 +388,7 @@ const HomePage = () => {
             </motion.section>
 
             {/* Featured Rooms Section */}
-            <section className="bg-gradient-to-b from-[#DCC8A8] to-white py-16 sm:py-20">
+            <section className="bg-gradient-to-b from-[#DCC8A8] to-white py-8 sm:py-10">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <motion.div
                         initial={{ opacity: 0, y: 20 }}
@@ -402,98 +406,103 @@ const HomePage = () => {
                     </motion.div>
 
                     {rooms.length > 0 ? (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                            {rooms.slice(0, 4).map((room, index) => (
-                                <motion.div
-                                    key={room.id || index}
-                                    initial={{ opacity: 0, y: 20 }}
-                                    whileInView={{ opacity: 1, y: 0 }}
-                                    viewport={{ once: true }}
-                                    transition={{ duration: 0.5, delay: index * 0.1 }}
-                                    className="bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 group cursor-pointer"
-                                    onClick={() => room.id && navigate(`/rooms/${room.id}`)}
-                                >
-                                    <div className="relative h-48 overflow-hidden">
-                                        {room.cover_photo_url ? (
-                                            <img
-                                                src={room.cover_photo_url}
-                                                alt={room.title || "Room"}
-                                                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                                                onError={(e) => {
-                                                    e.target.src = '/images/room-placeholder.jpg';
-                                                    e.target.onerror = null;
-                                                }}
-                                            />
-                                        ) : (
-                                            <div className="w-full h-full bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center">
-                                                <FaBed className="text-4xl text-gray-400" />
-                                            </div>
-                                        )}
-                                        <div className="absolute top-3 left-3 bg-[#5D8C68] text-white text-xs font-bold px-3 py-1 rounded-full">
-                                            {room.is_available ? 'Available' : 'Booked'}
-                                        </div>
-                                        <div className="absolute bottom-3 right-3 bg-black/70 text-white text-lg font-bold px-3 py-1 rounded-lg">
-                                            ₹{room.rent || 'N/A'}/mo
-                                        </div>
-                                    </div>
-
-                                    <div className="p-5">
-                                        <h3 className="text-lg font-bold text-gray-800 mb-2 line-clamp-1">
-                                            {room.title || 'Room'}
-                                        </h3>
-                                        <div className="flex items-center text-gray-600 mb-3">
-                                            <FaMapMarkerAlt className="text-sm mr-1" />
-                                            <span className="text-sm truncate">
-                                                {typeof room.location === 'string' ? room.location :
-                                                    room.location?.address || room.location?.name ||
-                                                    room.address || 'Location not specified'}
-                                            </span>
-                                        </div>
-                                        <div className="flex flex-wrap gap-2 mb-4">
-                                            {room.accommodation_type && (
-                                                <span className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded">
-                                                    {room.accommodation_type}
-                                                </span>
-                                            )}
-                                            {room.gender_preference && (
-                                                <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">
-                                                    {room.gender_preference}
-                                                </span>
-                                            )}
-                                            {room.sharing_type && (
-                                                <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded">
-                                                    {room.sharing_type}
-                                                </span>
-                                            )}
-                                            {room.has_ac && (
-                                                <span className="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded">
-                                                    AC
-                                                </span>
-                                            )}
-                                        </div>
-                                        <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                                            {room.rating ? (
-                                                <div className="flex items-center">
-                                                    <FaStar className="text-yellow-400 mr-1" />
-                                                    <span className="font-medium">{parseFloat(room.rating).toFixed(1)}</span>
-                                                </div>
+                        <div className="relative">
+                            {/* Horizontal scroll container */}
+                            <div className="flex overflow-x-auto space-x-6 pb-4 hide-scrollbar" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+                                {rooms.slice(0, 6).map((room, index) => (
+                                    <motion.div
+                                        key={room.id || index}
+                                        initial={{ opacity: 0, y: 20 }}
+                                        whileInView={{ opacity: 1, y: 0 }}
+                                        viewport={{ once: true }}
+                                        transition={{ duration: 0.5, delay: index * 0.1 }}
+                                        className="flex-shrink-0 w-72 bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 group cursor-pointer"
+                                        onClick={() => room.id && navigate(`/rooms/${room.id}`)}
+                                    >
+                                        <div className="relative h-48 overflow-hidden">
+                                            {room.cover_photo_url ? (
+                                                <img
+                                                    src={room.cover_photo_url}
+                                                    alt={room.title || "Room"}
+                                                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                                                    onError={(e) => {
+                                                        e.target.src = '/images/room-placeholder.jpg';
+                                                        e.target.onerror = null;
+                                                    }}
+                                                />
                                             ) : (
-                                                <div className="text-gray-400 text-sm">No ratings</div>
+                                                <div className="w-full h-full bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center">
+                                                    <FaBed className="text-4xl text-gray-400" />
+                                                </div>
                                             )}
-                                            <Button
-                                                size="sm"
-                                                className="bg-[#5D8C68] hover:bg-[#4A6F57] text-white"
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    room.id && navigate(`/rooms/${room.id}`);
-                                                }}
-                                            >
-                                                View Details
-                                            </Button>
+                                            <div className="absolute top-3 left-3 bg-[#5D8C68] text-white text-xs font-bold px-3 py-1 rounded-full">
+                                                {room.is_available ? 'Available' : 'Booked'}
+                                            </div>
+                                            <div className="absolute bottom-3 right-3 bg-black/70 text-white text-lg font-bold px-3 py-1 rounded-lg">
+                                                ₹{room.rent || 'N/A'}/mo
+                                            </div>
                                         </div>
-                                    </div>
-                                </motion.div>
-                            ))}
+
+                                        <div className="p-5">
+                                            <h3 className="text-lg font-bold text-gray-800 mb-2 line-clamp-1">
+                                                {room.title || 'Room'}
+                                            </h3>
+                                            <div className="flex items-center text-gray-600 mb-3">
+                                                <FaMapMarkerAlt className="text-sm mr-1" />
+                                                <span className="text-sm truncate">
+                                                    {typeof room.location === 'string' ? room.location :
+                                                        room.location?.address || room.location?.name ||
+                                                        room.address || 'Location not specified'}
+                                                </span>
+                                            </div>
+                                            <div className="flex flex-wrap gap-2 mb-4">
+                                                {room.accommodation_type && (
+                                                    <span className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded">
+                                                        {room.accommodation_type}
+                                                    </span>
+                                                )}
+                                                {room.gender_preference && (
+                                                    <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">
+                                                        {room.gender_preference}
+                                                    </span>
+                                                )}
+                                                {room.sharing_type && (
+                                                    <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded">
+                                                        {room.sharing_type}
+                                                    </span>
+                                                )}
+                                                {room.has_ac && (
+                                                    <span className="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded">
+                                                        AC
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+                                                {room.rating ? (
+                                                    <div className="flex items-center">
+                                                        <FaStar className="text-yellow-400 mr-1" />
+                                                        <span className="font-medium">{parseFloat(room.rating).toFixed(1)}</span>
+                                                    </div>
+                                                ) : (
+                                                    <div className="text-gray-400 text-sm">No ratings</div>
+                                                )}
+                                                <Button
+                                                    size="sm"
+                                                    className="bg-[#5D8C68] hover:bg-[#4A6F57] text-white"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        if (room.room_id) {
+                                                            navigate(`/rooms/${room.room_id}`); // ✅ Changed
+                                                        }
+                                                    }}
+                                                >
+                                                    View Details
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    </motion.div>
+                                ))}
+                            </div>
                         </div>
                     ) : (
                         <motion.div
@@ -534,7 +543,7 @@ const HomePage = () => {
             </section>
 
             {/* Mess Services Section */}
-            <section className="bg-white py-16 sm:py-20">
+            <section className="bg-gradient-to-b from-white to-[#DCC8A8] py-8 sm:py-10">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <motion.div
                         initial={{ opacity: 0, y: 20 }}
@@ -544,114 +553,108 @@ const HomePage = () => {
                         className="text-center mb-12"
                     >
                         <h2 className="text-3xl sm:text-4xl font-bold text-gray-800 mb-4">
-                            Popular <span className="text-[#5D8C68]">Tiffin Services</span>
+                            Featured <span className="text-[#5D8C68]">Mess Services</span>
                         </h2>
                         <p className="text-gray-600 max-w-2xl mx-auto">
-                            Delicious home-style meals delivered daily near your location
+                            Discover quality food services with affordable pricing and excellent reviews
                         </p>
                     </motion.div>
 
                     {messServices.length > 0 ? (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                            {messServices.slice(0, 4).map((mess, index) => (
-                                <motion.div
-                                    key={mess.id || index}
-                                    initial={{ opacity: 0, y: 20 }}
-                                    whileInView={{ opacity: 1, y: 0 }}
-                                    viewport={{ once: true }}
-                                    transition={{ duration: 0.5, delay: index * 0.1 }}
-                                    className="bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 group cursor-pointer"
-                                    onClick={() => mess.id && navigate(`/mess/${mess.id}`)}
-                                >
-                                    <div className="relative h-48 overflow-hidden">
-                                        {mess.cover_photo_url ? (
-                                            <img
-                                                src={mess.cover_photo_url}
-                                                alt={mess.name || "Mess Service"}
-                                                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                                                onError={(e) => {
-                                                    e.target.src = '/images/mess-placeholder.jpg';
-                                                    e.target.onerror = null;
-                                                }}
-                                            />
-                                        ) : (
-                                            <div className="w-full h-full bg-gradient-to-br from-orange-100 to-orange-200 flex items-center justify-center">
-                                                <FaUtensils className="text-4xl text-orange-300" />
-                                            </div>
-                                        )}
-                                        <div className={`absolute top-3 left-3 text-white text-xs font-bold px-3 py-1 rounded-full ${mess.food_type === 'veg' ? 'bg-green-500' : 'bg-red-500'}`}>
-                                            {mess.food_type === 'veg' ? 'Vegetarian' : 'Non-Veg'}
-                                        </div>
-                                        <div className="absolute bottom-3 right-3 bg-black/70 text-white text-lg font-bold px-3 py-1 rounded-lg">
-                                            ₹{mess.price_per_month || 'N/A'}/mo
-                                        </div>
-                                    </div>
-
-                                    <div className="p-5">
-                                        <h3 className="text-lg font-bold text-gray-800 mb-2 line-clamp-1">
-                                            {mess.name || 'Mess Service'}
-                                        </h3>
-                                        <div className="flex items-center text-gray-600 mb-3">
-                                            <FaMapMarkerAlt className="text-sm mr-1" />
-                                            <span className="text-sm truncate">
-                                                {typeof mess.location === 'string' ? mess.location :
-                                                    mess.location?.address || mess.location?.name ||
-                                                    mess.address || 'Location not specified'}
-                                            </span>
-                                        </div>
-                                        {mess.menu && (
-                                            <div className="mb-4">
-                                                <div className="text-sm text-gray-700 mb-2 font-medium">Menu:</div>
-                                                <div className="flex flex-wrap gap-1">
-                                                    {mess.menu.vegItems && Array.isArray(mess.menu.vegItems) &&
-                                                        mess.menu.vegItems.slice(0, 3).map((item, idx) => (
-                                                            <span key={idx} className="text-xs bg-green-50 text-green-700 px-2 py-1 rounded">
-                                                                {item}
-                                                            </span>
-                                                        ))}
-                                                    {mess.menu.nonVegItems && Array.isArray(mess.menu.nonVegItems) &&
-                                                        mess.menu.nonVegItems.slice(0, 2).map((item, idx) => (
-                                                            <span key={idx} className="text-xs bg-red-50 text-red-700 px-2 py-1 rounded">
-                                                                {item}
-                                                            </span>
-                                                        ))}
-                                                    {Array.isArray(mess.menu) &&
-                                                        mess.menu.slice(0, 5).map((item, idx) => (
-                                                            <span key={idx} className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded">
-                                                                {item}
-                                                            </span>
-                                                        ))}
-                                                </div>
-                                            </div>
-                                        )}
-                                        {mess.timing && (
-                                            <div className="text-sm text-gray-600 mb-4">
-                                                <span className="font-medium">Timing:</span> {mess.timing}
-                                            </div>
-                                        )}
-                                        <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                                            {mess.rating ? (
-                                                <div className="flex items-center">
-                                                    <FaStar className="text-yellow-400 mr-1" />
-                                                    <span className="font-medium">{parseFloat(mess.rating).toFixed(1)}</span>
-                                                </div>
+                        <div className="relative">
+                            {/* Horizontal scroll container */}
+                            <div className="flex overflow-x-auto space-x-6 pb-4 hide-scrollbar" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+                                {messServices.slice(0, 6).map((mess, index) => (
+                                    <motion.div
+                                        key={mess.id || index}
+                                        initial={{ opacity: 0, y: 20 }}
+                                        whileInView={{ opacity: 1, y: 0 }}
+                                        viewport={{ once: true }}
+                                        transition={{ duration: 0.5, delay: index * 0.1 }}
+                                        className="flex-shrink-0 w-72 bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 group cursor-pointer"
+                                        onClick={() => mess.id && navigate(`/mess/${mess.id}`)}
+                                    >
+                                        <div className="relative h-48 overflow-hidden">
+                                            {mess.cover_photo_url ? (
+                                                <img
+                                                    src={mess.cover_photo_url}
+                                                    alt={mess.name || "Mess"}
+                                                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                                                    onError={(e) => {
+                                                        e.target.src = '/images/mess-placeholder.jpg';
+                                                        e.target.onerror = null;
+                                                    }}
+                                                />
                                             ) : (
-                                                <div className="text-gray-400 text-sm">No ratings</div>
+                                                <div className="w-full h-full bg-gradient-to-br from-orange-200 to-red-200 flex items-center justify-center">
+                                                    <FaUtensils className="text-4xl text-gray-400" />
+                                                </div>
                                             )}
-                                            <Button
-                                                size="sm"
-                                                className="bg-orange-500 hover:bg-orange-600 text-white"
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    mess.id && navigate(`/mess/${mess.id}`);
-                                                }}
-                                            >
-                                                View Menu
-                                            </Button>
+                                            <div className="absolute top-3 left-3 bg-[#5D8C68] text-white text-xs font-bold px-3 py-1 rounded-full">
+                                                {mess.status === 'approved' ? 'Verified' : mess.status || 'Active'}
+                                            </div>
+                                            <div className="absolute bottom-3 right-3 bg-black/70 text-white text-lg font-bold px-3 py-1 rounded-lg">
+                                                ₹{mess.pricing.monthlyTwoTime.fullTiffin || 'N/A'}/mo
+                                            </div>
                                         </div>
-                                    </div>
-                                </motion.div>
-                            ))}
+
+                                        <div className="p-5">
+                                            <h3 className="text-lg font-bold text-gray-800 mb-2 line-clamp-1">
+                                                {mess.name || 'Mess Service'}
+                                            </h3>
+                                            <div className="flex items-center text-gray-600 mb-3">
+                                                <FaMapMarkerAlt className="text-sm mr-1" />
+                                                <span className="text-sm truncate">
+                                                    {typeof mess.location === 'string' ? mess.location :
+                                                        mess.location?.address || mess.location?.name ||
+                                                        mess.address || 'Location not specified'}
+                                                </span>
+                                            </div>
+
+                                            <div className="flex flex-wrap gap-2 mb-4">
+                                                {mess.menu?.type && (
+                                                    <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded">
+                                                        {mess.menu.type}
+                                                    </span>
+                                                )}
+                                                {mess.service_type && (
+                                                    <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">
+                                                        {mess.service_type}
+                                                    </span>
+                                                )}
+                                                {mess.max_capacity && (
+                                                    <span className="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded">
+                                                        {mess.max_capacity} seats
+                                                    </span>
+                                                )}
+                                            </div>
+
+                                            <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+                                                {mess.rating ? (
+                                                    <div className="flex items-center">
+                                                        <FaStar className="text-yellow-400 mr-1" />
+                                                        <span className="font-medium">{parseFloat(mess.rating).toFixed(1)}</span>
+                                                    </div>
+                                                ) : (
+                                                    <div className="text-gray-400 text-sm">No ratings</div>
+                                                )}
+                                                <Button
+                                                    size="sm"
+                                                    className="bg-[#5D8C68] hover:bg-[#4A6F57] text-white"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        if (mess.mess_id) {
+                                                            navigate(`/mess/${mess.mess_id}`);
+                                                        }
+                                                    }}
+                                                >
+                                                    View Details
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    </motion.div>
+                                ))}
+                            </div>
                         </div>
                     ) : (
                         <motion.div
@@ -660,7 +663,7 @@ const HomePage = () => {
                             className="text-center py-12"
                         >
                             <FaUtensils className="text-6xl text-gray-300 mx-auto mb-4" />
-                            <h3 className="text-xl font-semibold text-gray-600 mb-2">No tiffin services found</h3>
+                            <h3 className="text-xl font-semibold text-gray-600 mb-2">No mess services found</h3>
                             <p className="text-gray-500 mb-6">
                                 {searchQuery ? 'Try a different search term' : 'No mess services available at the moment'}
                             </p>
@@ -681,10 +684,10 @@ const HomePage = () => {
                         >
                             <Button
                                 variant="outline"
-                                className="border-orange-500 text-orange-500 hover:bg-orange-500 hover:text-white px-8 py-3 rounded-xl"
+                                className="border-[#5D8C68] text-[#5D8C68] hover:bg-[#5D8C68] hover:text-white px-8 py-3 rounded-xl"
                                 onClick={() => navigate('/mess')}
                             >
-                                View All Tiffin Services ({messServices.length})
+                                View All Mess Services ({messServices.length})
                             </Button>
                         </motion.div>
                     )}
@@ -728,9 +731,9 @@ const HomePage = () => {
             </section>
 
             {/* Footer */}
-            <footer className="bg-[#1A3C34] text-white pt-12 pb-8">
+            <footer className="bg-[#1A3C34] text-white pt-8 pb-6">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-12">
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-6">
                         {/* Company Info */}
                         <div>
                             <h3 className="text-xl font-bold mb-4 flex items-center">
@@ -805,7 +808,7 @@ const HomePage = () => {
                     </div>
 
                     {/* Copyright */}
-                    <div className="border-t border-gray-700 pt-8 text-center">
+                    <div className="border-t border-gray-700 pt-2 text-center">
                         <div className="text-gray-400 text-sm">
                             © {new Date().getFullYear()} Dorm & Dish. All rights reserved.
                         </div>

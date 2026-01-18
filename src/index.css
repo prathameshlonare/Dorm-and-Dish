@@ -5,11 +5,14 @@
 @layer base {
   :root {
     /* Base Colors (Tumcha Finalized Palette) */
-    --background: 0 0% 100%;             /* White Background */
-    --foreground: 222.2 84% 4.9%;        /* Near-Black Text (Pure Black aivaji thoda soft) */
+    --background: 0 0% 100%;
+    /* White Background */
+    --foreground: 222.2 84% 4.9%;
+    /* Near-Black Text (Pure Black aivaji thoda soft) */
     --card: 0 0% 100%;
     --border: 214.3 31.8% 91.4%;
-    --ring: 95 24% 51%; /* Ring color set to Primary */
+    --ring: 95 24% 51%;
+    /* Ring color set to Primary */
     --input: 214.3 31.8% 91.4%;
     --radius: 0.5rem;
 
@@ -19,7 +22,8 @@
 
     /* Secondary: Gold/Yellow */
     --secondary: 45 100% 50%;
-    --secondary-foreground: 222.2 47.4% 11.2%; /* Dark text on yellow */
+    --secondary-foreground: 222.2 47.4% 11.2%;
+    /* Dark text on yellow */
 
     /* Destructive: Red */
     --destructive: 0 84.2% 60.2%;
@@ -41,4 +45,13 @@
   body {
     @apply bg-background text-foreground;
   }
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
