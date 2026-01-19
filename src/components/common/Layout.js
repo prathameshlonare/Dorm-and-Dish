@@ -57,7 +57,7 @@ const Layout = () => {
 
             {/* Header - Globally Transparent & Absolute */}
             <header className={cn(
-                "fixed top-0 left-0 right-0 bg-[#327b58] p-4 flex justify-between items-center z-40 transition-all duration-300",
+                "fixed top-0 left-0 right-0 bg-[#327b58] p-3 flex justify-between items-center z-40 transition-all duration-300",
                 isHomepage ? "text-white/90" : "text-white"
             )}>
                 <div className="flex items-center gap-4 justify-center">
@@ -69,7 +69,7 @@ const Layout = () => {
                                 size="icon"
                                 className={cn(
                                     "transition-colors duration-200",
-                                    isHomepage ? "text-white hover:bg-white/10" : "text-gray-800 hover:bg-gray-200"
+                                    isHomepage ? "text-white hover:bg-white/10" : "text-white hover:bg-white/10"
                                 )}
                             >
                                 <FaBars className="h-5 w-5" />
@@ -84,72 +84,40 @@ const Layout = () => {
                     {!isHomepage && <h1 className="text-xl font-semibold hidden md:block">{headerTitle}</h1>}
 
                     {/* Navigation Menu (Home / About / Explore) */}
-                    {/* Navigation Menu (Home / Rooms / Mess / About) */}
-                    <div className="hidden md:flex items-center gap-1 flex-1 justify-center">
-                        <NavigationMenu className="flex items-center gap-1">
-                            <NavigationMenuList>
-                                <NavigationMenuItem>
-                                    <NavigationMenuLink asChild>
-                                        <Link
-                                            to="/homepage"
-                                            className={cn(
-                                                "text-lg font-semibold transition-colors px-5 py-2.5 rounded-xl hover:bg-white/30",
-                                                location.pathname === '/homepage' || location.pathname === '/'
-                                                    ? "text-white bg-white/20 hover:bg-white/30"
-                                                    : "text-white hover:bg-white/20"
-                                            )}
-                                        >
-                                            Home
-                                        </Link>
-                                    </NavigationMenuLink>
-                                </NavigationMenuItem>
-                                <NavigationMenuItem>
-                                    <NavigationMenuLink asChild>
-                                        <Link
-                                            to="/rooms"
-                                            className={cn(
-                                                "text-lg font-semibold transition-colors px-5 py-2.5 rounded-xl hover:bg-white/30",
-                                                location.pathname.startsWith('/rooms')
-                                                    ? "text-white bg-white/20 hover:bg-white/30"
-                                                    : "text-white hover:bg-white/20"
-                                            )}
-                                        >
-                                            Rooms
-                                        </Link>
-                                    </NavigationMenuLink>
-                                </NavigationMenuItem>
-                                <NavigationMenuItem>
-                                    <NavigationMenuLink asChild>
-                                        <Link
-                                            to="/mess"
-                                            className={cn(
-                                                "text-lg font-semibold transition-colors px-5 py-2.5 rounded-xl hover:bg-white/30",
-                                                location.pathname.startsWith('/mess')
-                                                    ? "text-white bg-white/20 hover:bg-white/30"
-                                                    : "text-white hover:bg-white/20"
-                                            )}
-                                        >
-                                            Mess
-                                        </Link>
-                                    </NavigationMenuLink>
-                                </NavigationMenuItem>
-                                <NavigationMenuItem>
-                                    <NavigationMenuLink asChild>
-                                        <Link
-                                            to="/about"
-                                            className={cn(
-                                                "text-lg font-semibold transition-colors px-5 py-2.5 rounded-xl hover:bg-white/30",
-                                                location.pathname === '/about'
-                                                    ? "text-white bg-white/20 hover:bg-white/30"
-                                                    : "text-white hover:bg-white/20"
-                                            )}
-                                        >
-                                            About
-                                        </Link>
-                                    </NavigationMenuLink>
-                                </NavigationMenuItem>
-                            </NavigationMenuList>
-                        </NavigationMenu>
+                    <div className="hidden md:flex items-center gap-2 flex-1 justify-center">
+
+                        <Button
+                            asChild
+                            variant={(location.pathname === '/' || location.pathname.startsWith('/homepage')) ? "nav-active" : "nav-link"}
+                            size="nav"
+                        >
+                            <Link to="/homepage">Home</Link>
+                        </Button>
+
+                        <Button
+                            asChild
+                            variant={location.pathname.startsWith('/rooms') ? "nav-active" : "nav-link"}
+                            size="nav"
+                        >
+                            <Link to="/rooms">Rooms</Link>
+                        </Button>
+
+                        <Button
+                            asChild
+                            variant={location.pathname.startsWith('/mess') ? "nav-active" : "nav-link"}
+                            size="nav"
+                        >
+                            <Link to="/mess">Mess</Link>
+                        </Button>
+
+                        <Button
+                            asChild
+                            variant={location.pathname.startsWith('/about') ? "nav-active" : "nav-link"}
+                            size="nav"
+                        >
+                            <Link to="/about">About</Link>
+                        </Button>
+
                     </div>
                 </div>
 
