@@ -50,11 +50,11 @@ const ForgotPassword = () => {
     };
 
     // Background image URL (from your original)
-    const backgroundImageUrl = "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80";
+    const backgroundImageUrl = "https://cdn.itsoverflowing.com/wp-content/uploads/2024/12/Minimalist-Design-2.jpg";
 
     // 🔁 REVERSED GRADIENT: light on LEFT → dark on RIGHT
     const gradientBackgroundStyle = {
-        background: `linear-gradient(135deg, #D0E7D2 0%, #B0D9B1 25%, #79AC78 50%, #618264 75%, #3A5F3A 100%)`,
+        background: `linear-gradient(135deg, #A9BA9D 0%, #7F9C7F 25%, #547E61 50%, #2A6043 75%, #004225 100%)`,
     };
 
     // Subtle glossy overlay (unchanged)
@@ -76,7 +76,7 @@ const ForgotPassword = () => {
             {/* Main Card */}
             <Card className="w-full max-w-4xl overflow-hidden rounded-2xl shadow-xl border border-gray-200 bg-white flex flex-col md:flex-row min-h-[520px]">
                 {/* Left Side: Image with overlay (now over light background) */}
-                <div 
+                <div
                     className="md:w-1/2 p-8 md:p-12 rounded-l-2xl flex flex-col justify-center text-white relative"
                     style={{
                         backgroundImage: `url(${backgroundImageUrl})`,
@@ -86,7 +86,7 @@ const ForgotPassword = () => {
                     }}
                 >
                     <div className="absolute inset-0 bg-black bg-opacity-40"></div>
-                    <div 
+                    <div
                         className="absolute inset-0 opacity-30"
                         style={{
                             background: `radial-gradient(circle at 20% 20%, rgba(255,255,255,0.4), transparent 40%)`
@@ -145,16 +145,16 @@ const ForgotPassword = () => {
 
                                 <Button
                                     type="submit"
-                                    className="w-full h-10 bg-[#79AC78] hover:bg-[#618264] text-white font-medium text-sm rounded-lg transition-all mt-4"
+                                    className="w-full h-10 bg-[#A1CB9A] hover:bg-[#7BAB6F] text-white font-medium text-sm rounded-lg transition-all mt-4"
                                 >
-                                    SEND VERIFICATION CODE
+                                    {step === 1 ? 'SEND VERIFICATION CODE' : 'CONFIRM & RESET'}
                                 </Button>
 
                                 <p className="text-center text-xs text-gray-500 mt-4">
                                     <button
                                         type="button"
                                         onClick={() => navigate('/login')}
-                                        className="text-[#618264] hover:text-[#79AC78] font-medium flex items-center justify-center gap-1"
+                                        className="text-[#496D42] hover:text-[#619158] font-medium flex items-center justify-center gap-1"
                                     >
                                         ← Back to Sign in
                                     </button>
@@ -203,14 +203,14 @@ const ForgotPassword = () => {
                                     <button
                                         type="button"
                                         onClick={() => setStep(1)}
-                                        className="text-[#618264] hover:text-[#79AC78] font-medium"
+                                        className="text-[#496D42] hover:text-[#619158] font-medium"
                                     >
                                         Resend Code
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => navigate('/login')}
-                                        className="text-[#618264] hover:text-[#79AC78] font-medium"
+                                        className="text-[#496D42] hover:text-[#619158] font-medium"
                                     >
                                         Back to Sign in
                                     </button>

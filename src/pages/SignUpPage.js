@@ -71,11 +71,10 @@ const SignUpPage = () => {
         }
     };
 
-    const backgroundImageUrl = "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80";
-
+    const backgroundImageUrl ="https://cdn.discordapp.com/attachments/1351548932186181632/1462745461117943922/1768816087539.jpg?ex=696f4f5e&is=696dfdde&hm=19cb52fa447970231f4b7b9448e80867d5d457468d5b7e92798f8af5dd4d85b2&";
     // ✨ NEW REVERSED GRADIENT: Light on LEFT → Dark on RIGHT
     const gradientBackgroundStyle = {
-        background: `linear-gradient(135deg, #C9E1C5 0%, #A1CB9A 25%, #7BAB6F 50%, #619158 75%, #496D42 100%)`,
+        background: `linear-gradient(135deg, #A9BA9D 0%, #7F9C7F 25%, #547E61 50%, #2A6043 75%, #004225 100%)`,
     };
 
     // ✨ Subtle Glossy Overlay
