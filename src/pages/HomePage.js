@@ -772,8 +772,8 @@ const HomePage = () => {
                             <ul className="space-y-2">
                                 <li><Link to="/rooms" className="text-gray-400 hover:text-white transition-colors">Find Rooms</Link></li>
                                 <li><Link to="/mess" className="text-gray-400 hover:text-white transition-colors">Find Tiffin</Link></li>
-                                <li><Link to="/list-room" className="text-gray-400 hover:text-white transition-colors">List Your Property</Link></li>
-                                <li><Link to="/list-mess" className="text-gray-400 hover:text-white transition-colors">Register Mess</Link></li>
+                                <li><Link to="/dashboard/create-room" className="text-gray-400 hover:text-white transition-colors">List Your Property</Link></li>
+                                <li><Link to="/dashboard/create-mess" className="text-gray-400 hover:text-white transition-colors">Register Mess</Link></li>
                             </ul>
                         </div>
 

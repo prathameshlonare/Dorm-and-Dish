@@ -24,7 +24,9 @@ const OwnerMessPage = lazy(() => import('./pages/OwnerMessPage'));
 // NEW: Profile Completion Page
 const ProfileCompletePage = lazy(() => import('./components/profile/ProfileCompletePage'));
 const ProfileViewPage = lazy(() => import('./components/profile/ProfileViewPage'));
-
+const AboutPage = lazy(() => import('./pages/AboutPage'));
+const HelpPage = lazy(() => import('./pages/HelpPage'));
+const ContactPage = lazy(() => import('./pages/ContactPage'));
 
 // Lazy Load Admin Components
 const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard'));
@@ -65,7 +67,12 @@ function App() {
               <Route path="/rooms/:itemId" element={<RoomDetailPage />} />
               <Route path="/mess/:itemId" element={<MessDetailPage />} />
 
-{/* PROFILE COMPLETION PAGE — NEW ROUTE */}
+              {/* Other page route */}
+              <Route path="/about" element={<AboutPage />} />
+              <Route path="/help" element={<HelpPage />} />
+              <Route path="/contact" element={<ContactPage />} />
+
+              {/* PROFILE COMPLETION PAGE — NEW ROUTE */}
               <Route
                 path="/profile/edit"
                 element={
@@ -161,14 +168,14 @@ function App() {
               <Route path="/admin/bookings" element={<ProtectedRoute roles={['admin']}><BookingsManagement /></ProtectedRoute>} />
             </Route>
 
-{/* Generic Dashboard Route - Redirect based on user role */}
-            <Route 
-                path="/dashboard" 
-                element={
-                    <ProtectedRoute>
-                        <DashboardRedirect />
-                    </ProtectedRoute>
-                } />
+            {/* Generic Dashboard Route - Redirect based on user role */}
+            <Route
+              path="/dashboard"
+              element={
+                <ProtectedRoute>
+                  <DashboardRedirect />
+                </ProtectedRoute>
+              } />
 
             {/* 404 Route */}
             <Route path="/404" element={<NotFoundPage />} />
