@@ -350,7 +350,7 @@ const ProfileCompletePage = () => {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">Phone No. *</label>
-                                    <input type="tel" name="phone" value={formData.personal.phone} onChange={handlePersonalChange} className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:outline-none bg-gray-50" disabled />
+                                    <input type="tel" name="phone" value={formData.personal.phone} onChange={handlePersonalChange} className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:outline-none bg-white"  />
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">Alternative No.</label>
@@ -359,7 +359,7 @@ const ProfileCompletePage = () => {
                             </div>
                             <div className="mt-4">
                                 <label className="block text-sm font-medium text-gray-700 mb-1">Personal Address *</label>
-                                <input name="address" value={formData.personal.address} onChange={handlePersonalChange} className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:outline-none bg-gray-50" rows="2" disabled />
+                                <input name="address" value={formData.personal.address} onChange={handlePersonalChange} className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:outline-none bg-white" rows="2"  />
                             </div>
                             <div className="mt-4">
                                 <label className="block text-sm font-medium text-gray-700 mb-1">College Name *</label>
@@ -374,7 +374,7 @@ const ProfileCompletePage = () => {
                                 <div className="flex gap-4 mt-2">
                                     {["male", "female", "other"].map((gender) => (
                                         <label key={gender} className="flex items-center">
-                                            <input type="radio" name="gender" value={gender} checked={formData.personal.gender === gender} onChange={handlePersonalChange} className="mr-2 accent-green-600" disabled />
+                                            <input type="radio" name="gender" value={gender} checked={formData.personal.gender === gender} onChange={handlePersonalChange} className="mr-2 accent-green-600"  />
                                             {gender.charAt(0).toUpperCase() + gender.slice(1)}
                                         </label>
                                     ))}
