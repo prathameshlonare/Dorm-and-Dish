@@ -8,6 +8,7 @@ import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
+import forgotPasswordImage from "../assets/forget_password.png";
 
 const ForgotPassword = () => {
     const [step, setStep] = useState(1);
@@ -50,7 +51,8 @@ const ForgotPassword = () => {
     };
 
     // Background image URL (from your original)
-    const backgroundImageUrl = "https://cdn.itsoverflowing.com/wp-content/uploads/2024/12/Minimalist-Design-2.jpg";
+    // Use local image from assets folder
+    const backgroundImageUrl = forgotPasswordImage;
 
     // 🔁 REVERSED GRADIENT: light on LEFT → dark on RIGHT
     const gradientBackgroundStyle = {

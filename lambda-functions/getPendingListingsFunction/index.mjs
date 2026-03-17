@@ -1,0 +1,69 @@
+import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import { DynamoDBDocumentClient, ScanCommand } from "@aws-sdk/lib-dynamodb";
+
+const client = new DynamoDBClient({ region: "eu-north-1" });
+const docClient = DynamoDBDocumentClient.from(client);
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token"
+};
+
+export const handler = async (event) => {
+  try {
+    // Security Check: Fakt admin he call karu shakto
+    const userGroups = event.requestContext.authorizer.claims['cognito:groups'] || [];
+    if (!userGroups.includes('admin')) {
+      return {
+        statusCode: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        body: JSON.stringify({ message: "Forbidden: Only admins can access this resource." }),
+      };
+    }
+
+    // --- NAVIN LOGIC ---
+
+    // 1. Scan the Rooms table for pending items
+    const roomsParams = {
+      TableName: "Rooms",
+      FilterExpression: "#st = :statusValue",
+      ExpressionAttributeNames: { "#st": "status" },
+      ExpressionAttributeValues: { ":statusValue": "pending" }
+    };
+    const roomsCommand = new ScanCommand(roomsParams);
+    const roomsResponse = await docClient.send(roomsCommand);
+    // Add an itemType to each room object
+    const pendingRooms = roomsResponse.Items.map(item => ({ ...item, itemType: 'room' }));
+
+
+    // 2. Scan the Mess table for pending items
+    const messParams = {
+      TableName: "Mess",
+      FilterExpression: "#st = :statusValue",
+      ExpressionAttributeNames: { "#st": "status" },
+      ExpressionAttributeValues: { ":statusValue": "pending" }
+    };
+    const messCommand = new ScanCommand(messParams);
+    const messResponse = await docClient.send(messCommand);
+    // Add an itemType to each mess object
+    const pendingMess = messResponse.Items.map(item => ({ ...item, itemType: 'mess' }));
+
+    // 3. Combine both results into a single array
+    const allPendingListings = [...pendingRooms, ...pendingMess];
+
+
+    return {
+      statusCode: 200,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      body: JSON.stringify(allPendingListings),
+    };
+
+  } catch (error) {
+    console.error(error);
+    return {
+      statusCode: 500,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      body: JSON.stringify({ message: "Error fetching pending listings.", error: error.message }),
+    };
+  }
+};

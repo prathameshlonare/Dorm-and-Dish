@@ -1,7 +1,7 @@
 import { get, post, put, del } from '@aws-amplify/api';
 import { fetchAuthSession } from '@aws-amplify/core';
 
-const API_NAME = 'StudentAccommodationAPI';
+const API_NAME = process.env.REACT_APP_API_NAME;
 
 // ===== 1. AUTH TOKEN HELPER =====
 // Ha function authentication token aanun deto.
@@ -72,8 +72,6 @@ async function apiRequest(method, path, body = null, requireAuth = true) {
         return data;
 
     } catch (error) {
-        console.error(`API Error on path [${path}]:`, error);
-
         // Frontend var `toast` madhe dakhvnya sathi ha error throw kara.
         // `error.message` madhe apan banavlela custom error asel.
         throw new Error(error.message || 'A network error occurred. Please check your connection.');
@@ -156,10 +154,15 @@ export const getBookingsForStudent = () => {
     return apiRequest(get, '/bookings/student', null, true); // requireAuth: true
 };
 
-export const updateBookingStatus = (bookingId, newStatus) => {
+export const updateBookingStatus = (bookingId, newStatus, reason = '') => {
     const path = `/bookings/${bookingId}`;
-    const body = { newStatus };
+    const body = { newStatus, reason };
     return apiRequest(put, path, body, true); // requireAuth: true
+};
+
+export const confirmPayment = (bookingId, paymentMethod = 'card') => {
+    // Use existing updateBookingStatus endpoint with action parameter
+    return updateBookingStatus(bookingId, 'confirmed', 'payment_completed');
 };
 
 export const getPendingListings = () => {

@@ -40,9 +40,19 @@ export const AuthProvider = ({ children }) => {
                 ? `${attributes.given_name} ${attributes.family_name}`
                 : (attributes?.given_name || attributes?.family_name || username);
 
-// 🔹 FIXED: Check session storage for profile completion status
-            // This allows proper state management without causing loops
-            const isComplete = sessionStorage.getItem('profileCompleted') === 'true';
+// 🔹 FIXED: Check local storage for profile completion status (persists better)
+            // Also check sessionStorage as fallback
+            const localComplete = localStorage.getItem('profileCompleted') === 'true';
+            const sessionComplete = sessionStorage.getItem('profileCompleted') === 'true';
+            const isComplete = localComplete || sessionComplete;
+            
+            // Sync both storages
+            if (localComplete) sessionStorage.setItem('profileCompleted', 'true');
+            if (sessionComplete) localStorage.setItem('profileCompleted', 'true');
+            
+            console.log("AuthContext - localStorage profileCompleted:", localStorage.getItem('profileCompleted'));
+            console.log("AuthContext - sessionStorage profileCompleted:", sessionComplete);
+            console.log("AuthContext - setting profileComplete:", isComplete);
 
             setUser({
                 username,
@@ -82,12 +92,25 @@ export const AuthProvider = ({ children }) => {
 
 // 🔹 NEW: Function to update profile completion status
     const updateProfileStatus = (isComplete) => {
-        setUser(prev => ({ ...prev, profileComplete: isComplete }));
+        console.log("updateProfileStatus called with:", isComplete);
+        
+        // Set both localStorage and sessionStorage for persistence
         if (isComplete) {
+            console.log("Setting localStorage and sessionStorage to 'true'");
+            localStorage.setItem('profileCompleted', 'true');
             sessionStorage.setItem('profileCompleted', 'true');
         } else {
+            localStorage.removeItem('profileCompleted');
             sessionStorage.removeItem('profileCompleted');
         }
+        
+        // Then update the user state
+        setUser(prev => {
+            if (!prev) return prev;
+            const updatedUser = { ...prev, profileComplete: isComplete };
+            console.log("AuthContext - updated user profileComplete:", updatedUser.profileComplete);
+            return updatedUser;
+        });
     };
 
     return (

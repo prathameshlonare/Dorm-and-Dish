@@ -63,25 +63,33 @@ const OwnerBookings = () => {
         const statusLower = status ? status.toLowerCase() : 'unknown';
         let variant = "secondary";
         let icon = null;
+        let displayText = status;
 
         if (statusLower === 'pending') {
             variant = "warning";
             icon = <Clock className="h-3 w-3 mr-1" />;
+        } else if (statusLower === 'approved_by_owner') {
+            variant = "default";
+            icon = <Check className="h-3 w-3 mr-1" />;
+            displayText = "Approved - Awaiting Payment";
         } else if (statusLower === 'confirmed') {
             variant = "success";
             icon = <Check className="h-3 w-3 mr-1" />;
+            displayText = "Confirmed & Paid";
         } else if (statusLower === 'cancelled' || statusLower === 'rejected') {
             variant = "destructive";
             icon = <X className="h-3 w-3 mr-1" />;
+            displayText = statusLower === 'rejected' ? "Rejected" : "Cancelled";
         } else if (statusLower === 'expired') {
             variant = "outline";
             icon = <AlertCircle className="h-3 w-3 mr-1" />;
+            displayText = "Expired";
         }
 
         return (
             <Badge variant={variant} className="flex items-center py-1 px-2 text-xs font-medium">
                 {icon}
-                {status}
+                {displayText}
             </Badge>
         );
     };
@@ -141,9 +149,9 @@ const OwnerBookings = () => {
             <DropdownMenuContent align="end">
                 {booking.status === 'pending' && (
                     <>
-                        <DropdownMenuItem onClick={() => handleUpdateStatus(booking.booking_id, 'confirmed')}>
+                        <DropdownMenuItem onClick={() => handleUpdateStatus(booking.booking_id, 'approved_by_owner')}>
                             <Check className="mr-2 h-4 w-4 text-green-500" />
-                            Approve Booking
+                            Approve for Payment
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => setOpenReject(booking.booking_id)} className="text-red-600 focus:text-red-600">
                             <X className="mr-2 h-4 w-4 text-red-500" />
@@ -161,7 +169,9 @@ const OwnerBookings = () => {
 
     // Filter and search logic
     const filteredBookings = bookings.filter(booking => {
-        const matchesFilter = activeFilter === 'all' || booking.status?.toLowerCase() === activeFilter;
+        const statusLower = booking.status?.toLowerCase();
+        const normalizedStatus = statusLower === 'approved_by_owner' ? 'approved' : statusLower;
+        const matchesFilter = activeFilter === 'all' || normalizedStatus === activeFilter;
         const matchesSearch = booking.itemName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
             booking.studentName?.toLowerCase().includes(searchQuery.toLowerCase());
         return matchesFilter && matchesSearch;
@@ -237,7 +247,7 @@ const OwnerBookings = () => {
 
             {/* Status Filters */}
             <div className="flex flex-wrap gap-2 mb-6">
-                {["All", "Pending", "Confirmed", "Cancelled", "Expired"].map((status) => (
+                {["All", "Pending", "Approved", "Confirmed", "Cancelled", "Expired"].map((status) => (
                     <Button
                         key={status}
                         variant={activeFilter === status.toLowerCase() ? "default" : "outline"}
@@ -309,7 +319,7 @@ const OwnerBookings = () => {
                                 <div className="flex items-center justify-between">
                                     <div className="flex flex-col">
                                         <StatusBadge status={booking.status} />
-                                        {booking.status.toLowerCase() === 'confirmed' && booking.expiryTime && (
+                                        {(booking.status.toLowerCase() === 'approved_by_owner' || booking.status.toLowerCase() === 'confirmed') && booking.expiryTime && (
                                             <CountdownTimer expiryTime={booking.expiryTime} />
                                         )}
                                     </div>
@@ -322,10 +332,10 @@ const OwnerBookings = () => {
                                         <Button
                                             variant="default"
                                             className="flex-1 bg-green-600 hover:bg-green-700 text-white"
-                                            onClick={() => handleUpdateStatus(booking.booking_id, 'confirmed')}
+                                            onClick={() => handleUpdateStatus(booking.booking_id, 'approved_by_owner')}
                                         >
                                             <Check className="h-4 w-4 mr-2" />
-                                            Approve
+                                            Approve for Payment
                                         </Button>
                                         <Button
                                             variant="destructive"

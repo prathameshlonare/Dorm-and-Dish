@@ -267,6 +267,7 @@ const MessDetailPage = () => {
     const [item, setItem] = useState(null);
     const [loading, setLoading] = useState(true);
     const [startDate, setStartDate] = useState('');
+    const [bookingNote, setBookingNote] = useState('');
     const [bookingMessage, setBookingMessage] = useState('');
     const [selectedOption, setSelectedOption] = useState(null);
     const [showModal, setShowModal] = useState(false);
@@ -366,11 +367,13 @@ const MessDetailPage = () => {
                 itemId,
                 itemType: 'mess',
                 startDate,
-                pricingOption: selectedOption
+                pricingOption: selectedOption,
+                note: bookingNote
             };
             const response = await createBooking(bookingData);
             toast.success("Booking request sent! Owner will respond within 24 hours.");
             setShowModal(false);
+            setBookingNote('');
             setBookingMessage('');
         } catch (error) {
             toast.error(error.message || 'Failed to send request.');
@@ -564,6 +567,17 @@ const MessDetailPage = () => {
                                 required
                                 min={new Date().toISOString().split('T')[0]}
                                 className={startDate ? "border-green-500" : "border-gray-300"}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="note">Message to Owner (Optional)</Label>
+                            <textarea
+                                id="note"
+                                className="w-full p-3 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+                                rows={3}
+                                placeholder="Introduce yourself or ask any questions..."
+                                value={bookingNote}
+                                onChange={(e) => setBookingNote(e.target.value)}
                             />
                         </div>
                         <p className="text-sm text-gray-600 bg-green-50 p-3 rounded-lg">

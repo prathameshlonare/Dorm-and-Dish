@@ -25,12 +25,20 @@ const ProtectedRoute = ({ children, roles, mandatoryCheck }) => {
     }
 
     // If roles are required, check if user has at least one of them.
-    const userHasRequiredRole = roles && user?.groups ?
-        user.groups.some(role => roles.includes(role)) : true;
+    // Check both cognito:groups and custom:role attribute
+    if (roles && roles.length > 0) {
+        const userGroups = user?.groups || [];
+        // Default to 'student' if no role is set (similar to Layout.js)
+        const userRole = user?.role || user?.attributes?.['custom:role'] || 'student';
+        
+        const userHasRequiredRole = roles.some(role => 
+            userGroups.includes(role) || userRole.toLowerCase() === role.toLowerCase()
+        );
 
-    if (!userHasRequiredRole) {
-        // Redirect to a 'Not Found' or 'Unauthorized' page
-        return <Navigate to="/404" replace />;
+        if (!userHasRequiredRole) {
+            // Redirect to a 'Not Found' or 'Unauthorized' page
+            return <Navigate to="/404" replace />;
+        }
     }
 
     return children;

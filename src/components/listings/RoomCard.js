@@ -6,7 +6,7 @@ import { Card, CardContent } from "../ui/card";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 
-const RoomCard = ({ room }) => {
+const RoomCard = ({ room, showAvailability = false }) => {
     // Basic details kadhun ghya
     const {
         room_id,
@@ -17,8 +17,17 @@ const RoomCard = ({ room }) => {
         facilities = [],
         location,
         rating = 4.5,
-        verified = false
+        verified = false,
+        is_available,
+        availability
     } = room;
+
+    // Check if room is available - handle both boolean and string values
+    const isAvailable = (is_available !== undefined && is_available !== false && is_available !== 'false') 
+        ? true 
+        : (availability !== undefined && availability !== false && availability !== 'false')
+            ? true 
+            : false;
 
     // Kahi mukhya facilities dakhva
     const mainFacilities = facilities.slice(0, 3);
@@ -29,31 +38,22 @@ const RoomCard = ({ room }) => {
 
     return (
         <Card className="overflow-hidden shadow-md hover:shadow-lg transition-shadow duration-300 group border border-gray-200 bg-white h-full flex flex-col">
-            <div className="relative">
+            <div className="relative h-48 min-h-[200px] overflow-hidden">
                 {/* Image */}
-                <Link to={`/room/${room_id}`} className="block">
+                <Link to={`/rooms/${room_id}`} className="block h-full">
                     {cover_photo_url ? (
                         <img
                             src={cover_photo_url}
                             alt={title || 'Room Image'}
-                            className="w-full h-52 object-cover"
+                            className="w-full h-48 object-cover"
                             loading='lazy'
                         />
                     ) : (
-                        <div className="w-full h-52 bg-gray-200 flex items-center justify-center">
+                        <div className="w-full h-full min-h-[200px] bg-gray-200 flex items-center justify-center">
                             <span className="text-gray-500">No Image Available</span>
                         </div>
                     )}
                 </Link>
-
-                {/* Rating Badge (top left) */}
-                <Badge
-                    variant="secondary"
-                    className="absolute top-3 left-3 bg-green-900/80 text-white font-bold border-none text-sm py-1 px-3 flex items-center gap-1"
-                >
-                    <FaStar className="w-3 h-3" />
-                    {rating.toFixed(1)}
-                </Badge>
 
                 {/* Price on image (bottom left) */}
                 <div className="absolute bottom-3 left-3 bg-black/60 text-white text-sm font-semibold px-2 py-1 rounded">
@@ -68,26 +68,42 @@ const RoomCard = ({ room }) => {
                         </svg>
                     </button>
                 </div>
+
+                {/* Availability Badge (top left) */}
+                {showAvailability && (
+                    <Badge
+                        variant={isAvailable ? "secondary" : "destructive"}
+                        className={`absolute top-3 left-3 font-bold border-none text-xs py-1 px-2 flex items-center gap-1 ${isAvailable ? 'bg-green-600 text-white' : 'bg-red-600 text-white'}`}
+                    >
+                        {isAvailable ? 'Available' : 'Unavailable'}
+                    </Badge>
+                )}
             </div>
 
             {/* Card Content */}
-            <CardContent className="p-4 space-y-2 flex-grow">
-                {/* Title */}
-                <div className="flex justify-between items-start">
-                    <h3 className="text-lg font-bold text-gray-800 group-hover:text-primary transition-colors">
-                        <Link to={`/room/${room_id}`}>{title}</Link>
+            <CardContent className="p-3 space-y-2 flex-grow overflow-hidden">
+                {/* Title with Rating on right */}
+                <div className="flex justify-between items-start gap-2">
+                    <h3 className="text-lg font-bold text-gray-800 group-hover:text-primary transition-colors truncate flex-1">
+                        <Link to={`/rooms/${room_id}`}>{title}</Link>
                     </h3>
-                    {verified && (
-                        <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200 text-xs">
-                            VERIFIED
-                        </Badge>
-                    )}
+                    <div className="flex items-center gap-1 bg-green-900/80 text-white font-bold text-sm py-1 px-2 rounded flex-shrink-0">
+                        <FaStar className="w-3 h-3" />
+                        {rating.toFixed(1)}
+                    </div>
                 </div>
+
+                {/* Verified Badge */}
+                {verified && (
+                    <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200 text-xs w-fit">
+                        VERIFIED
+                    </Badge>
+                )}
 
                 {/* Location */}
                 <div className="flex items-center gap-1 text-gray-600 text-sm">
-                    <FaMapMarkerAlt className="w-4 h-4 text-green-700" />
-                    <span>
+                    <FaMapMarkerAlt className="w-4 h-4 text-green-700 flex-shrink-0" />
+                    <span className="truncate">
                         {location?.address
                             ? location.address
                             : typeof location === 'string'
@@ -97,13 +113,13 @@ const RoomCard = ({ room }) => {
                 </div>
 
                 {/* Room Type and Key Feature */}
-                <div className="flex items-center gap-4 mt-2">
-                    <div className="flex items-center gap-1 text-sm text-gray-600">
-                        <RoomTypeIcon className="w-4 h-4 text-green-700" />
+                <div className="flex items-center gap-2 mt-1 overflow-hidden">
+                    <div className="flex items-center gap-1 text-sm text-gray-600 whitespace-nowrap">
+                        <RoomTypeIcon className="w-4 h-4 text-green-700 flex-shrink-0" />
                         <span className="capitalize">{roomType} Sharing</span>
                     </div>
-                    <div className="flex items-center gap-1 text-sm text-gray-600">
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-green-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <div className="flex items-center gap-1 text-sm text-gray-600 whitespace-nowrap">
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-green-700 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H7m1 0V4" />
                         </svg>
                         <span>Wardrobe</span>
@@ -111,12 +127,12 @@ const RoomCard = ({ room }) => {
                 </div>
 
                 {/* Facilities */}
-                <div className="flex flex-wrap items-center gap-2 mt-3">
+                <div className="flex flex-wrap items-center gap-1 mt-2 overflow-hidden">
                     {mainFacilities.map((facility, index) => (
                         <Badge
                             key={index}
                             variant="outline"
-                            className="py-1 px-2 font-normal text-xs flex items-center gap-1"
+                            className="py-0.5 px-1.5 font-normal text-xs flex items-center gap-1"
                         >
                             {facility === 'Wifi' && <FaWifi className="w-3 h-3" />}
                             {facility === 'Electric' && <FaBolt className="w-3 h-3" />}
@@ -125,22 +141,29 @@ const RoomCard = ({ room }) => {
                         </Badge>
                     ))}
                     {remainingCount > 0 && (
-                        <Badge variant="outline" className="py-1 px-2 font-normal text-xs">
-                            +{remainingCount} more
+                        <Badge variant="outline" className="py-0.5 px-1.5 font-normal text-xs">
+                            +{remainingCount}
                         </Badge>
                     )}
                 </div>
 
                 {/* View Details Button */}
-                <Link to={`/room/${room_id}`} className="block w-full mt-auto">
+                <Link to={`/rooms/${room_id}`} className="block w-full mt-auto">
                     <Button
                         variant="default"
-                        className="w-full bg-green-700 hover:bg-green-800 text-white font-semibold rounded-lg py-2 flex items-center justify-center gap-2"
+                        className={`w-full font-semibold rounded-lg py-2 flex items-center justify-center gap-2 ${isAvailable ? 'bg-green-700 hover:bg-green-800 text-white' : 'bg-gray-400 hover:bg-gray-500 text-white'}`}
+                        disabled={!isAvailable}
                     >
-                        View Details
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                        </svg>
+                        {isAvailable ? (
+                            <>
+                                View Details
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                                </svg>
+                            </>
+                        ) : (
+                            'Unavailable'
+                        )}
                     </Button>
                 </Link>
             </CardContent>

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, useInView } from 'framer-motion';
 import { getRooms, getMess } from '../api/listingService';
 import Spinner from '../components/common/Spinner';
 import { FaUtensils, FaBed, FaUsers, FaBuilding, FaSearch, FaFilter, FaMapMarkerAlt, FaStar, FaPhone, FaEnvelope } from 'react-icons/fa';
@@ -12,10 +12,36 @@ import { Skeleton } from "../components/ui/skeleton";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '../components/ui/accordion';
 import RoomCard from '../components/listings/RoomCard';
 
+const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+
+const getCachedData = (key) => {
+    try {
+        const cached = sessionStorage.getItem(key);
+        if (!cached) return null;
+        
+        const { data, timestamp } = JSON.parse(cached);
+        if (Date.now() - timestamp < CACHE_DURATION) {
+            return data;
+        }
+        return null;
+    } catch {
+        return null;
+    }
+};
+
+const setCachedData = (key, data) => {
+    try {
+        sessionStorage.setItem(key, JSON.stringify({ data, timestamp: Date.now() }));
+    } catch {
+        // Ignore storage errors
+    }
+};
+
 const HomePage = () => {
     const [rooms, setRooms] = useState([]);
     const [messServices, setMessServices] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [initialLoad, setInitialLoad] = useState(true);
     const [error, setError] = useState(null);
     const [searchQuery, setSearchQuery] = useState('');
     const [showFilters, setShowFilters] = useState(false);
@@ -32,11 +58,26 @@ const HomePage = () => {
     const { user } = useAuth();
     const navigate = useNavigate();
 
-    // Fetch listings with basic filters
+    // Fetch listings with caching
     useEffect(() => {
         const fetchListings = async () => {
             try {
-                setLoading(true);
+                // Check cache first for initial load
+                const cachedRooms = getCachedData('homepage_rooms');
+                const cachedMess = getCachedData('homepage_mess');
+                
+                if (cachedRooms) {
+                    setRooms(cachedRooms);
+                    setInitialLoad(false);
+                }
+                if (cachedMess) {
+                    setMessServices(cachedMess);
+                }
+                
+                // Only show loading spinner if no cache
+                if (!cachedRooms || !cachedMess) {
+                    setLoading(true);
+                }
 
                 const roomParams = {
                     sortBy: 'newest_first',
@@ -54,13 +95,17 @@ const HomePage = () => {
                 ]);
 
                 if (results[0].status === 'fulfilled') {
-                    setRooms(results[0].value || []);
+                    const roomsData = results[0].value || [];
+                    setRooms(roomsData);
+                    setCachedData('homepage_rooms', roomsData);
                 } else {
                     console.error("Error fetching rooms:", results[0].reason);
                 }
 
                 if (results[1].status === 'fulfilled') {
-                    setMessServices(results[1].value || []);
+                    const messData = results[1].value || [];
+                    setMessServices(messData);
+                    setCachedData('homepage_mess', messData);
                 } else {
                     console.error("Error fetching mess services:", results[1].reason);
                 }
@@ -70,6 +115,7 @@ const HomePage = () => {
                 console.error(err);
             } finally {
                 setLoading(false);
+                setInitialLoad(false);
             }
         };
 
@@ -124,7 +170,68 @@ const HomePage = () => {
     const availableRooms = rooms.filter(room => room.is_available).length;
     const vegMessCount = messServices.filter(mess => mess.food_type === 'veg').length;
 
-    if (loading) return <Spinner />;
+    // Skeleton components for loading state
+    const RoomCardSkeleton = () => (
+        <div className="flex-shrink-0 w-72 bg-white rounded-2xl overflow-hidden shadow-lg">
+            <div className="h-48 bg-gray-200 animate-pulse" />
+            <div className="p-5 space-y-3">
+                <div className="h-6 bg-gray-200 rounded animate-pulse w-3/4" />
+                <div className="h-4 bg-gray-200 rounded animate-pulse w-1/2" />
+                <div className="flex gap-2">
+                    <div className="h-6 bg-gray-200 rounded animate-pulse w-16" />
+                    <div className="h-6 bg-gray-200 rounded animate-pulse w-16" />
+                </div>
+            </div>
+        </div>
+    );
+
+    const SectionSkeleton = ({ title }) => (
+        <section className="bg-gradient-to-b from-[#DCC8A8] to-white py-8 sm:py-10">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="text-center mb-12">
+                    <div className="h-10 bg-gray-200 rounded animate-pulse w-64 mx-auto mb-4" />
+                    <div className="h-5 bg-gray-200 rounded animate-pulse w-96 mx-auto" />
+                </div>
+                <div className="flex overflow-x-auto space-x-6 pb-4">
+                    <RoomCardSkeleton />
+                    <RoomCardSkeleton />
+                    <RoomCardSkeleton />
+                </div>
+            </div>
+        </section>
+    );
+
+    if (initialLoad && loading) {
+        return (
+            <div className="min-h-screen bg-white overflow-x-hidden font-sans">
+                {/* Hero Section Skeleton */}
+                <div className="relative pt-12 pb-24 lg:pt-20 lg:pb-32" style={{ background: 'linear-gradient(to bottom right, hsla(147, 39%, 45%, 1.00), hsl(168 59% 14%))' }}>
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+                            <div className="space-y-6 lg:space-y-8">
+                                <div className="h-16 bg-white/10 rounded animate-pulse w-3/4" />
+                                <div className="h-6 bg-white/10 rounded animate-pulse w-full" />
+                                <div className="h-6 bg-white/10 rounded animate-pulse w-2/3" />
+                                <div className="bg-green-50 rounded-2xl p-5 shadow-2xl space-y-4">
+                                    <div className="flex gap-2">
+                                        <div className="h-10 bg-gray-200 rounded-lg flex-1 animate-pulse" />
+                                        <div className="h-10 bg-gray-200 rounded-lg flex-1 animate-pulse" />
+                                    </div>
+                                    <div className="h-10 bg-gray-200 rounded-lg animate-pulse" />
+                                </div>
+                            </div>
+                            <div className="hidden lg:flex justify-center">
+                                <div className="w-72 h-72 sm:w-80 sm:h-80 md:w-96 md:h-96 bg-white/10 rounded-3xl animate-pulse" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <SectionSkeleton />
+                <SectionSkeleton />
+            </div>
+        );
+    }
+
     if (error) return (
         <div className="min-h-screen flex items-center justify-center">
             <div className="text-center p-8">
@@ -146,9 +253,9 @@ const HomePage = () => {
 
             {/* HERO SECTION */}
             <motion.section
-                initial={{ opacity: 0, y: 50 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, ease: "easeOut" }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.3 }}
                 className="relative pt-12 pb-24 lg:pt-20 lg:pb-32 overflow-hidden"
                 style={{
                     background: 'linear-gradient(to bottom right, hsla(147, 39%, 45%, 1.00), hsl(168 59% 14%))'
@@ -163,9 +270,9 @@ const HomePage = () => {
 
                         {/* LEFT COLUMN: Text, Search Bar, Quick Stats */}
                         <motion.div
-                            initial={{ opacity: 0, x: -50 }}
+                            initial={{ opacity: 0, x: -20 }}
                             animate={{ opacity: 1, x: 0 }}
-                            transition={{ duration: 0.6, delay: 0.4 }}
+                            transition={{ duration: 0.4, delay: 0.1 }}
                             className="space-y-6 lg:space-y-8"
                         >
                             {/* Heading & Description */}
@@ -334,9 +441,9 @@ const HomePage = () => {
 
                         {/* RIGHT COLUMN: Image (Restored Original Visual) */}
                         <motion.div
-                            initial={{ opacity: 0, scale: 0.9 }}
+                            initial={{ opacity: 0, scale: 0.95 }}
                             animate={{ opacity: 1, scale: 1 }}
-                            transition={{ duration: 0.8, delay: 0.2 }}
+                            transition={{ duration: 0.4, delay: 0.2 }}
                             className="relative z-10 flex justify-center lg:justify-end"
                         >
                             <div className="relative w-72 h-72 sm:w-80 sm:h-80 md:w-96 md:h-96">
@@ -350,25 +457,25 @@ const HomePage = () => {
                                     />
                                 </div>
 
-                                {/* Decorative Elements */}
+                                {/* Decorative Elements - Lighter animations */}
                                 <motion.div
-                                    animate={{ rotate: 360, scale: [1, 1.1, 1] }}
-                                    transition={{ rotate: { duration: 20, repeat: Infinity, ease: "linear" }, scale: { duration: 2, repeat: Infinity } }}
-                                    className="absolute -top-8 -left-8 text-yellow-300 text-6xl sm:text-7xl" // 👈 Larger size
+                                    animate={{ rotate: 360 }}
+                                    transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
+                                    className="absolute -top-8 -left-8 text-yellow-300 text-6xl sm:text-7xl"
                                 >
                                     ✦
                                 </motion.div>
                                 <motion.div
-                                    animate={{ y: [0, -10, 0], rotate: 360 }}
-                                    transition={{ y: { duration: 3, repeat: Infinity }, rotate: { duration: 15, repeat: Infinity, ease: "linear" } }}
-                                    className="absolute top-12 -left-10 text-yellow-300 text-4xl sm:text-5xl" // 👈 Larger size
+                                    animate={{ y: [0, -8, 0] }}
+                                    transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+                                    className="absolute top-12 -left-10 text-yellow-300 text-4xl sm:text-5xl"
                                 >
                                     ✦
                                 </motion.div>
                                 <motion.div
-                                    animate={{ y: [0, 10, 0], rotate: -360 }}
-                                    transition={{ y: { duration: 4, repeat: Infinity }, rotate: { duration: 18, repeat: Infinity, ease: "linear" } }}
-                                    className="absolute -bottom-10 -right-10 text-yellow-300 text-6xl sm:text-7xl" // 👈 Larger size
+                                    animate={{ y: [0, 8, 0] }}
+                                    transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+                                    className="absolute -bottom-10 -right-10 text-yellow-300 text-6xl sm:text-7xl"
                                 >
                                     ✦
                                 </motion.div>
@@ -416,8 +523,8 @@ const HomePage = () => {
                                         whileInView={{ opacity: 1, y: 0 }}
                                         viewport={{ once: true }}
                                         transition={{ duration: 0.5, delay: index * 0.1 }}
-                                        className="flex-shrink-0 w-72 bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 group cursor-pointer"
-                                        onClick={() => room.id && navigate(`/rooms/${room.id}`)}
+                                        className="flex-shrink-0 w-72 min-w-0 bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 group cursor-pointer"
+                                        onClick={() => (room.room_id || room.id) && navigate(`/rooms/${room.room_id || room.id}`)}
                                     >
                                         <div className="relative h-48 overflow-hidden">
                                             {room.cover_photo_url ? (
@@ -425,6 +532,7 @@ const HomePage = () => {
                                                     src={room.cover_photo_url}
                                                     alt={room.title || "Room"}
                                                     className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                                                    loading="lazy"
                                                     onError={(e) => {
                                                         e.target.src = '/images/room-placeholder.jpg';
                                                         e.target.onerror = null;
@@ -435,44 +543,59 @@ const HomePage = () => {
                                                     <FaBed className="text-4xl text-gray-400" />
                                                 </div>
                                             )}
-                                            <div className="absolute top-3 left-3 bg-[#5D8C68] text-white text-xs font-bold px-3 py-1 rounded-full">
-                                                {room.is_available ? 'Available' : 'Booked'}
-                                            </div>
-                                            <div className="absolute bottom-3 right-3 bg-black/70 text-white text-lg font-bold px-3 py-1 rounded-lg">
+                                            {/* Availability Badge - handle both boolean and string false */}
+                                            {(() => {
+                                                const isBooked = room.is_available === false || room.is_available === 'false' || 
+                                                                room.availability === false || room.availability === 'false';
+                                                return (
+                                                    <div className={`absolute top-3 left-3 text-white text-xs font-bold px-3 py-1 rounded-full flex-shrink-0 ${isBooked ? 'bg-red-600' : 'bg-[#5D8C68]'}`}>
+                                                        {isBooked ? 'Unavailable' : 'Available'}
+                                                    </div>
+                                                );
+                                            })()}
+                                            <div className="absolute bottom-3 right-3 bg-black/70 text-white text-lg font-bold px-3 py-1 rounded-lg flex-shrink-0">
                                                 ₹{room.rent || 'N/A'}/mo
                                             </div>
                                         </div>
 
-                                        <div className="p-5">
-                                            <h3 className="text-lg font-bold text-gray-800 mb-2 line-clamp-1">
-                                                {room.title || 'Room'}
-                                            </h3>
+                                        <div className="p-5 overflow-hidden">
+                                            <div className="flex justify-between items-start mb-2 gap-2">
+                                                <h3 className="text-lg font-bold text-gray-800 line-clamp-1 flex-1">
+                                                    {room.title || 'Room'}
+                                                </h3>
+                                                {room.rating && (
+                                                    <div className="flex items-center gap-1 bg-green-900/80 text-white text-xs font-bold px-2 py-1 rounded flex-shrink-0">
+                                                        <FaStar className="w-3 h-3" />
+                                                        {parseFloat(room.rating).toFixed(1)}
+                                                    </div>
+                                                )}
+                                            </div>
                                             <div className="flex items-center text-gray-600 mb-3">
-                                                <FaMapMarkerAlt className="text-sm mr-1" />
+                                                <FaMapMarkerAlt className="text-sm mr-1 flex-shrink-0" />
                                                 <span className="text-sm truncate">
                                                     {typeof room.location === 'string' ? room.location :
                                                         room.location?.address || room.location?.name ||
                                                         room.address || 'Location not specified'}
                                                 </span>
                                             </div>
-                                            <div className="flex flex-wrap gap-2 mb-4">
+                                            <div className="flex flex-wrap gap-2 mb-4 overflow-hidden">
                                                 {room.accommodation_type && (
-                                                    <span className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded">
+                                                    <span className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded whitespace-nowrap">
                                                         {room.accommodation_type}
                                                     </span>
                                                 )}
                                                 {room.gender_preference && (
-                                                    <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">
+                                                    <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded whitespace-nowrap">
                                                         {room.gender_preference}
                                                     </span>
                                                 )}
                                                 {room.sharing_type && (
-                                                    <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded">
+                                                    <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded whitespace-nowrap">
                                                         {room.sharing_type}
                                                     </span>
                                                 )}
                                                 {room.has_ac && (
-                                                    <span className="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded">
+                                                    <span className="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded whitespace-nowrap">
                                                         AC
                                                     </span>
                                                 )}
@@ -491,8 +614,9 @@ const HomePage = () => {
                                                     className="bg-[#5D8C68] hover:bg-[#4A6F57] text-white"
                                                     onClick={(e) => {
                                                         e.stopPropagation();
-                                                        if (room.room_id) {
-                                                            navigate(`/rooms/${room.room_id}`); // ✅ Changed
+                                                        const roomId = room.room_id || room.id;
+                                                        if (roomId) {
+                                                            navigate(`/rooms/${roomId}`);
                                                         }
                                                     }}
                                                 >
@@ -571,8 +695,8 @@ const HomePage = () => {
                                         whileInView={{ opacity: 1, y: 0 }}
                                         viewport={{ once: true }}
                                         transition={{ duration: 0.5, delay: index * 0.1 }}
-                                        className="flex-shrink-0 w-72 bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 group cursor-pointer"
-                                        onClick={() => mess.id && navigate(`/mess/${mess.id}`)}
+                                        className="flex-shrink-0 w-72 min-w-0 bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 group cursor-pointer"
+                                        onClick={() => (mess.mess_id || mess.id) && navigate(`/mess/${mess.mess_id || mess.id}`)}
                                     >
                                         <div className="relative h-48 overflow-hidden">
                                             {mess.cover_photo_url ? (
@@ -580,6 +704,7 @@ const HomePage = () => {
                                                     src={mess.cover_photo_url}
                                                     alt={mess.name || "Mess"}
                                                     className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                                                    loading="lazy"
                                                     onError={(e) => {
                                                         e.target.src = '/images/mess-placeholder.jpg';
                                                         e.target.onerror = null;
@@ -594,16 +719,16 @@ const HomePage = () => {
                                                 {mess.status === 'approved' ? 'Verified' : mess.status || 'Active'}
                                             </div>
                                             <div className="absolute bottom-3 right-3 bg-black/70 text-white text-lg font-bold px-3 py-1 rounded-lg">
-                                                ₹{mess.pricing.monthlyTwoTime.fullTiffin || 'N/A'}/mo
+                                                ₹{mess.pricing?.monthlyTwoTime?.fullTiffin || mess.pricing?.monthlyTiffin || mess.rent || 'N/A'}/mo
                                             </div>
                                         </div>
 
-                                        <div className="p-5">
+                                        <div className="p-5 overflow-hidden">
                                             <h3 className="text-lg font-bold text-gray-800 mb-2 line-clamp-1">
                                                 {mess.name || 'Mess Service'}
                                             </h3>
                                             <div className="flex items-center text-gray-600 mb-3">
-                                                <FaMapMarkerAlt className="text-sm mr-1" />
+                                                <FaMapMarkerAlt className="text-sm mr-1 flex-shrink-0" />
                                                 <span className="text-sm truncate">
                                                     {typeof mess.location === 'string' ? mess.location :
                                                         mess.location?.address || mess.location?.name ||
@@ -611,19 +736,19 @@ const HomePage = () => {
                                                 </span>
                                             </div>
 
-                                            <div className="flex flex-wrap gap-2 mb-4">
+                                            <div className="flex flex-wrap gap-2 mb-4 overflow-hidden">
                                                 {mess.menu?.type && (
-                                                    <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded">
+                                                    <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded whitespace-nowrap">
                                                         {mess.menu.type}
                                                     </span>
                                                 )}
                                                 {mess.service_type && (
-                                                    <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">
+                                                    <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded whitespace-nowrap">
                                                         {mess.service_type}
                                                     </span>
                                                 )}
                                                 {mess.max_capacity && (
-                                                    <span className="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded">
+                                                    <span className="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded whitespace-nowrap">
                                                         {mess.max_capacity} seats
                                                     </span>
                                                 )}
@@ -643,8 +768,9 @@ const HomePage = () => {
                                                     className="bg-[#5D8C68] hover:bg-[#4A6F57] text-white"
                                                     onClick={(e) => {
                                                         e.stopPropagation();
-                                                        if (mess.mess_id) {
-                                                            navigate(`/mess/${mess.mess_id}`);
+                                                        const messId = mess.mess_id || mess.id;
+                                                        if (messId) {
+                                                            navigate(`/mess/${messId}`);
                                                         }
                                                     }}
                                                 >

@@ -1,5 +1,5 @@
 // src/components/profile/StudentProfileForm.js
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
@@ -7,8 +7,15 @@ import { RadioGroup, RadioGroupItem } from '../ui/RadioGroup';
 import { Label } from '../ui/label';
 import { Textarea } from '../ui/textarea';
 import { Progress } from '../ui/progress';
+import { useAuth } from "../../context/AuthContext";
+import { saveProfile, updateProfile, getProfile } from "../../api/listingService";
+import { toast } from "sonner";
 
 const StudentProfileForm = ({ onComplete, user }) => {
+    const { updateProfileStatus } = useAuth();
+    
+    const [hasExistingData, setHasExistingData] = useState(false);
+    
     const [formData, setFormData] = useState({
         firstName: '',
         lastName: '',
@@ -26,20 +33,68 @@ const StudentProfileForm = ({ onComplete, user }) => {
         currentLocation: {
             lat: 0,
             lng: 0
-        }
+        },
+        room: {},
+        mess: {}
     });
     
     const [step, setStep] = useState(1);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
 
+    useEffect(() => {
+        const loadProfileData = async () => {
+            if (!user) return;
+
+            const cognitoData = {
+                firstName: user?.given_name || "",
+                lastName: user?.family_name || "",
+                email: user?.email || "",
+                phone: user?.phone || user?.["custom:phone"] || "",
+            };
+
+            let savedProfile = null;
+            try {
+                savedProfile = await getProfile();
+                if (savedProfile && (savedProfile.profileExists || savedProfile.personal)) {
+                    setHasExistingData(true);
+                }
+            } catch (error) {
+                console.warn("No saved profile found");
+            }
+
+            const mergedData = {
+                firstName: savedProfile?.personal?.firstName || cognitoData.firstName || "",
+                lastName: savedProfile?.personal?.lastName || cognitoData.lastName || "",
+                email: savedProfile?.personal?.email || cognitoData.email || "",
+                phone: savedProfile?.personal?.phone || cognitoData.phone || "",
+                alternativePhone: savedProfile?.personal?.alternativePhone || "",
+                collegeName: savedProfile?.personal?.collegeName || "",
+                collegeAddress: savedProfile?.personal?.collegeAddress || "",
+                permanentAddress: savedProfile?.personal?.permanentAddress || "",
+                gender: savedProfile?.personal?.gender || "male",
+                academicYear: savedProfile?.personal?.academicYear || "",
+                course: savedProfile?.personal?.course || "",
+                emergencyContactName: savedProfile?.personal?.emergencyContactName || "",
+                emergencyContactPhone: savedProfile?.personal?.emergencyContactPhone || "",
+                room: savedProfile?.room || {},
+                mess: savedProfile?.mess || {},
+            };
+
+            setFormData(mergedData);
+        };
+
+        if (user) {
+            loadProfileData();
+        }
+    }, [user]);
+
     const handleChange = (e) => {
         const { name, value } = e.target;
         setFormData(prev => ({ ...prev, [name]: value }));
     };
 
-    const handleLocationChange = (e) => {
-        // In a real app, you'd get geolocation here
+    const handleLocationChange = () => {
         setFormData(prev => ({
             ...prev,
             currentLocation: {
@@ -55,17 +110,53 @@ const StudentProfileForm = ({ onComplete, user }) => {
         setError(null);
         
         try {
-            // In a real app, this would send data to your API
-            console.log("Submitting student profile data:", formData);
+            const payload = {
+                profileType: "completed",
+                personal: {
+                    firstName: formData.firstName,
+                    lastName: formData.lastName,
+                    email: formData.email,
+                    phone: formData.phone,
+                    alternativePhone: formData.alternativePhone,
+                    collegeName: formData.collegeName,
+                    collegeAddress: formData.collegeAddress,
+                    permanentAddress: formData.permanentAddress,
+                    gender: formData.gender,
+                    academicYear: formData.academicYear,
+                    course: formData.course,
+                    emergencyContactName: formData.emergencyContactName,
+                    emergencyContactPhone: formData.emergencyContactPhone,
+                },
+                room: formData.room,
+                mess: formData.mess,
+            };
+
+            console.log("=== STUDENT PROFILE SUBMISSION ===");
+            console.log("Payload being sent to AWS:", JSON.stringify(payload, null, 2));
+
+            const response = hasExistingData ? 
+                await updateProfile(payload) : 
+                await saveProfile(payload);
+
+            console.log("=== AWS RESPONSE ===");
+            console.log("Response from AWS:", response);
+
+            if (!response) {
+                throw new Error('Profile was not saved correctly. Please try again.');
+            }
+
+            console.log("Setting sessionStorage...");
+            sessionStorage.setItem('profileCompleted', 'true');
+            console.log("Calling updateProfileStatus(true)...");
+            updateProfileStatus(true);
             
-            // Simulate API call
-            await new Promise(resolve => setTimeout(resolve, 1000));
-            
-            // Mark profile as complete
-            onComplete();
+            toast.success("Profile completed successfully!");
+            setTimeout(() => onComplete && onComplete(), 1500);
         } catch (err) {
-            setError("Failed to save profile. Please try again.");
-            console.error(err);
+            console.error("=== PROFILE SAVE ERROR ===");
+            console.error("Error:", err);
+            setError(err.message || "Failed to save profile. Please try again.");
+            toast.error(err.message || "Failed to save profile");
         } finally {
             setLoading(false);
         }
@@ -309,7 +400,10 @@ const StudentProfileForm = ({ onComplete, user }) => {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
                                 <Label>Room Type Preference</Label>
-                                <Select>
+                                <Select 
+                                    value={formData.room?.roomType || ""}
+                                    onValueChange={(value) => setFormData({...formData, room: {...formData.room, roomType: value}})}
+                                >
                                     <SelectTrigger className="mt-1">
                                         <SelectValue placeholder="Select room type" />
                                     </SelectTrigger>
@@ -323,7 +417,10 @@ const StudentProfileForm = ({ onComplete, user }) => {
                             </div>
                             <div>
                                 <Label>Gender Preference</Label>
-                                <Select>
+                                <Select 
+                                    value={formData.room?.gender || ""}
+                                    onValueChange={(value) => setFormData({...formData, room: {...formData.room, gender: value}})}
+                                >
                                     <SelectTrigger className="mt-1">
                                         <SelectValue placeholder="Select gender preference" />
                                     </SelectTrigger>
@@ -339,11 +436,20 @@ const StudentProfileForm = ({ onComplete, user }) => {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
                                 <Label>Maximum Rent (per month)</Label>
-                                <Input type="number" className="mt-1" />
+                                <Input 
+                                    type="number" 
+                                    className="mt-1"
+                                    value={formData.room?.maxRent || ""}
+                                    onChange={(e) => setFormData({...formData, room: {...formData.room, maxRent: e.target.value}})}
+                                />
                             </div>
                             <div>
                                 <Label>Preferred Area</Label>
-                                <Input className="mt-1" />
+                                <Input 
+                                    className="mt-1" 
+                                    value={formData.room?.preferredArea || ""}
+                                    onChange={(e) => setFormData({...formData, room: {...formData.room, preferredArea: e.target.value}})}
+                                />
                             </div>
                         </div>
 
@@ -353,6 +459,8 @@ const StudentProfileForm = ({ onComplete, user }) => {
                                 <Textarea 
                                     placeholder="E.g., AC, Attached Bathroom, Non-Veg Food Allowed"
                                     className="mt-1"
+                                    value={formData.room?.specialRequirements || ""}
+                                    onChange={(e) => setFormData({...formData, room: {...formData.room, specialRequirements: e.target.value}})}
                                 />
                             </div>
                         </div>
@@ -379,7 +487,10 @@ const StudentProfileForm = ({ onComplete, user }) => {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
                                 <Label>Food Type</Label>
-                                <Select>
+                                <Select
+                                    value={formData.mess?.foodType || ""}
+                                    onValueChange={(value) => setFormData({...formData, mess: {...formData.mess, foodType: value}})}
+                                >
                                     <SelectTrigger className="mt-1">
                                         <SelectValue placeholder="Select food type" />
                                     </SelectTrigger>
@@ -392,7 +503,10 @@ const StudentProfileForm = ({ onComplete, user }) => {
                             </div>
                             <div>
                                 <Label>Meal Frequency</Label>
-                                <Select>
+                                <Select
+                                    value={formData.mess?.mealFrequency || ""}
+                                    onValueChange={(value) => setFormData({...formData, mess: {...formData.mess, mealFrequency: value}})}
+                                >
                                     <SelectTrigger className="mt-1">
                                         <SelectValue placeholder="Select frequency" />
                                     </SelectTrigger>
@@ -411,6 +525,8 @@ const StudentProfileForm = ({ onComplete, user }) => {
                                 <Textarea 
                                     placeholder="E.g., No Onion/Garlic, Low Salt, Diabetic Food"
                                     className="mt-1"
+                                    value={formData.mess?.dietaryRequirements || ""}
+                                    onChange={(e) => setFormData({...formData, mess: {...formData.mess, dietaryRequirements: e.target.value}})}
                                 />
                             </div>
                         </div>
@@ -418,11 +534,21 @@ const StudentProfileForm = ({ onComplete, user }) => {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
                                 <Label>Preferred Tiffin Service</Label>
-                                <Input className="mt-1" placeholder="E.g., Local Tiffin Service, Home-Style Cooking" />
+                                <Input 
+                                    className="mt-1" 
+                                    placeholder="E.g., Local Tiffin Service, Home-Style Cooking"
+                                    value={formData.mess?.preferredService || ""}
+                                    onChange={(e) => setFormData({...formData, mess: {...formData.mess, preferredService: e.target.value}})}
+                                />
                             </div>
                             <div>
                                 <Label>Maximum Budget (per month)</Label>
-                                <Input type="number" className="mt-1" />
+                                <Input 
+                                    type="number" 
+                                    className="mt-1"
+                                    value={formData.mess?.maxBudget || ""}
+                                    onChange={(e) => setFormData({...formData, mess: {...formData.mess, maxBudget: e.target.value}})}
+                                />
                             </div>
                         </div>
 
@@ -431,7 +557,7 @@ const StudentProfileForm = ({ onComplete, user }) => {
                                 Back
                             </Button>
                             <Button 
-                                type="button" 
+                                type="submit" 
                                 onClick={handleSubmit}
                                 disabled={loading}
                                 className="bg-[#5D8C68] hover:bg-[#4A6F57] text-white"

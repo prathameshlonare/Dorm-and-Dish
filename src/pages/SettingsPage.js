@@ -93,7 +93,7 @@ const SettingsPage = () => {
     if (loading) return <div>Loading...</div>;
 
     return (
-        <div className="min-h-screen bg-gray-50 p-4 sm:p-6">
+        <div className="min-h-screen bg-gray-50 py-6 px-4 sm:py-8 sm:px-6">
             <div className="max-w-6xl mx-auto">
                 {/* Header */}
                 <div className="flex justify-between items-center mb-6">

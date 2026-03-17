@@ -1,0 +1,126 @@
+import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import { DynamoDBDocumentClient, ScanCommand } from "@aws-sdk/lib-dynamodb";
+
+const client = new DynamoDBClient({ region: "eu-north-1" });
+const docClient = DynamoDBDocumentClient.from(client);
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token"
+};
+
+export const handler = async (event) => {
+  console.log("EVENT RECEIVED:", JSON.stringify(event));
+
+  try {
+    const queryParams = event.queryStringParameters || {};
+    const {
+        searchQuery, minPrice, maxPrice, messType, sortBy
+    } = queryParams;
+    
+    // 1. DynamoDB Scan: Get ALL Approved & Available Messes
+    const params = {
+      TableName: "Mess",
+      FilterExpression: "availability = :isAvailable AND #st = :statusValue",
+      ExpressionAttributeNames: { "#st": "status" },
+      ExpressionAttributeValues: {
+        ":isAvailable": true,
+        ":statusValue": "approved"
+      },
+    };
+
+    const command = new ScanCommand(params);
+    const response = await docClient.send(command);
+    let items = response.Items || [];
+
+    console.log(`FETCHED TOTAL: ${items.length} mess services.`);
+
+    // 2. JavaScript Filtering (Robust & Case-Insensitive)
+    items = items.filter(item => {
+        // A. Search Query (Name or Address)
+        if (searchQuery) {
+            const q = searchQuery.toLowerCase().trim();
+            const name = (item.name || "").toLowerCase();
+            const address = (item.address || "").toLowerCase();
+            
+            if (!name.includes(q) && !address.includes(q)) {
+                return false; 
+            }
+        }
+
+        // B. Price Filter (Based on pricing.monthlyTwoTime)
+        // Check if pricing object exists
+        const monthlyPrice = item.pricing ? Number(item.pricing.monthlyTwoTime) : 0;
+        
+        if (minPrice && monthlyPrice < Number(minPrice)) return false;
+        if (maxPrice && monthlyPrice > Number(maxPrice)) return false;
+
+        // C. Mess Type Filter
+        if (messType && messType !== 'all') {
+            // Database madhe 'messType' field check kara
+            // Values: 'veg', 'non-veg', 'both'
+            if (item.messType !== messType) return false;
+        }
+
+        return true;
+    });
+
+    console.log(`AFTER FILTERING: ${items.length} mess services remaining.`);
+
+    // 3. Sorting
+    if (sortBy === 'price_low_high') {
+        items.sort((a, b) => (Number(a.pricing?.monthlyTwoTime) || 0) - (Number(b.pricing?.monthlyTwoTime) || 0));
+    } else if (sortBy === 'price_high_low') {
+        items.sort((a, b) => (Number(b.pricing?.monthlyTwoTime) || 0) - (Number(a.pricing?.monthlyTwoTime) || 0));
+    } else if (sortBy === 'newest_first') {
+        items.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    }
+
+    // 4. Data Transformation (Frontend Compatibility)
+    // Frontend 'MessCard' la 'price_per_month' ani 'menu' structure lagte
+    const transformedItems = items.map(item => {
+        let finalPrice = 0;
+
+        // Priority 1: Navin Structure (pricing object)
+        if (item.pricing && item.pricing.monthlyTwoTime) {
+            finalPrice = item.pricing.monthlyTwoTime;
+        } 
+        // Priority 2: Juna Structure (flat price_per_month)
+        else if (item.price_per_month) {
+            // Kadhikadhi price_per_month chukun object mhanun save zala asu shakto
+            if (typeof item.price_per_month === 'object') {
+                finalPrice = item.price_per_month.monthlyTwoTime || item.price_per_month.fullTiffinPrice || 0;
+            } else {
+                finalPrice = item.price_per_month;
+            }
+        }
+
+        // Ensure it's a number
+        finalPrice = Number(finalPrice) || 0;
+
+        return {
+            ...item,
+            price_per_month: finalPrice, // Ata he nehmi number asel
+            menu: {
+                type: item.messType || 'veg', 
+                vegItems: item.menu?.vegItems || [],
+                nonVegItems: item.menu?.nonVegItems || []
+            }
+        };
+    });
+
+    return {
+      statusCode: 200,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      body: JSON.stringify(transformedItems),
+    };
+
+  } catch (error) {
+    console.error("Error:", error);
+    return {
+      statusCode: 500,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      body: JSON.stringify({ message: "An error occurred.", error: error.message }),
+    };
+  }
+};

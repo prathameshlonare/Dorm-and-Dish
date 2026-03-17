@@ -7,7 +7,7 @@ const Card = React.forwardRef(({ className, ...props }, ref) => (
         ref={ref}
         data-slot="card"
         className={cn(
-            "bg-card text-card-foreground flex flex-col gap-6 rounded-xl border py-0 shadow-sm",
+            "bg-card text-card-foreground flex flex-col gap-6 rounded-xl border py-4 shadow-sm",
             className
         )}
         {...props}
@@ -20,7 +20,7 @@ const CardHeader = React.forwardRef(({ className, ...props }, ref) => (
         ref={ref}
         data-slot="card-header"
         className={cn(
-            "@container/card-header grid auto-rows-min grid-rows-[auto_auto] items-start gap-2 px-6 has-data-[slot=card-action]:grid-cols-[1fr_auto] [.border-b]:pb-6",
+            "@container/card-header grid auto-rows-min grid-rows-[auto_auto] items-start gap-2 px-6 pb-4 has-data-[slot=card-action]:grid-cols-[1fr_auto] [.border-b]:pb-6",
             className
         )}
         {...props}
@@ -65,7 +65,7 @@ const CardContent = React.forwardRef(({ className, ...props }, ref) => (
     <div
         ref={ref}
         data-slot="card-content"
-        className={cn("px-6", className)}
+        className={cn("px-6 py-2", className)}
         {...props}
     />
 ))
@@ -75,7 +75,7 @@ const CardFooter = React.forwardRef(({ className, ...props }, ref) => (
     <div
         ref={ref}
         data-slot="card-footer"
-        className={cn("flex items-center px-6 [.border-t]:pt-6", className)}
+        className={cn("flex items-center px-6 pt-4 [.border-t]:pt-6", className)}
         {...props}
     />
 ))

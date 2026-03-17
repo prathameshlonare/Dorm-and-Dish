@@ -8,6 +8,7 @@ import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
 import { Card } from "../components/ui/card";
+import loginImage from "../assets/login.jpg";
 
 const LoginPage = () => {
     // --- Existing State and Functions (Unchanged) ---
@@ -47,13 +48,8 @@ const LoginPage = () => {
 
     const loginButtonText = `LOGIN AS ${userType.toUpperCase()}`;
 
-    // Replace with your actual image URL
-    const backgroundImageUrl =
-        // "https://static.vecteezy.com/system/resources/previews/032/718/376/non_2x/simple-and-bright-room-for-two-students-in-a-student-dormitory-ai-generative-photo.jpg";
-        // "https://plus.unsplash.com/premium_photo-1725667823411-2e4c5aa2ccaf?q=80&w=1471&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D";
-        // "https://cdn.itsoverflowing.com/wp-content/uploads/2024/12/Minimalist-Design-2.jpg";
-        // "https://cdn.discordapp.com/attachments/1351548932186181632/1462741759284215839/177cf0304237a0e01f58f1602a7f62f2.jpg?ex=696f4beb&is=696dfa6b&hm=412499c59bac1259323160d3248c2c9f7e9ec96156672cb1b15032f703d7c53a&";
-         "https://dreamimaginations.com/wp-content/uploads/2024/08/A-Tidy-Contemporary-Dorm-Room-Interior.jpg";
+    // Use local image from assets folder
+    const backgroundImageUrl = loginImage;
 
     // ✨ NEW REVERSED GRADIENT: Light on LEFT → Dark on RIGHT
     const gradientBackgroundStyle = {
@@ -77,30 +73,31 @@ const LoginPage = () => {
             ></div>
 
             {/* Rest of your existing JSX remains unchanged */}
-            <Card className="w-full max-w-5xl overflow-hidden rounded-2xl shadow-xl border border-gray-200 bg-white flex flex-col md:flex-row">
+            <Card className="w-full max-w-5xl overflow-hidden rounded-2xl shadow-xl border border-gray-200 bg-white flex flex-col md:flex-row py-0">
                 {/* Left Side: Green Gradient Section with Photo + Glossy Effect */}
                 <div
-                    className="md:w-1/2 p-8 md:p-12 rounded-l-2xl flex flex-col justify-center text-white relative"
+                    className="md:w-1/2 relative flex flex-col justify-end rounded-l-2xl overflow-hidden"
                     style={{
                         backgroundImage: `url(${backgroundImageUrl})`,
                         backgroundSize: "cover",
                         backgroundPosition: "center",
                         backgroundRepeat: "no-repeat",
+                        minHeight: "400px",
                     }}
                 >
                     {/* Dark Overlay for Readability */}
-                    <div className="absolute inset-0 bg-black bg-opacity-40"></div>
+                    <div className="absolute inset-0 bg-black bg-opacity-50"></div>
 
                     {/* Glossy Shine Effect (Top-left highlight) */}
                     <div
-                        className="absolute inset-0 opacity-30"
+                        className="absolute inset-0 opacity-20"
                         style={{
                             background: `radial-gradient(circle at 20% 20%, rgba(255,255,255,0.4), transparent 40%)`,
                         }}
                     ></div>
 
                     {/* Content */}
-                    <div className="flex flex-col justify-end h-full relative z-10 pb-12">
+                    <div className="relative z-10 p-8 md:p-10 text-white">
                         {/* Text - Bottom */}
                         <div>
                             <h1 className="text-3xl md:text-4xl font-bold leading-tight tracking-tight">
@@ -203,8 +200,8 @@ const LoginPage = () => {
                                             type="button"
                                             variant={userType === role ? "default" : "outline"}
                                             className={`h-10 text-xs font-medium capitalize rounded-lg transition-all ${userType === role
-                                                    ? "bg-[#A1CB9A] hover:bg-[#7BAB6F] text-white"
-                                                    : "bg-white text-gray-600 border-gray-300 hover:bg-gray-50"
+                                                ? "bg-[#A1CB9A] hover:bg-[#7BAB6F] text-white"
+                                                : "bg-white text-gray-600 border-gray-300 hover:bg-gray-50"
                                                 }`}
                                             onClick={() => handleRoleSelect(role)}
                                         >

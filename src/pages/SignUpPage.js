@@ -7,6 +7,7 @@ import { Button } from "../components/ui/button";
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Card } from '../components/ui/card';
+import signupImage from "../assets/signup.jpg";
 
 // Validation
 const validateEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -71,7 +72,8 @@ const SignUpPage = () => {
         }
     };
 
-    const backgroundImageUrl ="https://cdn.discordapp.com/attachments/1351548932186181632/1462745461117943922/1768816087539.jpg?ex=696f4f5e&is=696dfdde&hm=19cb52fa447970231f4b7b9448e80867d5d457468d5b7e92798f8af5dd4d85b2&";
+    // Use local image from assets folder
+    const backgroundImageUrl = signupImage;
     // ✨ NEW REVERSED GRADIENT: Light on LEFT → Dark on RIGHT
     const gradientBackgroundStyle = {
         background: `linear-gradient(135deg, #A9BA9D 0%, #7F9C7F 25%, #547E61 50%, #2A6043 75%, #004225 100%)`,

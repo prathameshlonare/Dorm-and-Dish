@@ -84,7 +84,7 @@ const ProfileCompletePage = () => {
             try {
                 savedProfile = await getProfile();
             } catch (error) {
-                console.warn("No saved profile found, using Cognito data only");
+                // No saved profile found, using Cognito data only
             }
 
             const mergedPersonal = {
@@ -261,44 +261,39 @@ const ProfileCompletePage = () => {
         }));
     };
 
-    const handleSubmit = async () => {
-        try {
-            setLoading(true);
-            const payload = {
-                profileType: "completed",
-                personal: formData.personal,
-                business: isOwner ? formData.business : undefined,
-                room: formData.room,
-                mess: formData.mess,
+            const handleSubmit = async () => {
+                try {
+                    setLoading(true);
+                    const payload = {
+                        profileType: "completed",
+                        personal: formData.personal,
+                        business: isOwner ? formData.business : undefined,
+                        room: formData.room,
+                        mess: formData.mess,
+                    };
+
+                    const response = await saveProfile(payload);
+
+                    // ✅ FIXED: Verify response to ensure profile was saved correctly
+                    // Handle both direct response and wrapped response structures
+                    // Since backend saves successfully, just check if response exists
+                    if (!response) {
+                        throw new Error('Profile was not saved correctly. Please try again.');
+                    }
+
+                    // ✅ FIXED: Update profile status in context and session storage
+                    updateProfileStatus(true);
+
+                    toast.success("Profile completed successfully!");
+                    
+                    // Navigate immediately to allow access
+                    navigate("/profile/view");
+                } catch (error) {
+                    toast.error(error.message || "Failed to submit profile");
+                } finally {
+                    setLoading(false);
+                }
             };
-
-            const response = await saveProfile(payload);
-
-            // DEBUG: Log response to understand structure
-            console.log("Profile save response:", response);
-
-            // ✅ FIXED: Verify response to ensure profile was saved correctly
-            // Handle both direct response and wrapped response structures
-            // Since backend saves successfully, just check if response exists
-            if (!response) {
-                console.error("Profile validation failed - no response:", { response });
-                throw new Error('Profile was not saved correctly. Please try again.');
-            }
-
-            // Consider any successful response as success since backend is working
-            console.log("Profile save validated successfully");
-
-            // ✅ FIXED: Update profile status in context and session storage
-            updateProfileStatus(true);
-
-            toast.success("Profile completed successfully!");
-            setTimeout(() => navigate("/profile/view"), 1500);
-        } catch (error) {
-            toast.error(error.message || "Failed to submit profile");
-        } finally {
-            setLoading(false);
-        }
-    };
 
     const handleSaveDraft = async () => {
         try {

@@ -22,9 +22,11 @@ import {
     Home,
     User,
     CreditCard,
-    Utensils
+    Utensils,
+    IndianRupee
 } from 'lucide-react';
 import { cn } from "../../lib/utils";
+import PaymentModal from './PaymentModal';
 
 // // 🔹 MOCK DATA FOR TESTING (Remove when backend ready)
 // const MOCK_BOOKINGS = [
@@ -68,6 +70,7 @@ const StudentBookings = () => {
     const [activeFilter, setActiveFilter] = useState('all');
     const [openCancel, setOpenCancel] = useState(null);
     const [cancellationReason, setCancellationReason] = useState('');
+    const [openPayment, setOpenPayment] = useState(null);
 
     const fetchBookings = async () => {
         try {
@@ -77,13 +80,10 @@ const StudentBookings = () => {
 
             // 🔹 MOCK DATA (Comment out when backend ready)
             // setBookings(MOCK_BOOKINGS);
-        } catch (error) {
-            console.error("Failed to fetch student bookings", error);
-            toast.error("Failed to load bookings. Please refresh the page.");
-            setBookings([]);
-        } finally {
-            setLoading(false);
-        }
+         } catch (error) {
+             toast.error("Failed to load bookings. Please refresh the page.");
+             setBookings([]);
+         }
     };
 
     useEffect(() => {
@@ -276,7 +276,7 @@ const StudentBookings = () => {
                                                     </>
                                                 ) : (
                                                     <>
-                                                        <span>{booking.messType} •</span>
+                                                        <span>{typeof booking.messType === 'object' && booking.messType ? booking.messType.fullTiffin || 'Tiffin' : booking.messType} •</span>
                                                         <span>Monthly</span>
                                                     </>
                                                 )}
@@ -312,21 +312,34 @@ const StudentBookings = () => {
                                 </TableCell>
                                 <TableCell className="text-center">
                                     {booking.status === 'approved_by_owner' ? (
-                                        <Button
-                                            className="bg-green-600 hover:bg-green-700 text-white font-medium px-4 py-2"
-                                            onClick={() => {
-                                                updateBookingStatus(booking.booking_id, "confirmed")
-                                                    .then(() => {
-                                                        toast.success("Booking confirmed! Owner will contact you soon.");
-                                                        fetchBookings();
-                                                    })
-                                                    .catch(err => toast.error(err.message || "Failed to confirm booking"));
-                                            }}
-                                        >
-                                            <CreditCard className="h-4 w-4 mr-2" />
-                                            Confirm & Pay
-                                        </Button>
-                                    ) : booking.status !== 'cancelled' && booking.status !== 'confirmed' && booking.status !== 'rejected' && booking.status !== 'expired' ? (
+                                        <div className="flex flex-col items-center gap-2">
+                                            {booking.rent && (
+                                                <div className="flex items-center text-sm font-medium text-green-700">
+                                                    <IndianRupee className="h-3 w-3 mr-1" />
+                                                    {typeof booking.rent === 'object' ? booking.rent?.fullTiffin || booking.rent?.monthlyTwoTime?.fullTiffin : booking.rent}/month
+                                                </div>
+                                            )}
+                                            <Button
+                                                className="bg-green-600 hover:bg-green-700 text-white font-medium px-4 py-2"
+                                                onClick={() => setOpenPayment(booking)}
+                                            >
+                                                <CreditCard className="h-4 w-4 mr-2" />
+                                                Pay Now
+                                            </Button>
+                                        </div>
+                                    ) : booking.status === 'confirmed' ? (
+                                        <div className="flex flex-col items-center">
+                                            <Badge className="bg-green-100 text-green-800 flex items-center gap-1">
+                                                <Check className="h-3 w-3" />
+                                                Paid
+                                            </Badge>
+                                            {booking.rent && (
+                                                <span className="text-xs text-gray-500 mt-1">
+                                                    ₹{typeof booking.rent === 'object' ? booking.rent?.fullTiffin || booking.rent?.monthlyTwoTime?.fullTiffin : booking.rent}/month
+                                                </span>
+                                            )}
+                                        </div>
+                                    ) : booking.status !== 'cancelled' && booking.status !== 'rejected' && booking.status !== 'expired' ? (
                                         <Button
                                             variant="destructive"
                                             onClick={() => setOpenCancel(booking.booking_id)}
@@ -398,6 +411,16 @@ const StudentBookings = () => {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+
+            {/* Payment Modal */}
+            {openPayment && (
+                <PaymentModal
+                    isOpen={!!openPayment}
+                    onClose={() => setOpenPayment(null)}
+                    booking={openPayment}
+                    onSuccess={() => fetchBookings()}
+                />
+            )}
         </div>
     );
 };

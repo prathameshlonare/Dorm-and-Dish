@@ -116,6 +116,19 @@ const FilterControls = ({ filters, setFilters, userLocation }) => {
                     </Select>
                 </div>
 
+                {/* Available Only Toggle */}
+                <div className="flex items-center gap-2">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                            type="checkbox"
+                            checked={filters.availableOnly || false}
+                            onChange={(e) => handleFilterChange('availableOnly', e.target.checked)}
+                            className="w-4 h-4 text-green-600 rounded focus:ring-green-500"
+                        />
+                        <span className="text-sm text-gray-600 whitespace-nowrap">Available Only</span>
+                    </label>
+                </div>
+
                 {/* Map View Toggle */}
                 <div className="ml-auto flex items-center gap-2">
                     <span className="text-sm text-gray-500">Map View</span>
@@ -223,6 +236,7 @@ const RoomsPage = ({ headerContent }) => {
         gender: 'any',
         roomType: 'all',
         sortBy: 'newest_first',
+        availableOnly: false,
         // Location-based search filters
         userLat: null,
         userLng: null,
@@ -231,6 +245,15 @@ const RoomsPage = ({ headerContent }) => {
 
     const { user } = useAuth(); // Get user context
     const [userLocation, setUserLocation] = useState(null);
+
+    // Filter rooms based on availability
+    const displayedRooms = filters.availableOnly 
+        ? rooms.filter(room => {
+            const isBooked = room.is_available === false || room.is_available === 'false' || 
+                            room.availability === false || room.availability === 'false';
+            return !isBooked;
+        })
+        : rooms;
 
     // Get user's location from their profile (assuming it's stored)
     useEffect(() => {
@@ -314,10 +337,10 @@ const RoomsPage = ({ headerContent }) => {
                 <FilterControls filters={filters} setFilters={setFilters} userLocation={userLocation} />
 
                 {/* Results count */}
-                {rooms.length > 0 && !loading && (
+                {displayedRooms.length > 0 && !loading && (
                     <div className="mb-4 flex justify-between items-center">
                         <p className="text-gray-600">
-                            Showing <span className="font-semibold">{rooms.length}</span> properties
+                            Showing <span className="font-semibold">{displayedRooms.length}</span> properties
                         </p>
                         <Button variant="outline" className="text-green-700 hover:text-green-800 border-green-700">
                             <FaFilter className="mr-2" /> Advanced Filters
@@ -343,7 +366,7 @@ const RoomsPage = ({ headerContent }) => {
                             Retry
                         </Button>
                     </div>
-                ) : rooms.length > 0 ? (
+                ) : displayedRooms.length > 0 ? (
                     <motion.div
                         initial="hidden"
                         animate="visible"
@@ -358,7 +381,7 @@ const RoomsPage = ({ headerContent }) => {
                         }}
                         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
                     >
-                        {rooms.map(room => (
+                        {displayedRooms.map(room => (
                             <motion.div
                                 key={room.room_id}
                                 variants={{
@@ -366,7 +389,7 @@ const RoomsPage = ({ headerContent }) => {
                                     visible: { opacity: 1, y: 0 }
                                 }}
                             >
-                                <RoomCard room={room} />
+                                <RoomCard room={room} showAvailability={true} />
                             </motion.div>
                         ))}
                     </motion.div>
@@ -384,6 +407,7 @@ const RoomsPage = ({ headerContent }) => {
                             gender: 'any',
                             roomType: 'all',
                             sortBy: 'newest_first',
+                            availableOnly: false,
                             userLat: null,
                             userLng: null,
                             maxDistance: 5,

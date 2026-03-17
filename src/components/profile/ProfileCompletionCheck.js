@@ -1,13 +1,13 @@
 // src/components/profile/ProfileCompletionCheck.js
 import React, { useState, useEffect } from "react";
-import { useLocation } from "react-router-dom"; // 🔹 IMPORT ADDED
+import { useLocation } from "react-router-dom";
 import ProfileCompletionNotification from "./ProfileCompletionNotification";
 import { useAuth } from "../../context/AuthContext";
 import { getProfile } from "../../api/listingService";
 
 const ProfileCompletionCheck = ({ children }) => {
-    const { user } = useAuth();
-    const location = useLocation(); // 🔹 Get current URL
+    const { user, updateProfileStatus } = useAuth();
+    const location = useLocation();
     const [loading, setLoading] = useState(true);
     const [profileComplete, setProfileComplete] = useState(false);
 
@@ -27,56 +27,79 @@ const ProfileCompletionCheck = ({ children }) => {
                 return;
             }
 
-            // 🔹 CRITICAL FIX: BYPASS CHECK IF ON EDIT PAGE
-            // If user is explicitly on /profile/edit, let them access the form
-            // regardless of current status.
+            // Bypass check if on edit page
             if (location.pathname === '/profile/edit') {
-                setProfileComplete(false); // Assume incomplete to show form fields
                 setLoading(false);
                 return;
             }
 
-// Otherwise, perform the check (for /dashboard, /view, etc)
             try {
-                // ✅ FIXED: Check SessionStorage first for immediate response
+                // Check localStorage and SessionStorage first for immediate response
+                const localComplete = localStorage.getItem('profileCompleted') === 'true';
                 const sessionComplete = sessionStorage.getItem('profileCompleted') === 'true';
-                if (sessionComplete) {
+                
+                console.log("ProfileCompletionCheck - localStorage value:", localComplete);
+                console.log("ProfileCompletionCheck - sessionStorage value:", sessionComplete);
+                
+                if (localComplete || sessionComplete) {
+                    console.log("ProfileCompletionCheck - storage says complete");
                     setProfileComplete(true);
                     setLoading(false);
                     return;
                 }
 
                 // Check Auth Context second
+                console.log("ProfileCompletionCheck - user.profileComplete:", user.profileComplete);
                 if (user.profileComplete === true) {
+                    console.log("ProfileCompletionCheck - AuthContext says complete");
                     setProfileComplete(true);
                     setLoading(false);
                     return;
                 }
 
-                // Verify with API
+                // Verify with API - always check to ensure DynamoDB state is correct
+                console.log("ProfileCompletionCheck - checking API...");
                 const profileData = await getProfile();
+                console.log("ProfileCompletionCheck - API response:", profileData);
+                console.log("ProfileCompletionCheck - profileType:", profileData?.profileType);
                 
                 if (profileData?.profileType === 'completed') {
+                    console.log("ProfileCompletionCheck - API says completed, syncing...");
                     setProfileComplete(true);
-                    // Sync SessionStorage
+                    // Sync both storages AND AuthContext
+                    localStorage.setItem('profileCompleted', 'true');
                     sessionStorage.setItem('profileCompleted', 'true');
-                } else {
+                    updateProfileStatus(true);
+                    setLoading(false);
+                    return;
+                } else if (profileData?.profileExists === false) {
+                    console.log("ProfileCompletionCheck - no profile exists");
                     setProfileComplete(false);
+                    updateProfileStatus(false);
+                } else {
+                    console.log("ProfileCompletionCheck - profile exists but not completed");
+                    setProfileComplete(false);
+                    updateProfileStatus(false);
                 }
                 
             } catch (error) {
                 console.error("Profile check failed:", error);
-                // 🔹 FIX: Handle 404 (No Profile) gracefully
-                // If API fails (likely 404), just assume incomplete
-                // But don't crash, and ensure loading is false
-                setProfileComplete(false);
+                // If API fails, check both storages as fallback before assuming incomplete
+                const localComplete = localStorage.getItem('profileCompleted') === 'true';
+                const sessionComplete = sessionStorage.getItem('profileCompleted') === 'true';
+                if (localComplete || sessionComplete) {
+                    console.log("ProfileCompletionCheck - API failed but storage has true");
+                    setProfileComplete(true);
+                } else {
+                    setProfileComplete(false);
+                }
             }
 
             setLoading(false);
         };
 
         checkProfileStatus();
-    }, [user, location]); // 🔹 Add location to dependencies
+    }, [user, location, updateProfileStatus]);
 
     // Loading state
     if (loading) {
@@ -90,8 +113,7 @@ const ProfileCompletionCheck = ({ children }) => {
         );
     }
 
-    // 🔹 FIX: Only block/render Notification if NOT on Edit page AND Not Complete
-    // If on Edit page, just render children (the Form)
+    // Only block if NOT on Edit page AND Not Complete
     if (location.pathname !== '/profile/edit' && !profileComplete) {
         return <ProfileCompletionNotification />;
     }

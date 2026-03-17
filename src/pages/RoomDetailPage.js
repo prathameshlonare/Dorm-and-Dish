@@ -53,43 +53,40 @@ const RoomDetails = ({ item }) => {
     const statusText = isAvailable ? 'Available' : (rawStatus === 'booked' ? 'Booked' : 'N/A');
 
     return (
-        <div className="space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold text-gray-900">{item.title}</h1>
-                    <div className="flex items-center gap-2 mt-2">
-                        <MapPin className="h-4 w-4 text-gray-500" />
-                        <p className="text-gray-600 text-sm">{item.address}</p>
-                    </div>
+        <div className="space-y-3 overflow-hidden">
+            {/* Title and Address */}
+            <div className="min-w-0">
+                <h1 className="text-lg sm:text-xl font-bold text-gray-900 truncate">{item.title}</h1>
+                <div className="flex items-start gap-2 mt-1">
+                    <MapPin className="h-3 w-3 text-gray-500 flex-shrink-0 mt-0.5" />
+                    <p className="text-gray-600 text-xs break-words">{item.address}</p>
                 </div>
-                <Badge variant={isAvailable ? "default" : "destructive"} className="flex items-center gap-1 w-fit">
-                    {isAvailable ? <CheckCircle className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}
-                    {statusText}
-                </Badge>
             </div>
 
-            <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                    <div className="flex items-center gap-2">
-                        <IndianRupee className="h-5 w-5 text-green-600" />
-                        <span className="text-2xl font-bold text-gray-900">{item.rent}</span>
-                        <span className="text-gray-600">/ month</span>
-                    </div>
-                    <StarRating rating={item.rating || 0} />
-                </div>
-                <Badge variant="secondary" className="text-sm">
+            {/* Price - Full width for visibility */}
+            <div className="flex items-center gap-2">
+                <IndianRupee className="h-4 w-4 text-green-600 flex-shrink-0" />
+                <span className="text-xl font-bold text-gray-900">{item.rent}</span>
+                <span className="text-gray-600 text-sm">/ month</span>
+            </div>
+
+            {/* Rating and Room Type/Gender - Below Price */}
+            <div className="flex items-center justify-between gap-2">
+                <StarRating rating={item.rating || 0} />
+                <Badge variant="secondary" className="text-xs whitespace-nowrap">
                     {item.roomType} • {item.gender}
                 </Badge>
             </div>
 
             <Separator />
 
-            <div className="space-y-2">
-                <h3 className="font-semibold text-gray-800">Facilities</h3>
-                <div className="flex flex-wrap gap-2">
+            {/* Facilities */}
+            <div className="space-y-2 overflow-hidden">
+                <h3 className="font-semibold text-gray-800 text-sm">Facilities</h3>
+                <div className="flex flex-wrap gap-1 overflow-hidden">
                     {item.facilities && item.facilities.length > 0 ? (
                         item.facilities.map((facility, index) => (
-                            <Badge key={index} variant="outline">{facility}</Badge>
+                            <Badge key={index} variant="outline" className="text-xs">{facility}</Badge>
                         ))
                     ) : (
                         <p className="text-gray-500 text-sm">No facilities listed</p>
@@ -97,9 +94,10 @@ const RoomDetails = ({ item }) => {
                 </div>
             </div>
 
-            <div className="space-y-2">
-                <h3 className="font-semibold text-gray-800">Description</h3>
-                <p className="text-gray-700">{item.description || 'No description available.'}</p>
+            {/* Description */}
+            <div className="space-y-2 overflow-hidden">
+                <h3 className="font-semibold text-gray-800 text-sm">Description</h3>
+                <p className="text-gray-700 text-sm break-words">{item.description || 'No description available.'}</p>
             </div>
         </div>
     );
@@ -110,6 +108,7 @@ const OwnerContact = ({ item }) => {
     const [copied, setCopied] = useState(false);
 
     const copyToClipboard = (text) => {
+        if (!text || text === 'N/A') return;
         navigator.clipboard.writeText(text);
         setCopied(true);
         toast.success('Copied to clipboard!');
@@ -117,7 +116,7 @@ const OwnerContact = ({ item }) => {
     };
 
     return (
-        <Card className="border-2 border-gray-200">
+        <Card className="border-2 border-gray-200 overflow-hidden">
             <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-lg">
                     <User className="h-5 w-5 text-primary" />
@@ -125,38 +124,54 @@ const OwnerContact = ({ item }) => {
                 </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                     <span className="text-gray-600">Owner Name</span>
-                    <span className="font-medium">{item.ownerName || 'N/A'}</span>
+                    <span className="font-medium truncate">{item.ownerName || 'N/A'}</span>
                 </div>
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                     <span className="text-gray-600">Phone</span>
-                    <div className="flex items-center gap-2">
-                        <span className="font-medium">{item.ownerPhone || 'N/A'}</span>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => copyToClipboard(item.ownerPhone)}
-                            disabled={!item.ownerPhone}
-                        >
-                            {copied ? 'Copied!' : 'Copy'}
-                        </Button>
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                        <span className="font-medium truncate">{item.ownerPhone || 'N/A'}</span>
+                        {item.ownerPhone && item.ownerPhone !== 'N/A' && (
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => copyToClipboard(item.ownerPhone)}
+                            >
+                                {copied ? 'Copied!' : 'Copy'}
+                            </Button>
+                        )}
                     </div>
                 </div>
-                <div className="flex items-center justify-between">
+                {item.ownerWhatsapp && item.ownerWhatsapp !== 'N/A' && (
+                    <div className="flex items-center justify-between gap-2">
+                        <span className="text-gray-600">WhatsApp</span>
+                        <div className="flex items-center gap-2">
+                            <span className="font-medium truncate">{item.ownerWhatsapp}</span>
+                        </div>
+                    </div>
+                )}
+                <div className="flex items-center justify-between gap-2">
                     <span className="text-gray-600">Email</span>
-                    <div className="flex items-center gap-2">
-                        <span className="font-medium">{item.ownerEmail || 'N/A'}</span>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => copyToClipboard(item.ownerEmail)}
-                            disabled={!item.ownerEmail}
-                        >
-                            {copied ? 'Copied!' : 'Copy'}
-                        </Button>
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                        <span className="font-medium truncate">{item.ownerEmail || 'N/A'}</span>
+                        {item.ownerEmail && item.ownerEmail !== 'N/A' && (
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => copyToClipboard(item.ownerEmail)}
+                            >
+                                {copied ? 'Copied!' : 'Copy'}
+                            </Button>
+                        )}
                     </div>
                 </div>
+                {item.ownerAddress && item.ownerAddress !== 'N/A' && (
+                    <div className="flex flex-col">
+                        <span className="text-gray-600 mb-1">Address</span>
+                        <span className="font-medium text-sm truncate">{item.ownerAddress}</span>
+                    </div>
+                )}
             </CardContent>
             <CardFooter className="flex flex-col gap-2">
                 <Button className="w-full bg-green-600 hover:bg-green-700">
@@ -180,6 +195,7 @@ const RoomDetailPage = () => {
     const [item, setItem] = useState(null);
     const [loading, setLoading] = useState(true);
     const [startDate, setStartDate] = useState(null);
+    const [bookingNote, setBookingNote] = useState('');
     const [bookingMessage, setBookingMessage] = useState('');
     const [isBookingDialogOpen, setIsBookingDialogOpen] = useState(false);
 
@@ -189,18 +205,17 @@ const RoomDetailPage = () => {
     });
 
     useEffect(() => {
-        const fetchItemDetails = async () => {
-            setLoading(true);
-            try {
-                const data = await getItemById('room', itemId);
-                setItem(data);
-            } catch (error) {
-                console.error("Failed to fetch room details", error);
-                toast.error("Failed to load room details");
-            } finally {
-                setLoading(false);
-            }
-        };
+            const fetchItemDetails = async () => {
+                setLoading(true);
+                try {
+                    const data = await getItemById('room', itemId);
+                    setItem(data);
+                } catch (error) {
+                    toast.error("Failed to load room details");
+                } finally {
+                    setLoading(false);
+                }
+            };
         fetchItemDetails();
     }, [itemId]);
 
@@ -239,10 +254,16 @@ const RoomDetailPage = () => {
         try {
             // Convert Date object to string YYYY-MM-DD
             const formattedDate = startDate.toISOString().split('T')[0];
-            const bookingData = { itemId, itemType: 'room', startDate: formattedDate };
+            const bookingData = { 
+                itemId, 
+                itemType: 'room', 
+                startDate: formattedDate,
+                note: bookingNote 
+            };
             const response = await createBooking(bookingData);
             toast.success("Booking request sent! Owner will respond within 24 hours.");
             setBookingMessage('');
+            setBookingNote('');
             setIsBookingDialogOpen(false);
             setStartDate(null);
         } catch (error) {
@@ -277,34 +298,6 @@ const RoomDetailPage = () => {
 
     const center = { lat: item.location.lat, lng: item.location.long || item.location.lng };
 
-    // Create an array of images including cover photo and other photos
-// Handle loading state
-    if (loading) {
-        return (
-            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-                <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto mb-4"></div>
-                    <p className="text-gray-600">Loading room details...</p>
-                </div>
-            </div>
-        );
-    }
-
-    // Handle error state
-    if (!item) {
-        return (
-            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-                <div className="text-center">
-                    <h2 className="text-2xl font-bold text-gray-900 mb-4">Room Not Found</h2>
-                    <p className="text-gray-600 mb-6">The room you're looking for doesn't exist or has been removed.</p>
-                    <Button onClick={() => navigate('/rooms')}>
-                        Browse Other Rooms
-                    </Button>
-                </div>
-            </div>
-        );
-    }
-
     const imageUrls = [
         item.cover_photo_url,
         ...(item.other_photos_urls || [])
@@ -323,7 +316,7 @@ const RoomDetailPage = () => {
                     {/* Left Column - Gallery and Map */}
                     <div className="lg:col-span-2 space-y-8">
                         {/* Image Carousel */}
-                        <Card className="border-2 border-gray-200">
+                        <Card className="border-2 border-gray-200 overflow-hidden">
                             <CardContent className="p-0">
                                 <Carousel className="w-full">
                                     <CarouselContent>
@@ -347,7 +340,7 @@ const RoomDetailPage = () => {
                             </CardContent>
                         </Card>
 
-                        <Card className="border-2 border-gray-200">
+                        <Card className="border-2 border-gray-200 overflow-hidden">
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2">
                                     <MapPin className="h-5 w-5 text-primary" />
@@ -355,7 +348,7 @@ const RoomDetailPage = () => {
                                 </CardTitle>
                             </CardHeader>
                             <CardContent>
-                                <p className="text-gray-700 mb-4">{item.address}</p>
+                                <p className="text-gray-700 mb-4 truncate">{item.address}</p>
                                 <div className="rounded-lg overflow-hidden">
                                     <GoogleMap mapContainerStyle={mapContainerStyle} zoom={16} center={center}>
                                         <Marker position={center} />
@@ -370,7 +363,7 @@ const RoomDetailPage = () => {
                                 <TabsTrigger value="details">Room Details</TabsTrigger>
                             </TabsList>
                             <TabsContent value="reviews">
-                                <Card className="border-2 border-gray-200">
+                                <Card className="border-2 border-gray-200 overflow-hidden">
                                     <CardHeader>
                                         <CardTitle>Reviews & Ratings</CardTitle>
                                     </CardHeader>
@@ -381,7 +374,7 @@ const RoomDetailPage = () => {
                                 </Card>
                             </TabsContent>
                             <TabsContent value="details">
-                                <Card className="border-2 border-gray-200">
+                                <Card className="border-2 border-gray-200 overflow-hidden">
                                     <CardHeader>
                                         <CardTitle>Room Specifications</CardTitle>
                                     </CardHeader>
@@ -412,30 +405,40 @@ const RoomDetailPage = () => {
 
                     {/* Right Column - Details and Booking */}
                     <div className="space-y-8">
-                        <Card className="border-2 border-gray-200">
-                            <CardHeader>
+                        <Card className="border-2 border-gray-200 overflow-hidden">
+                            <CardHeader className="p-4">
                                 <RoomDetails item={item} />
                             </CardHeader>
                         </Card>
 
-                        <Card className="border-2 border-gray-200">
+                        <Card className={`border-2 ${item.availability === false ? 'border-red-200 bg-red-50' : 'border-gray-200'} overflow-hidden`}>
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2">
                                     <Calendar className="h-5 w-5 text-primary" />
-                                    Book This Room
+                                    {item.availability === false ? 'Room Unavailable' : 'Book This Room'}
                                 </CardTitle>
                             </CardHeader>
                             <CardFooter className="flex flex-col gap-4">
-                                <Dialog open={isBookingDialogOpen} onOpenChange={setIsBookingDialogOpen}>
-                                    <DialogTrigger asChild>
-                                        <Button
-                                            className="w-full bg-green-600 hover:bg-green-700"
-                                            onClick={handleBookingClick}
-                                        >
-                                            <Calendar className="h-4 w-4 mr-2" />
-                                            Request Booking
-                                        </Button>
-                                    </DialogTrigger>
+                                {item.availability === false ? (
+                                    <div className="w-full bg-red-100 border border-red-300 rounded-lg p-4 text-center">
+                                        <p className="text-red-700 font-medium">
+                                            This room is currently unavailable.
+                                        </p>
+                                        <p className="text-red-600 text-sm mt-1">
+                                            Please browse other available rooms.
+                                        </p>
+                                    </div>
+                                ) : (
+                                    <Dialog open={isBookingDialogOpen} onOpenChange={setIsBookingDialogOpen}>
+                                        <DialogTrigger asChild>
+                                            <Button
+                                                className="w-full bg-green-600 hover:bg-green-700"
+                                                onClick={handleBookingClick}
+                                            >
+                                                <Calendar className="h-4 w-4 mr-2" />
+                                                Request Booking
+                                            </Button>
+                                        </DialogTrigger>
                                     <DialogContent>
                                         <DialogHeader>
                                             <DialogTitle>Confirm Booking</DialogTitle>
@@ -450,6 +453,18 @@ const RoomDetailPage = () => {
                                                     date={startDate}
                                                     onDateChange={setStartDate}
                                                     className="w-full"
+                                                    disabled={(date) => date < new Date(new Date().setHours(0, 0, 0, 0))}
+                                                />
+                                            </div>
+                                            <div className="space-y-2">
+                                                <Label htmlFor="note">Message to Owner (Optional)</Label>
+                                                <textarea
+                                                    id="note"
+                                                    className="w-full p-3 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+                                                    rows={3}
+                                                    placeholder="Introduce yourself or ask any questions..."
+                                                    value={bookingNote}
+                                                    onChange={(e) => setBookingNote(e.target.value)}
                                                 />
                                             </div>
                                             <DialogFooter>
@@ -461,6 +476,7 @@ const RoomDetailPage = () => {
                                         {bookingMessage && <p className="text-sm text-gray-500">{bookingMessage}</p>}
                                     </DialogContent>
                                 </Dialog>
+                                )}
                                 <div className="flex items-center gap-2 text-sm text-gray-500">
                                     <Clock className="h-4 w-4" />
                                     <span>Response time: Within 24 hours</span>

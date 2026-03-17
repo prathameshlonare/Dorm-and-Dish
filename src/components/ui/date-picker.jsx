@@ -6,7 +6,7 @@ import * as React from "react"
 import { format } from "date-fns"
 import { Calendar as CalendarIcon } from "lucide-react"
 
-import { cn } from "../../lib/utils" // path check kara
+import { cn } from "../../lib/utils"
 import { Button } from "./button"
 import { Calendar } from "./calendar"
 import {
@@ -15,15 +15,21 @@ import {
     PopoverTrigger,
 } from "./popover"
 
-// Ha ek reusable component ahe. To parent kadun 'date' ani 'onDateChange' props gheto.
-export function DatePicker({ date, onDateChange, className }) {
+export function DatePicker({ date, onDateChange, className, disabled }) {
+    const [open, setOpen] = React.useState(false)
+
+    const handleDateSelect = (selectedDate) => {
+        onDateChange(selectedDate)
+        setOpen(false)
+    }
+
     return (
-        <Popover>
+        <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
                 <Button
                     variant={"outline"}
                     className={cn(
-                        "w-[280px] justify-start text-left font-normal",
+                        "w-full justify-start text-left font-normal",
                         !date && "text-muted-foreground",
                         className
                     )}
@@ -32,11 +38,16 @@ export function DatePicker({ date, onDateChange, className }) {
                     {date ? format(date, "PPP") : <span>Pick a date</span>}
                 </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-auto p-0">
+            <PopoverContent 
+                className="w-auto p-0" 
+                align="start"
+                sideOffset={4}
+            >
                 <Calendar
                     mode="single"
                     selected={date}
-                    onSelect={onDateChange} // Parent chya function la call kara
+                    onSelect={handleDateSelect}
+                    disabled={disabled}
                     initialFocus
                 />
             </PopoverContent>

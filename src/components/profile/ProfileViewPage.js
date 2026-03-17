@@ -129,8 +129,8 @@ const ProfileViewPage = () => {
                         <p className="font-medium text-gray-800">{personal.phone || 'N/A'}</p>
                     </div>
                     <div>
-                        <p className="text-sm text-gray-500 mb-1">WhatsApp No.</p>
-                        <p className="font-medium text-gray-800">{personal.whatsapp || 'N/A'}</p>
+                        <p className="text-sm text-gray-500 mb-1">alternate No.</p>
+                        <p className="font-medium text-gray-800">{personal.altPhone || 'N/A' || personal.whatsapp}</p>
                     </div>
                     <div className="md:col-span-2">
                         <p className="text-sm text-gray-500 mb-1">Address</p>

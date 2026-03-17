@@ -35,23 +35,37 @@ const ProfileCompletionNotification = ({ user: userProp }) => {
     // Agar aap context mein data map kar rahe hain toh direct property use karein,
     // warna attributes se uthayein.
     
+    // Check profile completion from multiple sources
+    // Priority: 1) AuthContext profileComplete, 2) sessionStorage, 3) Cognito attribute
     let isComplete = false;
-    let userRole = '';
+    let userRole = user?.role || (user?.attributes ? user.attributes['custom:role'] : '');
 
     if (user) {
-        // Try getting from flattened props (if AuthContext does this)
-        if (user.is_profile_complete !== undefined) {
+        // First check: AuthContext profileComplete (synced with sessionStorage & API)
+        if (user.profileComplete === true) {
+            isComplete = true;
+            console.log("Profile complete: AuthContext profileComplete = true");
+        }
+        // Second check: sessionStorage
+        else if (sessionStorage.getItem('profileCompleted') === 'true') {
+            isComplete = true;
+            console.log("Profile complete: sessionStorage = true");
+        }
+        // Third check: Cognito attribute
+        else if (user.is_profile_complete !== undefined) {
             isComplete = user.is_profile_complete === "true" || user.is_profile_complete === true;
-        } 
-        // Else try getting from Cognito attributes
+            console.log("Profile complete: is_profile_complete =", user.is_profile_complete);
+        }
+        // Fourth check: Cognito attributes object
         else if (user.attributes && user.attributes['custom:is_profile_complete'] !== undefined) {
             isComplete = user.attributes['custom:is_profile_complete'] === "true";
+            console.log("Profile complete: custom:is_profile_complete =", user.attributes['custom:is_profile_complete']);
         }
-
-        userRole = user.role || (user.attributes ? user.attributes['custom:role'] : '');
+    } else {
+        console.log("No user object in ProfileCompletionNotification");
     }
 
-    // Don’t show if admin or profile is complete
+    // Don't show if admin or profile is complete
     if (!user || userRole === 'admin' || isComplete) {
         return null;
     }
