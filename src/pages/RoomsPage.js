@@ -4,7 +4,7 @@ import { getRooms } from '../api/listingService';
 import { Input } from '../components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Button } from '../components/ui/button';
-import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '../components/ui/sheet';
+import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '../components/ui/Sheet';
 import { FaFilter, FaBed, FaMale, FaFemale, FaRupeeSign, FaSearch, FaMapMarkerAlt, FaBars, FaList } from 'react-icons/fa';
 import { Link, useNavigate } from 'react-router-dom';
 import RoomCard from '../components/listings/RoomCard';

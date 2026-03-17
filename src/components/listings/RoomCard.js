@@ -37,28 +37,6 @@ const RoomCard = ({ room, showAvailability = false }) => {
     const RoomTypeIcon = FaBed;
 
     return (
-<<<<<<< HEAD
-        <div className="card">
-            {/* --- NAVIN AANI UPDATED PART --- */}
-            {/* Check kara ki room.imageUrl ahe ka. Jar asel, tar <img> tag dakhva. */}
-            {/* Jar nasel, tar adhi sarkha placeholder dakhva. */}
-            {room.imageUrl ? (
-                <img src={room.imageUrl} alt={room.title} className="card-image" />
-            ) : (
-                <div className="card-image-placeholder"></div>
-            )}
-            {/* ----------------------------- */}
-
-            <div className="card-body">
-                <h3>{room.title}</h3>
-                <p className="rent">₹{room.rent} / month</p>
-                <p className="facilities">
-                    Facilities: {Array.isArray(room.facilities) ? room.facilities.join(', ') : 'N/A'}
-                </p>
-                
-                <Link to={`/room/${room.room_id}`}>
-                    <button className="btn-card">View Details</button>
-=======
         <Card className="overflow-hidden shadow-md hover:shadow-lg transition-shadow duration-300 group border border-gray-200 bg-white h-full flex flex-col">
             <div className="relative h-48 min-h-[200px] overflow-hidden">
                 {/* Image */}
@@ -75,7 +53,6 @@ const RoomCard = ({ room, showAvailability = false }) => {
                             <span className="text-gray-500">No Image Available</span>
                         </div>
                     )}
->>>>>>> temp-changes
                 </Link>
 
                 {/* Price on image (bottom left) */}

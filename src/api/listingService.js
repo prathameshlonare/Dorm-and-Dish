@@ -174,25 +174,6 @@ export const updateListingStatus = (listingId, newStatus, itemType) => {
     return apiRequest(put, '/admin/listings', body, true); // requireAuth: true
 };
 
-<<<<<<< HEAD
-    } catch (error) {
-        console.error('Error fetching bookings for student:', error);
-        throw error;
-    }
-};
-
-export const getUploadUrl = async (fileType, itemType) => {
-    const authToken = await getAuthToken();
-    const restOperation = post({
-        apiName: API_NAME,
-        path: '/uploads',
-        options: {
-            headers: { Authorization: authToken },
-            body: { fileType, itemType }
-        }
-    });
-    return parseLambdaResponse(restOperation);
-=======
 export const getAllUsers = () => apiRequest(get, '/admin/users', null, true); // requireAuth: true
 
 export const updateUserStatus = (username, action) => {
@@ -251,5 +232,4 @@ export const deleteRoom = (roomId) => {
 
 export const updateRoomStatus = (roomId, status) => {
     return apiRequest(put, `/rooms/${roomId}/status`, { status }, true);
->>>>>>> temp-changes
 };

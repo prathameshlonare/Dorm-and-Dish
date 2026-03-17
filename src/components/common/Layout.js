@@ -7,7 +7,7 @@ import Sidebar from './Sidebar';
 import { FaBars, FaUserCircle, FaSignOutAlt, FaCalendarAlt, FaCog, FaQuestionCircle } from 'react-icons/fa';
 import { cn } from '../../lib/utils';
 import { Button } from '../../components/ui/button';
-import { Sheet, SheetContent, SheetTrigger } from '../ui/sheet';
+import { Sheet, SheetContent, SheetTrigger } from '../ui/Sheet';
 import { NavigationMenu, NavigationMenuList, NavigationMenuItem, NavigationMenuLink } from '../../components/ui/navigation-menu';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '../../components/ui/dropdown-menu';
 import { Badge } from '../../components/ui/badge';
