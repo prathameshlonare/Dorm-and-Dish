@@ -5,6 +5,9 @@
 /.pnp
 .pnp.js
 
+# Teporary files
+temp.txt
+whiteboard.tldr
 # Testing
 /coverage
 whiteboard.tldr
@@ -25,3 +28,14 @@ temp.txt
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+#Temporary files
+.kilocodemodes
+prd.md 
+Project_FileStructure.txt
+README.md 
+# Lockfiles
+package-lock.json
+yarn.lock
+
+temp_frontend_bugs.txt

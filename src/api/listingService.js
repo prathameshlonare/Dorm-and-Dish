@@ -1,278 +1,180 @@
-import { get, post, put } from 'aws-amplify/api';
-import { fetchAuthSession } from 'aws-amplify/auth';
+import { get, post, put, del } from '@aws-amplify/api';
+import { fetchAuthSession } from '@aws-amplify/core';
 
-const API_NAME = 'StudentAccommodationAPI';
+const API_NAME = process.env.REACT_APP_API_NAME;
 
-// Helper function to get authorization token
+// ===== 1. AUTH TOKEN HELPER =====
+// Ha function authentication token aanun deto.
 async function getAuthToken() {
     try {
         const { tokens } = await fetchAuthSession();
-        return tokens?.idToken?.toString();
+        // Check kara ki idToken ahe ka
+        if (!tokens?.idToken) {
+            // Token na milalyas null return kara - no error/warning
+            return null;
+        }
+        return tokens.idToken.toString();
     } catch (error) {
-        console.error('Error fetching auth session:', error);
+        // Session fetch error zalyas pan null return kara
         return null;
     }
 }
 
-// Universal Helper to parse Lambda Proxy response
-async function parseLambdaResponse(restOperation) {
+// ===== 2. UNIVERSAL API REQUEST HANDLER =====
+// Ha ek central function ahe jo sarva GET, POST, PUT requests handle karel.
+// To error handling, response parsing, ani authentication swatahch manage karel.
+async function apiRequest(method, path, body = null, requireAuth = true) {
     try {
-        const response = await restOperation.response;
-        const lambdaOutput = await response.body.json();
+        const authToken = await getAuthToken();
 
-        // Check if the body from Lambda exists and is a string
-        if (lambdaOutput.body && typeof lambdaOutput.body === 'string') {
-            // Parse the stringified body to get the actual data
-            return JSON.parse(lambdaOutput.body);
+        // Jar authentication required asel ani token nasel tar error
+        if (requireAuth && !authToken) {
+            throw new Error("User is not authenticated. Please log in.");
         }
 
-        // If body is not a string (e.g., from createRoom which might not stringify the body), return it as is
-        // This also handles the case where body might be missing.
-        return lambdaOutput;
+        const options = {
+            headers: {
+                'Content-Type': 'application/json' // Hamesha JSON pathva
+            },
+        };
+
+        // Jar auth token asel tar Authorization header add kara
+        if (authToken) {
+            options.headers.Authorization = authToken;
+        }
+
+        if (body) {
+            options.body = body; // 'body' fakt POST/PUT sathi asel
+        }
+        // AWS Amplify cha API call
+        const restOperation = method({
+            apiName: API_NAME,
+            path: path,
+            options: options
+        });
+
+        // Response chi vat bagha
+        const response = await restOperation.response;
+
+        // Response la JSON madhe convert kara
+        const data = await response.body.json();
+
+        // Jar backend kadun 4xx kiva 5xx error ala asel tar
+        if (response.statusCode >= 400) {
+            // Backend chya error message la priority dya
+            throw new Error(data.message || `Server error: ${response.statusCode}`);
+        }
+
+        if (data.body) {
+            return JSON.parse(data.body);
+        }
+        // SUCCESS: Backend kadun alela data return kara
+        return data;
 
     } catch (error) {
-        console.error('API Response Parse Error:', error);
-        // Try to parse the error response as well
-        if (error.response) {
-            const errorBody = await error.response.body.json();
-            throw new Error(errorBody.message || 'An API error occurred.');
-        }
-        throw error;
+        // Frontend var `toast` madhe dakhvnya sathi ha error throw kara.
+        // `error.message` madhe apan banavlela custom error asel.
+        throw new Error(error.message || 'A network error occurred. Please check your connection.');
     }
 }
 
+// ===== PUBLIC GET REQUESTS (no auth required) =====
+export const getRooms = (filters) => {
+    // Construct query parameters object
+    const queryParams = new URLSearchParams();
 
-// --- API Functions ---
+    // Add all filters to query params
+    if (filters.searchQuery) queryParams.append('search', filters.searchQuery);
+    if (filters.minPrice) queryParams.append('minPrice', filters.minPrice);
+    if (filters.maxPrice) queryParams.append('maxPrice', filters.maxPrice);
+    if (filters.gender && filters.gender !== 'any') queryParams.append('gender', filters.gender);
+    if (filters.roomType && filters.roomType !== 'all') queryParams.append('roomType', filters.roomType);
+    if (filters.bathroom && filters.bathroom !== 'any') queryParams.append('bathroom', filters.bathroom);
+    if (filters.sortBy) queryParams.append('sortBy', filters.sortBy);
 
-export const getRooms = async () => {
-    const authToken = await getAuthToken();
-    const restOperation = get({
-        apiName: API_NAME,
-        path: '/rooms',
-        options: { headers: { Authorization: authToken } }
-    });
-    return parseLambdaResponse(restOperation);
+    // Add location-based search parameters
+    if (filters.userLat) queryParams.append('userLat', filters.userLat);
+    if (filters.userLng) queryParams.append('userLng', filters.userLng);
+    if (filters.maxDistance) queryParams.append('maxDistance', filters.maxDistance);
+
+    // Add kitchen filter
+    if (filters.kitchen) queryParams.append('kitchen', 'true');
+
+    const path = `/rooms?${queryParams.toString()}`;
+
+    // Public request - requireAuth: false
+    return apiRequest(get, path, null, false);
 };
 
-export const createRoom = async (roomData) => {
-    const authToken = await getAuthToken();
-    const restOperation = post({
-        apiName: API_NAME,
-        path: '/rooms',
-        options: {
-            body: roomData,
-            headers: { Authorization: authToken }
-        }
-    });
-    // For createRoom, we get the direct JSON object from Lambda, not a stringified body inside a body
-    const response = await restOperation.response;
-    return response.body.json();
+
+export const getMess = (filters) => {
+    const activeFilters = {};
+
+    if (filters.searchQuery) activeFilters.searchQuery = filters.searchQuery;
+    if (filters.minPrice) activeFilters.minPrice = filters.minPrice;
+    if (filters.maxPrice) activeFilters.maxPrice = filters.maxPrice;
+    if (filters.messType && filters.messType !== 'all') activeFilters.messType = filters.messType;
+    if (filters.sortBy) activeFilters.sortBy = filters.sortBy;
+
+    const queryParams = new URLSearchParams(activeFilters);
+    const path = `/mess?${queryParams.toString()}`;
+
+    return apiRequest(get, path, null, false); // Public request - requireAuth: false
 };
 
-export const createMess = async (messData) => {
-    try {
-        const authToken = await getAuthToken();
-        const restOperation = post({
-            apiName: API_NAME,
-            path: '/mess', // Path la /mess kara
-            options: {
-                body: messData,
-                headers: { Authorization: authToken }
-            }
-        });
-        const response = await restOperation.response;
-        return response.body.json();
-    } catch (error) {
-        if (error.response) {
-            const errorBody = await error.response.body.json();
-            console.error('Error creating mess:', errorBody);
-            throw new Error(errorBody.message || 'An error occurred.');
-        }
-        console.error('Error creating mess (Network):', error);
-        throw error;
-    }
+export const getItemById = (itemType, itemId) => {
+    const basePath = itemType === 'mess' ? 'mess' : `${itemType}s`;
+    const path = `/${basePath}/${itemId}`;
+    return apiRequest(get, path, null, false);
 };
 
-export const getMess = async () => {
-    const authToken = await getAuthToken();
-    const restOperation = get({
-        apiName: API_NAME,
-        path: '/mess',
-        options: { headers: { Authorization: authToken } }
-    });
-    return parseLambdaResponse(restOperation);
+// ===== PROTECTED REQUESTS (auth required) =====
+export const createRoom = (roomData) => {
+    return apiRequest(post, '/rooms', roomData, true);
 };
 
-export const getAllUsers = async () => {
-    const authToken = await getAuthToken();
-    const restOperation = get({
-        apiName: API_NAME,
-        path: '/admin/users',
-        options: { headers: { Authorization: authToken } }
-    });
-    return parseLambdaResponse(restOperation);
+export const createMess = (messData) => {
+    return apiRequest(post, '/mess', messData, true); // requireAuth: true
 };
 
-export const getPendingListings = async () => {
-    const authToken = await getAuthToken();
-    const restOperation = get({
-        apiName: API_NAME,
-        path: '/admin/listings',
-        options: { headers: { Authorization: authToken } }
-    });
-    return parseLambdaResponse(restOperation);
+export const getUploadUrl = (fileType, itemType) => {
+    const body = { fileType, itemType };
+    return apiRequest(post, '/uploads', body, true); // requireAuth: true
 };
 
-export const updateListingStatus = async (listingId, newStatus, itemType) => {
-    try {
-        const authToken = await getAuthToken();
-        const restOperation = put({ // Use 'put' method
-            apiName: API_NAME,
-            path: '/admin/listings',
-            options: {
-                headers: { Authorization: authToken },
-                body: { // Body madhe ha data pathva
-                    listingId: listingId,
-                    newStatus: newStatus,
-                    itemType: itemType // 'room' or 'mess'
-                }
-            }
-        });
-        const response = await restOperation.response;
-        return response.body.json();
-    } catch (error) {
-        console.error('Error updating listing status:', error);
-        throw error;
-    }
+export const createBooking = (bookingData) => {
+    return apiRequest(post, '/bookings', bookingData, true); // requireAuth: true
 };
 
-export const getItemById = async (itemType, itemId) => {
-    try {
-        const authToken = await getAuthToken();
-
-        // --- CORRECTED PATH LOGIC ---
-        // Dynamically create the plural path
-        let path = '';
-        if (itemType === 'mess') {
-            // 'mess' cha plural 'mess' ch thevu (mess + es = messes chukiche disel)
-            // API Gateway madhe apan endpoint '/mess/{messId}' banavla ahe
-            path = `/mess/${itemId}`;
-        } else {
-            // Baki saglyansathi 's' lava (e.g., room -> rooms)
-            path = `/${itemType}s/${itemId}`;
-        }
-        // -----------------------------
-
-        const restOperation = get({
-            apiName: API_NAME,
-            path: path,
-            options: { headers: { Authorization: authToken } }
-        });
-        
-        // ... baki cha parsing logic tasaich theva ...
-        const response = await restOperation.response;
-        const lambdaOutput = await response.body.json();
-        if (typeof lambdaOutput.body === 'string') {
-            return JSON.parse(lambdaOutput.body);
-        }
-        return lambdaOutput;
-
-    } catch (error) {
-        console.error(`Error fetching item by id (${itemId}):`, error);
-        throw error;
-    }
+export const getBookingsForOwner = () => {
+    return apiRequest(get, '/bookings/owner', null, true); // requireAuth: true
 };
 
-export const createBooking = async (bookingData) => {
-    try {
-        const authToken = await getAuthToken();
-        const restOperation = post({ // Use 'post' method
-            apiName: API_NAME,
-            path: '/bookings',
-            options: {
-                headers: { Authorization: authToken },
-                body: bookingData // bookingData madhe itemId, itemType, etc. asel
-            }
-        });
-        // Use the same response parser as createRoom/createMess
-        const response = await restOperation.response;
-        return response.body.json();
-    } catch (error) {
-        if (error.response) {
-            const errorBody = await error.response.body.json();
-            console.error('Error creating booking:', errorBody);
-            throw new Error(errorBody.message || 'An error occurred.');
-        }
-        console.error('Error creating booking (Network):', error);
-        throw error;
-    }
+export const getBookingsForStudent = () => {
+    return apiRequest(get, '/bookings/student', null, true); // requireAuth: true
 };
 
-export const getBookingsForOwner = async () => {
-    try { // Add try-catch block
-        const authToken = await getAuthToken();
-        const restOperation = get({
-            apiName: API_NAME,
-            path: '/bookings/owner',
-            options: { headers: { Authorization: authToken } }
-        });
-
-        // Add the parsing logic here directly
-        const response = await restOperation.response;
-        const lambdaOutput = await response.body.json();
-        if (lambdaOutput.body && typeof lambdaOutput.body === 'string') {
-            return JSON.parse(lambdaOutput.body);
-        }
-        return lambdaOutput;
-
-    } catch (error) { // Add error handling
-        console.error('Error fetching bookings for owner:', error);
-        throw error;
-    }
+export const updateBookingStatus = (bookingId, newStatus, reason = '') => {
+    const path = `/bookings/${bookingId}`;
+    const body = { newStatus, reason };
+    return apiRequest(put, path, body, true); // requireAuth: true
 };
 
-export const updateBookingStatus = async (bookingId, newStatus) => {
-    try {
-        const authToken = await getAuthToken();
-        const restOperation = put({
-            apiName: API_NAME,
-            path: `/bookings/${bookingId}`, // Use the dynamic path
-            options: {
-                headers: { Authorization: authToken },
-                body: { newStatus: newStatus } // Send the new status in the body
-            }
-        });
-        // Use a standard parser for mutation responses
-        const response = await restOperation.response;
-        return response.body.json();
-    } catch (error) {
-        if (error.response) {
-            const errorBody = await error.response.body.json();
-            console.error('Error updating booking status:', errorBody);
-            throw new Error(errorBody.message || 'An error occurred.');
-        }
-        console.error('Error updating booking status (Network):', error);
-        throw error;
-    }
+export const confirmPayment = (bookingId, paymentMethod = 'card') => {
+    // Use existing updateBookingStatus endpoint with action parameter
+    return updateBookingStatus(bookingId, 'confirmed', 'payment_completed');
 };
 
-export const getBookingsForStudent = async () => {
-    try {
-        const authToken = await getAuthToken();
-        const restOperation = get({
-            apiName: API_NAME,
-            path: '/bookings/student', // The new endpoint
-            options: { headers: { Authorization: authToken } }
-        });
+export const getPendingListings = () => {
+    return apiRequest(get, '/admin/listings', null, true); // requireAuth: true
+};
 
-        // Use the same reliable parsing logic
-        const response = await restOperation.response;
-        const lambdaOutput = await response.body.json();
-        if (lambdaOutput.body && typeof lambdaOutput.body === 'string') {
-            return JSON.parse(lambdaOutput.body);
-        }
-        return lambdaOutput;
+export const updateListingStatus = (listingId, newStatus, itemType) => {
+    const body = { listingId, newStatus, itemType };
+    return apiRequest(put, '/admin/listings', body, true); // requireAuth: true
+};
 
+<<<<<<< HEAD
     } catch (error) {
         console.error('Error fetching bookings for student:', error);
         throw error;
@@ -290,4 +192,64 @@ export const getUploadUrl = async (fileType, itemType) => {
         }
     });
     return parseLambdaResponse(restOperation);
+=======
+export const getAllUsers = () => apiRequest(get, '/admin/users', null, true); // requireAuth: true
+
+export const updateUserStatus = (username, action) => {
+    const path = `/admin/users/${username}`;
+    const body = { action };
+    return apiRequest(put, path, body, true); // requireAuth: true
+};
+
+export const getAdminStats = () => {
+    return apiRequest(get, '/admin/stats', null, true); // requireAuth: true
+};
+
+export const getAdminBookings = () => {
+    return apiRequest(get, '/admin/bookings', null, true); // requireAuth: true
+};
+
+export const updateAdminBookingStatus = (bookingId, action) => {
+    const path = `/admin/bookings/${bookingId}`;
+    const body = { action };
+    return apiRequest(put, path, body, true); // requireAuth: true
+};
+
+export const getUserGrowth = () => {
+    return apiRequest(get, '/admin/user-growth', null, true); // requireAuth: true
+};
+
+export const getListingsBreakdown = () => {
+    return apiRequest(get, '/admin/listings-breakdown', null, true); // requireAuth: true
+};
+
+export const getProfile = () => {
+    return apiRequest(get, '/profiles/me', null, true);
+};
+
+export const saveProfile = (profileData) => {
+    return apiRequest(post, '/profiles', profileData, true);
+};
+
+export const updateProfile = (profileData) => {
+    return apiRequest(post, '/profiles', profileData, true);
+}
+
+export const getRoomsForOwner = () => {
+    // API Gateway path barobar check kara (/owner/listings)
+    // Query param 'type=room' pathva mhanje fakt rooms yetil
+    return apiRequest(get, '/owner/listings?type=room', null, true);
+};
+
+export const getMessForOwner = () => {
+    return apiRequest(get, '/owner/listings?type=mess', null, true);
+};
+
+export const deleteRoom = (roomId) => {
+    return apiRequest(del, `/rooms/${roomId}`, null, true);
+};
+
+export const updateRoomStatus = (roomId, status) => {
+    return apiRequest(put, `/rooms/${roomId}/status`, { status }, true);
+>>>>>>> temp-changes
 };
