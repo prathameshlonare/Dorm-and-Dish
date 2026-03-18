@@ -67,6 +67,7 @@ import PaymentModal from './PaymentModal';
 const StudentBookings = () => {
     const [bookings, setBookings] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
     const [activeFilter, setActiveFilter] = useState('all');
     const [openCancel, setOpenCancel] = useState(null);
     const [cancellationReason, setCancellationReason] = useState('');
@@ -74,16 +75,16 @@ const StudentBookings = () => {
 
     const fetchBookings = async () => {
         try {
-            // 🔹 REAL API CALL (Uncomment when backend ready)
+            setError(null);
             const data = await getBookingsForStudent();
-            setBookings(data);
-
-            // 🔹 MOCK DATA (Comment out when backend ready)
-            // setBookings(MOCK_BOOKINGS);
-         } catch (error) {
-             toast.error("Failed to load bookings. Please refresh the page.");
-             setBookings([]);
-         }
+            setBookings(Array.isArray(data) ? data : []);
+        } catch (err) {
+            console.error("Error fetching bookings:", err);
+            setError(err.message || "Failed to load bookings");
+            setBookings([]);
+        } finally {
+            setLoading(false);
+        }
     };
 
     useEffect(() => {
@@ -194,11 +195,26 @@ const StudentBookings = () => {
         );
     };
 
-    const filteredBookings = bookings.filter(booking => {
-        return activeFilter === 'all' || booking.status.toLowerCase() === activeFilter;
+    const filteredBookings = (bookings || []).filter(booking => {
+        return activeFilter === 'all' || booking?.status?.toLowerCase() === activeFilter;
     });
 
     if (loading) return <Spinner />;
+
+    if (error) {
+        return (
+            <div className="bg-white p-6 shadow-lg rounded-lg border border-gray-200">
+                <div className="flex flex-col items-center justify-center py-12">
+                    <AlertCircle className="h-12 w-12 text-red-500 mb-4" />
+                    <h3 className="text-xl font-semibold text-gray-800 mb-2">Something went wrong</h3>
+                    <p className="text-gray-600 mb-4">{error}</p>
+                    <Button onClick={fetchBookings} className="bg-green-600 hover:bg-green-700">
+                        Try Again
+                    </Button>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="bg-white p-6 shadow-lg rounded-lg border border-gray-200">
@@ -244,20 +260,20 @@ const StudentBookings = () => {
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    {filteredBookings.length > 0 ? (
+                    {filteredBookings && filteredBookings.length > 0 ? (
                         filteredBookings.map(booking => (
                             <TableRow
-                                key={booking.booking_id}
+                                key={booking?.booking_id || Math.random()}
                                 className={cn(
                                     "transition-all hover:bg-green-50/50",
-                                    booking.status.toLowerCase() === 'pending' && "border-l-4 border-amber-400 bg-amber-50/30",
-                                    booking.status.toLowerCase() === 'approved_by_owner' && "border-l-4 border-blue-400 bg-blue-50/30",
-                                    booking.status.toLowerCase() === 'confirmed' && "border-l-4 border-green-500 bg-green-50/30"
+                                    booking?.status?.toLowerCase() === 'pending' && "border-l-4 border-amber-400 bg-amber-50/30",
+                                    booking?.status?.toLowerCase() === 'approved_by_owner' && "border-l-4 border-blue-400 bg-blue-50/30",
+                                    booking?.status?.toLowerCase() === 'confirmed' && "border-l-4 border-green-500 bg-green-50/30"
                                 )}
                             >
                                 <TableCell>
                                     <div className="flex items-center gap-3">
-                                        {booking.itemType === 'room' ? (
+                                        {booking?.itemType === 'room' ? (
                                             <div className="p-2 bg-green-50 rounded-lg">
                                                 <Home className="text-green-600 h-5 w-5" />
                                             </div>
@@ -267,16 +283,16 @@ const StudentBookings = () => {
                                             </div>
                                         )}
                                         <div>
-                                            <div className="font-medium text-gray-900">{booking.itemName}</div>
+                                            <div className="font-medium text-gray-900">{booking?.itemName || 'Unknown'}</div>
                                             <div className="text-xs text-gray-500 mt-1 flex items-center gap-2">
-                                                {booking.itemType === 'room' ? (
+                                                {booking?.itemType === 'room' ? (
                                                     <>
-                                                        <span>{booking.roomType} •</span>
-                                                        <span>{booking.gender} Hostel</span>
+                                                        <span>{booking?.roomType || 'N/A'} •</span>
+                                                        <span>{booking?.gender || 'N/A'} Hostel</span>
                                                     </>
                                                 ) : (
                                                     <>
-                                                        <span>{typeof booking.messType === 'object' && booking.messType ? booking.messType.fullTiffin || 'Tiffin' : booking.messType} •</span>
+                                                        <span>{typeof booking?.messType === 'object' && booking?.messType ? booking.messType.fullTiffin || 'Tiffin' : booking?.messType || 'N/A'} •</span>
                                                         <span>Monthly</span>
                                                     </>
                                                 )}
@@ -285,8 +301,8 @@ const StudentBookings = () => {
                                     </div>
                                 </TableCell>
                                 <TableCell>
-                                    <div>{booking.start_date}</div>
-                                    {booking.note && (
+                                    <div>{booking?.start_date || 'N/A'}</div>
+                                    {booking?.note && (
                                         <div className="text-xs text-gray-500 mt-1 flex items-center">
                                             <MessageSquare className="h-3 w-3 mr-1 text-blue-500" />
                                             {booking.note.length > 30 ? `${booking.note.substring(0, 30)}...` : booking.note}
@@ -295,8 +311,8 @@ const StudentBookings = () => {
                                 </TableCell>
                                 <TableCell>
                                     <div className="flex flex-col">
-                                        <StatusBadge status={booking.status} />
-                                        {booking.status.toLowerCase() === 'approved_by_owner' && booking.expiryTime && (
+                                        <StatusBadge status={booking?.status} />
+                                        {booking?.status === 'approved_by_owner' && booking?.expiryTime && (
                                             <CountdownTimer
                                                 expiryTime={booking.expiryTime}
                                                 bookingId={booking.booking_id}
@@ -311,9 +327,9 @@ const StudentBookings = () => {
                                     </div>
                                 </TableCell>
                                 <TableCell className="text-center">
-                                    {booking.status === 'approved_by_owner' ? (
+                                    {booking?.status === 'approved_by_owner' ? (
                                         <div className="flex flex-col items-center gap-2">
-                                            {booking.rent && (
+                                            {booking?.rent && (
                                                 <div className="flex items-center text-sm font-medium text-green-700">
                                                     <IndianRupee className="h-3 w-3 mr-1" />
                                                     {typeof booking.rent === 'object' ? booking.rent?.fullTiffin || booking.rent?.monthlyTwoTime?.fullTiffin : booking.rent}/month
@@ -327,22 +343,22 @@ const StudentBookings = () => {
                                                 Pay Now
                                             </Button>
                                         </div>
-                                    ) : booking.status === 'confirmed' ? (
+                                    ) : booking?.status === 'confirmed' ? (
                                         <div className="flex flex-col items-center">
                                             <Badge className="bg-green-100 text-green-800 flex items-center gap-1">
                                                 <Check className="h-3 w-3" />
                                                 Paid
                                             </Badge>
-                                            {booking.rent && (
+                                            {booking?.rent && (
                                                 <span className="text-xs text-gray-500 mt-1">
                                                     ₹{typeof booking.rent === 'object' ? booking.rent?.fullTiffin || booking.rent?.monthlyTwoTime?.fullTiffin : booking.rent}/month
                                                 </span>
                                             )}
                                         </div>
-                                    ) : booking.status !== 'cancelled' && booking.status !== 'rejected' && booking.status !== 'expired' ? (
+                                    ) : booking?.status !== 'cancelled' && booking?.status !== 'rejected' && booking?.status !== 'expired' ? (
                                         <Button
                                             variant="destructive"
-                                            onClick={() => setOpenCancel(booking.booking_id)}
+                                            onClick={() => setOpenCancel(booking?.booking_id)}
                                             className="px-4 py-2"
                                         >
                                             Cancel

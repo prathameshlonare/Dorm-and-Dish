@@ -72,10 +72,16 @@ export const handler = async (event) => {
                 let roomType = 'N/A';
                 let gender = 'N/A';
                 let messType = 'N/A';
+                let isAvailable = false;
 
                 try {
                     const { Item } = await docClient.send(new GetCommand(getItemParams));
-                    itemName = Item?.title || Item?.name || 'Listing No Longer Available';
+                    
+                    // Check if listing exists and its availability status
+                    if (Item) {
+                        isAvailable = Item.availability !== false && Item.availability !== 'false';
+                        itemName = Item?.title || Item?.name || 'Listing No Longer Available';
+                    }
 
                     let rent = null;
                     
@@ -99,7 +105,8 @@ export const handler = async (event) => {
                         rent,
                         note: booking.note || '',
                         expiryTime: booking.expiryTime || null,
-                        paymentStatus: booking.payment_status || 'unpaid'
+                        paymentStatus: booking.payment_status || 'unpaid',
+                        listingAvailable: isAvailable
                     };
                 } catch (getItemError) {
                     console.error(`Failed to get details for item ${booking.item_id}`, getItemError);
@@ -113,7 +120,8 @@ export const handler = async (event) => {
                         rent: null,
                         note: booking.note || '',
                         expiryTime: booking.expiryTime || null,
-                        paymentStatus: booking.payment_status || 'unpaid'
+                        paymentStatus: booking.payment_status || 'unpaid',
+                        listingAvailable: false
                     };
                 }
             })

@@ -41,6 +41,10 @@ export const handler = async (event) => {
 
     // 2. JavaScript Filtering (Jast Reliable)
     items = items.filter(item => {
+        // Filter out unavailable rooms (booked or deleted owner's rooms)
+        const isAvailable = item.availability !== false && item.availability !== 'false';
+        if (!isAvailable) return false;
+
         let isMatch = true;
 
         // A. Search (Case-Insensitive)

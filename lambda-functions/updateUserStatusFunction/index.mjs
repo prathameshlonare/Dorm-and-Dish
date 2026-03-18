@@ -1,60 +1,113 @@
-import { CognitoIdentityProviderClient, AdminDisableUserCommand, AdminEnableUserCommand } from "@aws-sdk/client-cognito-identity-provider";
+import { CognitoIdentityProviderClient, AdminDisableUserCommand, AdminEnableUserCommand, AdminDeleteUserCommand } from "@aws-sdk/client-cognito-identity-provider";
+import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import { DynamoDBDocumentClient, ScanCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 
 const cognitoClient = new CognitoIdentityProviderClient({ region: "eu-north-1" });
-const USER_POOL_ID = "eu-north-1_kel3wdfhy"; // Tumcha User Pool ID
+const dynamoClient = new DynamoDBClient({ region: "eu-north-1" });
+const docClient = DynamoDBDocumentClient.from(dynamoClient);
+
+const USER_POOL_ID = "eu-north-1_kel3wdfhy";
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token",
-  "Access-Control-Allow-Methods": "PUT,OPTIONS"
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Headers": "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token",
+    "Access-Control-Allow-Methods": "PUT,OPTIONS"
 };
 
 export const handler = async (event) => {
-    // Handle CORS
     if (event.httpMethod === 'OPTIONS') {
         return { statusCode: 204, headers: corsHeaders, body: '' };
     }
 
     try {
-        // Step 1: Security check - Fakt admin ch he karu shakto
         const userGroups = event.requestContext.authorizer.claims['cognito:groups'] || [];
         if (!userGroups.includes('admin')) {
             return { statusCode: 403, body: JSON.stringify({ message: "Forbidden: Only admins can perform this action." }) };
         }
 
-        // Step 2: Request madhun data ghya
-        const username = event.pathParameters.username; // URL madhun username ghya
-        const { action } = JSON.parse(event.body); // Body madhun 'action' ghya ('suspend' kiva 'activate')
+        const username = event.pathParameters.username;
+        const { action } = JSON.parse(event.body);
 
-        // Step 3: Validation
         if (!username || !action) {
             throw new Error("Username and action are required.");
         }
-        if (action !== 'suspend' && action !== 'activate') {
-            throw new Error("Invalid action. Must be 'suspend' or 'activate'.");
+        if (action !== 'suspend' && action !== 'activate' && action !== 'delete') {
+            throw new Error("Invalid action. Must be 'suspend', 'activate', or 'delete'.");
         }
 
-        // Step 4: Cognito command tayar kara
-        const params = {
-            UserPoolId: USER_POOL_ID,
-            Username: username,
-        };
-
-        let command;
         let successMessage = '';
 
         if (action === 'suspend') {
-            command = new AdminDisableUserCommand(params);
-            successMessage = `User ${username} has been successfully suspended.`;
-        } else { // action === 'activate'
-            command = new AdminEnableUserCommand(params);
-            successMessage = `User ${username} has been successfully activated.`;
-        }
-        
-        // Step 5: Cognito la command pathva
-        await cognitoClient.send(command);
+            const command = new AdminDisableUserCommand({
+                UserPoolId: USER_POOL_ID,
+                Username: username,
+            });
+            await cognitoClient.send(command);
+            successMessage = `User ${username} has been suspended.`;
+        } 
+        else if (action === 'activate') {
+            const command = new AdminEnableUserCommand({
+                UserPoolId: USER_POOL_ID,
+                Username: username,
+            });
+            await cognitoClient.send(command);
+            successMessage = `User ${username} has been activated.`;
+        } 
+        else if (action === 'delete') {
+            // Mark all owner's Rooms as unavailable
+            const roomsScan = await docClient.send(new ScanCommand({
+                TableName: "Rooms",
+                FilterExpression: "owner_id = :ownerId",
+                ExpressionAttributeValues: { ":ownerId": username }
+            }));
+            
+            if (roomsScan.Items && roomsScan.Items.length > 0) {
+                for (const room of roomsScan.Items) {
+                    await docClient.send(new UpdateCommand({
+                        TableName: "Rooms",
+                        Key: { room_id: room.room_id },
+                        UpdateExpression: "SET availability = :availability, #status = :status",
+                        ExpressionAttributeNames: { "#status": "status" },
+                        ExpressionAttributeValues: {
+                            ":availability": false,
+                            ":status": "unavailable"
+                        }
+                    }));
+                }
+            }
 
-        // Step 6: Success response pathva
+            // Mark all owner's Mess as unavailable
+            const messScan = await docClient.send(new ScanCommand({
+                TableName: "Mess",
+                FilterExpression: "owner_id = :ownerId",
+                ExpressionAttributeValues: { ":ownerId": username }
+            }));
+            
+            if (messScan.Items && messScan.Items.length > 0) {
+                for (const mess of messScan.Items) {
+                    await docClient.send(new UpdateCommand({
+                        TableName: "Mess",
+                        Key: { mess_id: mess.mess_id },
+                        UpdateExpression: "SET availability = :availability, #status = :status",
+                        ExpressionAttributeNames: { "#status": "status" },
+                        ExpressionAttributeValues: {
+                            ":availability": false,
+                            ":status": "unavailable"
+                        }
+                    }));
+                }
+            }
+
+            // Delete user from Cognito
+            const deleteCommand = new AdminDeleteUserCommand({
+                UserPoolId: USER_POOL_ID,
+                Username: username,
+            });
+            await cognitoClient.send(deleteCommand);
+            
+            successMessage = `User ${username} deleted. ${roomsScan.Items?.length || 0} rooms and ${messScan.Items?.length || 0} mess listings marked unavailable.`;
+        }
+
         return {
             statusCode: 200,
             headers: { ...corsHeaders, "Content-Type": "application/json" },

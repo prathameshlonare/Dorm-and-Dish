@@ -109,7 +109,7 @@ export const handler = async (event) => {
                         studentCollege = profile.personal.college || '';
                     }
                 } catch (profileError) {
-                    console.log(`Could not fetch profile for user ${booking.user_id}:`, profileError.message);
+                    // Profile not found - use defaults
                 }
 
                 // Add item and student details to the booking object

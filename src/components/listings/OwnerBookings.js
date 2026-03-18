@@ -24,7 +24,7 @@ const OwnerBookings = () => {
         try {
             setLoading(true);
             const data = await getBookingsForOwner();
-            setBookings(data);
+            setBookings(Array.isArray(data) ? data : []);
             setError('');
         } catch (err) {
             setError("Failed to fetch owner bookings. Please refresh the page.");
