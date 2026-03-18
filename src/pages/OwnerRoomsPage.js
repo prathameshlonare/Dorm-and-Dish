@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { getRoomsForOwner } from '../api/listingService';
+import { getRoomsForOwner, deleteRoom, updateRoomStatus, getBookingsForOwner } from '../api/listingService';
 import Spinner from '../components/common/Spinner';
 import { toast } from "sonner";
 import {
@@ -30,9 +30,18 @@ const RoomIcon = ({ type }) => {
             return <Settings className="h-8 w-8 text-gray-600" />;
         case 'maintenance':
             return <Wrench className="h-8 w-8 text-gray-600" />;
+        case 'occupied':
+            return <User className="h-8 w-8 text-green-600" />;
         default:
             return <Home className="h-8 w-8 text-gray-600" />;
     }
+};
+
+// Helper to get display status
+const getDisplayStatus = (room) => {
+    if (room.isOccupied) return 'occupied';
+    if (room.status === 'maintenance') return 'maintenance';
+    return 'available';
 };
 
 const OwnerRoomsPage = () => {
@@ -48,10 +57,27 @@ const OwnerRoomsPage = () => {
     const [deactivateDialog, setDeactivateDialog] = useState({ open: false, roomId: null });
 
     useEffect(() => {
-        const fetchRooms = async () => {
+        const fetchData = async () => {
             try {
-                const data = await getRoomsForOwner();
-                setRooms(data);
+                const [roomsData, bookingsData] = await Promise.all([
+                    getRoomsForOwner(),
+                    getBookingsForOwner()
+                ]);
+                
+                // Find room IDs that have confirmed bookings
+                const occupiedRoomIds = new Set(
+                    bookingsData
+                        .filter(b => b.status === 'confirmed' && b.item_type === 'room')
+                        .map(b => b.item_id)
+                );
+                
+                // Update rooms with dynamic occupancy status
+                const roomsWithStatus = roomsData.map(room => ({
+                    ...room,
+                    isOccupied: occupiedRoomIds.has(room.room_id)
+                }));
+                
+                setRooms(roomsWithStatus);
             } catch (error) {
                 console.error("Failed to fetch rooms", error);
                 toast.error("Failed to load rooms. Please refresh the page.");
@@ -62,7 +88,7 @@ const OwnerRoomsPage = () => {
         };
 
         if (user) {
-            fetchRooms();
+            fetchData();
         }
     }, [user]);
 
@@ -77,8 +103,7 @@ const OwnerRoomsPage = () => {
 
     const handleReactivateRoom = async (roomId) => {
         try {
-            // TODO: Add real API call when backend ready
-            // await updateRoomStatus(roomId, 'available');
+            await updateRoomStatus(roomId, 'available');
             toast.success("Room reactivated!");
             setRooms(prev => prev.map(room =>
                 room.room_id === roomId ? { ...room, status: 'available' } : room
@@ -91,7 +116,8 @@ const OwnerRoomsPage = () => {
     const filteredRooms = rooms.filter(room => {
         const matchesSearch = room.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
             room.address.toLowerCase().includes(searchTerm.toLowerCase());
-        const matchesStatus = statusFilter === 'all' || room.status === statusFilter;
+        const displayStatus = getDisplayStatus(room);
+        const matchesStatus = statusFilter === 'all' || displayStatus === statusFilter;
         return matchesSearch && matchesStatus;
     });
 
@@ -154,7 +180,7 @@ const OwnerRoomsPage = () => {
                                 </div>
                                 <div>
                                     <div className="text-3xl font-bold text-green-600">
-                                        {rooms.filter(r => r.status === 'available').length}
+                                        {rooms.filter(r => getDisplayStatus(r) === 'available').length}
                                     </div>
                                     <div className="text-sm text-green-600">Ready for tenants</div>
                                 </div>
@@ -167,14 +193,14 @@ const OwnerRoomsPage = () => {
                         </CardHeader>
                         <CardContent>
                             <div className="flex items-center gap-3">
-                                <div className="p-3 bg-yellow-50 rounded-lg">
-                                    <span className="text-yellow-600">👥</span>
+                                <div className="p-3 bg-blue-50 rounded-lg">
+                                    <span className="text-blue-600">👥</span>
                                 </div>
                                 <div>
-                                    <div className="text-3xl font-bold text-yellow-600">
-                                        {rooms.filter(r => r.status === 'occupied').length}
+                                    <div className="text-3xl font-bold text-blue-600">
+                                        {rooms.filter(r => getDisplayStatus(r) === 'occupied').length}
                                     </div>
-                                    <div className="text-sm text-yellow-600">High occupancy</div>
+                                    <div className="text-sm text-blue-600">Booked by students</div>
                                 </div>
                             </div>
                         </CardContent>
@@ -221,17 +247,19 @@ const OwnerRoomsPage = () => {
                 {/* Rooms List */}
                 <div className="space-y-4">
                     {sortedRooms.length > 0 ? (
-                        sortedRooms.map(room => (
+                        sortedRooms.map(room => {
+                            const displayStatus = getDisplayStatus(room);
+                            return (
                             <Card key={room.room_id} className="hover:shadow-md transition-shadow">
                                 <div className="flex items-center p-4">
-                                    <div className={`w-20 h-20 ${room.status === 'available' ? 'bg-green-50' : room.status === 'occupied' ? 'bg-gray-50' : 'bg-yellow-50'} flex items-center justify-center rounded-lg mr-4`}>
-                                        <RoomIcon type={room.status} />
+                                    <div className={`w-20 h-20 ${displayStatus === 'available' ? 'bg-green-50' : displayStatus === 'occupied' ? 'bg-blue-50' : 'bg-yellow-50'} flex items-center justify-center rounded-lg mr-4`}>
+                                        <RoomIcon type={displayStatus} />
                                     </div>
                                     <div className="flex-grow">
                                         <div className="flex items-center gap-2">
                                             <h3 className="text-xl font-bold text-gray-800">{room.title}</h3>
-                                            <Badge variant="outline" className={`text-xs ${room.status === 'available' ? 'text-green-600 border-green-200' : room.status === 'occupied' ? 'text-gray-600 border-gray-200' : 'text-yellow-600 border-yellow-200'}`}>
-                                                {room.status === 'available' ? 'Available' : room.status === 'occupied' ? 'Occupied' : 'Maintenance'}
+                                            <Badge variant="outline" className={`text-xs ${displayStatus === 'available' ? 'text-green-600 border-green-200' : displayStatus === 'occupied' ? 'text-blue-600 border-blue-200' : 'text-yellow-600 border-yellow-200'}`}>
+                                                {displayStatus === 'available' ? 'Available' : displayStatus === 'occupied' ? 'Occupied' : 'Maintenance'}
                                             </Badge>
                                         </div>
                                         <div className="flex items-center gap-2 mt-1 text-gray-500">
@@ -246,12 +274,6 @@ const OwnerRoomsPage = () => {
                                     <div className="text-right">
                                         <div className="text-2xl font-bold text-green-600">₹{room.rent}/mo</div>
                                         <div className="text-xs text-gray-500">Last updated: {new Date(room.updated_at).toLocaleDateString()}</div>
-                                        {room.status === 'occupied' && room.tenantName && (
-                                            <div className="text-xs text-gray-500">Tenant: {room.tenantName}</div>
-                                        )}
-                                        {room.status === 'maintenance' && room.maintenanceUntil && (
-                                            <div className="text-xs text-red-500">Repairs till: {new Date(room.maintenanceUntil).toLocaleDateString()}</div>
-                                        )}
                                     </div>
                                     <div className="ml-4 flex gap-2">
                                         <Button variant="outline" size="sm" onClick={() => window.location.href = `/room/${room.room_id}`}>
@@ -262,15 +284,15 @@ const OwnerRoomsPage = () => {
                                             <Edit3 className="mr-1 h-4 w-4" />
                                             Edit
                                         </Button>
-                                        {room.status === 'available' ? (
+                                        {displayStatus === 'available' ? (
                                             <Button variant="destructive" size="sm" onClick={() => handleDeleteRoom(room.room_id)}>
                                                 <Trash2 className="mr-1 h-4 w-4" />
                                                 Delete
                                             </Button>
-                                        ) : room.status === 'occupied' ? (
-                                            <Button variant="outline" size="sm" onClick={() => handleDeactivateRoom(room.room_id)}>
-                                                <span className="mr-1">🚫</span>
-                                                Deactivate
+                                        ) : displayStatus === 'occupied' ? (
+                                            <Button variant="outline" size="sm" disabled>
+                                                <span className="mr-1">👥</span>
+                                                Occupied
                                             </Button>
                                         ) : (
                                             <Button variant="outline" size="sm" onClick={() => handleReactivateRoom(room.room_id)}>
@@ -281,7 +303,8 @@ const OwnerRoomsPage = () => {
                                     </div>
                                 </div>
                             </Card>
-                        ))
+                            );
+                        })
                     ) : (
                         <Card className="text-center py-12">
                             <div className="mb-4">
@@ -335,7 +358,7 @@ const OwnerRoomsPage = () => {
                             variant="destructive"
                             onClick={async () => {
                                 try {
-                                    // TODO: Add real API call
+                                    await deleteRoom(deleteDialog.roomId);
                                     toast.success("Room deleted successfully!");
                                     setRooms(prev => prev.filter(room => room.room_id !== deleteDialog.roomId));
                                 } catch (error) {
@@ -368,7 +391,7 @@ const OwnerRoomsPage = () => {
                             variant="destructive"
                             onClick={async () => {
                                 try {
-                                    // TODO: Add real API call
+                                    await updateRoomStatus(deactivateDialog.roomId, 'maintenance');
                                     toast.success("Room deactivated!");
                                     setRooms(prev => prev.map(room =>
                                         room.room_id === deactivateDialog.roomId ? { ...room, status: 'maintenance' } : room

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { getMessForOwner } from '../api/listingService';
+import { getMessForOwner, deleteMess, updateMessStatus, getBookingsForOwner } from '../api/listingService';
 import Spinner from '../components/common/Spinner';
 import { toast } from "sonner";
 import {
@@ -35,6 +35,12 @@ const MessIcon = ({ type }) => {
     }
 };
 
+// Helper to get display status
+const getDisplayStatus = (mess) => {
+    if (mess.status === 'maintenance') return 'maintenance';
+    return 'available';
+};
+
 const OwnerMessPage = () => {
     const { user } = useAuth();
     const [messList, setMessList] = useState([]);
@@ -48,10 +54,28 @@ const OwnerMessPage = () => {
     const [deactivateDialog, setDeactivateDialog] = useState({ open: false, messId: null });
 
     useEffect(() => {
-        const fetchMess = async () => {
+        const fetchData = async () => {
             try {
-                const data = await getMessForOwner(); // API call for owner's messes
-                setMessList(data);
+                const [messData, bookingsData] = await Promise.all([
+                    getMessForOwner(),
+                    getBookingsForOwner()
+                ]);
+                
+                // Count subscribers per mess from confirmed mess bookings
+                const subscriberCounts = {};
+                bookingsData
+                    .filter(b => b.status === 'confirmed' && b.item_type === 'mess')
+                    .forEach(b => {
+                        subscriberCounts[b.item_id] = (subscriberCounts[b.item_id] || 0) + 1;
+                    });
+                
+                // Update mess with dynamic subscriber count
+                const messWithSubscribers = messData.map(mess => ({
+                    ...mess,
+                    subscriberCount: subscriberCounts[mess.mess_id] || 0
+                }));
+                
+                setMessList(messWithSubscribers);
             } catch (error) {
                 console.error("Failed to fetch mess", error);
                 toast.error("Failed to load mess services. Please refresh the page.");
@@ -62,7 +86,7 @@ const OwnerMessPage = () => {
         };
 
         if (user) {
-            fetchMess();
+            fetchData();
         }
     }, [user]);
 
@@ -77,7 +101,7 @@ const OwnerMessPage = () => {
 
     const handleReactivateMess = async (messId) => {
         try {
-            // TODO: Add real API call when backend ready
+            await updateMessStatus(messId, 'available');
             toast.success("Mess service reactivated!");
             setMessList(prev => prev.map(mess =>
                 mess.mess_id === messId ? { ...mess, status: 'available' } : mess
@@ -90,7 +114,8 @@ const OwnerMessPage = () => {
     const filteredMess = messList.filter(mess => {
         const matchesSearch = mess.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
             mess.address.toLowerCase().includes(searchTerm.toLowerCase());
-        const matchesStatus = statusFilter === 'all' || mess.status === statusFilter;
+        const displayStatus = getDisplayStatus(mess);
+        const matchesStatus = statusFilter === 'all' || displayStatus === statusFilter;
         return matchesSearch && matchesStatus;
     });
 
@@ -157,7 +182,7 @@ const OwnerMessPage = () => {
                                 </div>
                                 <div>
                                     <div className="text-3xl font-bold text-green-600">
-                                        {messList.filter(m => m.status === 'available').length}
+                                        {messList.filter(m => getDisplayStatus(m) === 'available').length}
                                     </div>
                                     <div className="text-sm text-green-600">Ready for subscribers</div>
                                 </div>
@@ -170,14 +195,14 @@ const OwnerMessPage = () => {
                         </CardHeader>
                         <CardContent>
                             <div className="flex items-center gap-3">
-                                <div className="p-3 bg-yellow-50 rounded-lg">
-                                    <span className="text-yellow-600">👥</span>
+                                <div className="p-3 bg-blue-50 rounded-lg">
+                                    <span className="text-blue-600">👥</span>
                                 </div>
                                 <div>
-                                    <div className="text-3xl font-bold text-yellow-600">
-                                        {messList.reduce((total, mess) => total + (mess.subscribers || 0), 0)}
+                                    <div className="text-3xl font-bold text-blue-600">
+                                        {messList.reduce((total, mess) => total + (mess.subscriberCount || 0), 0)}
                                     </div>
-                                    <div className="text-sm text-yellow-600">Current subscribers</div>
+                                    <div className="text-sm text-blue-600">Current subscribers</div>
                                 </div>
                             </div>
                         </CardContent>
@@ -202,8 +227,7 @@ const OwnerMessPage = () => {
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="all">All Statuses</SelectItem>
-                                <SelectItem value="available">Available</SelectItem>
-                                <SelectItem value="occupied">Occupied</SelectItem>
+                                <SelectItem value="available">Active</SelectItem>
                                 <SelectItem value="maintenance">Maintenance</SelectItem>
                             </SelectContent>
                         </Select>
@@ -224,17 +248,19 @@ const OwnerMessPage = () => {
                 {/* Mess List */}
                 <div className="space-y-4">
                     {sortedMess.length > 0 ? (
-                        sortedMess.map(mess => (
+                        sortedMess.map(mess => {
+                            const displayStatus = getDisplayStatus(mess);
+                            return (
                             <Card key={mess.mess_id} className="hover:shadow-md transition-shadow">
                                 <div className="flex items-center p-4">
-                                    <div className={`w-20 h-20 ${mess.status === 'available' ? 'bg-green-50' : mess.status === 'occupied' ? 'bg-gray-50' : 'bg-yellow-50'} flex items-center justify-center rounded-lg mr-4`}>
+                                    <div className={`w-20 h-20 ${displayStatus === 'available' ? 'bg-green-50' : 'bg-yellow-50'} flex items-center justify-center rounded-lg mr-4`}>
                                         <MessIcon type={mess.menu?.type || 'both'} />
                                     </div>
                                     <div className="flex-grow">
                                         <div className="flex items-center gap-2">
                                             <h3 className="text-xl font-bold text-gray-800">{mess.name}</h3>
-                                            <Badge variant="outline" className={`text-xs ${mess.status === 'available' ? 'text-green-600 border-green-200' : mess.status === 'occupied' ? 'text-gray-600 border-gray-200' : 'text-yellow-600 border-yellow-200'}`}>
-                                                {mess.status === 'available' ? 'Available' : mess.status === 'occupied' ? 'Occupied' : 'Maintenance'}
+                                            <Badge variant="outline" className={`text-xs ${displayStatus === 'available' ? 'text-green-600 border-green-200' : 'text-yellow-600 border-yellow-200'}`}>
+                                                {displayStatus === 'available' ? 'Active' : 'Maintenance'}
                                             </Badge>
                                         </div>
                                         <div className="flex items-center gap-2 mt-1 text-gray-500">
@@ -244,7 +270,7 @@ const OwnerMessPage = () => {
                                             {mess.menu?.type === 'vegetarian' && <Badge variant="secondary" className="bg-green-100 text-green-800">Pure Veg</Badge>}
                                             {mess.menu?.type === 'non-vegetarian' && <Badge variant="secondary" className="bg-red-100 text-red-800">Non-Veg</Badge>}
                                             {mess.menu?.type === 'both' && <Badge variant="secondary" className="bg-yellow-100 text-yellow-800">Veg & Non-Veg</Badge>}
-                                            {mess.subscribers > 0 && <Badge variant="outline">{mess.subscribers} subscribers</Badge>}
+                                            {(mess.subscriberCount || 0) > 0 && <Badge variant="outline">{mess.subscriberCount} subscriber{mess.subscriberCount > 1 ? 's' : ''}</Badge>}
                                         </div>
                                     </div>
                                     <div className="text-right">
@@ -252,12 +278,6 @@ const OwnerMessPage = () => {
                                             ₹{mess.pricing?.monthlyTwoTime?.fullTiffin || mess.pricing?.monthlyOneTime?.fullTiffin || 'N/A'}/mo
                                         </div>
                                         <div className="text-xs text-gray-500">Last updated: {new Date(mess.updated_at).toLocaleDateString()}</div>
-                                        {mess.status === 'occupied' && mess.subscriberNames && (
-                                            <div className="text-xs text-gray-500">Subscribers: {mess.subscriberNames.join(', ')}</div>
-                                        )}
-                                        {mess.status === 'maintenance' && mess.maintenanceUntil && (
-                                            <div className="text-xs text-red-500">Repairs till: {new Date(mess.maintenanceUntil).toLocaleDateString()}</div>
-                                        )}
                                     </div>
                                     <div className="ml-4 flex gap-2">
                                         <Button variant="outline" size="sm" onClick={() => window.location.href = `/mess/${mess.mess_id}`}>
@@ -268,15 +288,10 @@ const OwnerMessPage = () => {
                                             <Edit3 className="mr-1 h-4 w-4" />
                                             Edit
                                         </Button>
-                                        {mess.status === 'available' ? (
+                                        {displayStatus === 'available' ? (
                                             <Button variant="destructive" size="sm" onClick={() => handleDeleteMess(mess.mess_id)}>
                                                 <Trash2 className="mr-1 h-4 w-4" />
                                                 Delete
-                                            </Button>
-                                        ) : mess.status === 'occupied' ? (
-                                            <Button variant="outline" size="sm" onClick={() => handleDeactivateMess(mess.mess_id)}>
-                                                <span className="mr-1">🚫</span>
-                                                Deactivate
                                             </Button>
                                         ) : (
                                             <Button variant="outline" size="sm" onClick={() => handleReactivateMess(mess.mess_id)}>
@@ -287,7 +302,8 @@ const OwnerMessPage = () => {
                                     </div>
                                 </div>
                             </Card>
-                        ))
+                            );
+                        })
                     ) : (
                         <Card className="text-center py-12">
                             <div className="mb-4">
@@ -341,7 +357,7 @@ const OwnerMessPage = () => {
                             variant="destructive"
                             onClick={async () => {
                                 try {
-                                    // TODO: Add real API call
+                                    await deleteMess(deleteDialog.messId);
                                     toast.success("Mess service deleted successfully!");
                                     setMessList(prev => prev.filter(mess => mess.mess_id !== deleteDialog.messId));
                                 } catch (error) {
@@ -374,7 +390,7 @@ const OwnerMessPage = () => {
                             variant="destructive"
                             onClick={async () => {
                                 try {
-                                    // TODO: Add real API call
+                                    await updateMessStatus(deactivateDialog.messId, 'maintenance');
                                     toast.success("Mess service deactivated!");
                                     setMessList(prev => prev.map(mess =>
                                         mess.mess_id === deactivateDialog.messId ? { ...mess, status: 'maintenance' } : mess

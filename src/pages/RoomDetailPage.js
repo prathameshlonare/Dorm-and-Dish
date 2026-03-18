@@ -115,6 +115,19 @@ const OwnerContact = ({ item }) => {
         setTimeout(() => setCopied(false), 2000);
     };
 
+    const handleCall = () => {
+        if (item.ownerPhone && item.ownerPhone !== 'N/A') {
+            window.location.href = `tel:${item.ownerPhone}`;
+        }
+    };
+
+    const handleWhatsApp = () => {
+        if (item.ownerWhatsapp && item.ownerWhatsapp !== 'N/A') {
+            const phone = item.ownerWhatsapp.replace(/\D/g, '');
+            window.open(`https://wa.me/${phone}`, '_blank');
+        }
+    };
+
     return (
         <Card className="border-2 border-gray-200 overflow-hidden">
             <CardHeader>
@@ -174,13 +187,22 @@ const OwnerContact = ({ item }) => {
                 )}
             </CardContent>
             <CardFooter className="flex flex-col gap-2">
-                <Button className="w-full bg-green-600 hover:bg-green-700">
+                <Button 
+                    className="w-full bg-green-600 hover:bg-green-700" 
+                    onClick={handleCall}
+                    disabled={!item.ownerPhone || item.ownerPhone === 'N/A'}
+                >
                     <Phone className="h-4 w-4 mr-2" />
                     Call Owner
                 </Button>
-                <Button variant="outline" className="w-full">
+                <Button 
+                    variant="outline" 
+                    className="w-full"
+                    onClick={handleWhatsApp}
+                    disabled={!item.ownerWhatsapp || item.ownerWhatsapp === 'N/A'}
+                >
                     <MessageSquare className="h-4 w-4 mr-2" />
-                    Message Owner
+                    WhatsApp Owner
                 </Button>
             </CardFooter>
         </Card>

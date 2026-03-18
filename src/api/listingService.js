@@ -231,5 +231,13 @@ export const deleteRoom = (roomId) => {
 };
 
 export const updateRoomStatus = (roomId, status) => {
-    return apiRequest(put, `/rooms/${roomId}/status`, { status }, true);
+    return apiRequest(put, `/owner/listings/status`, { listingId: roomId, newStatus: status, itemType: 'room' }, true);
+};
+
+export const updateMessStatus = (messId, status) => {
+    return apiRequest(put, `/owner/listings/status`, { listingId: messId, newStatus: status, itemType: 'mess' }, true);
+};
+
+export const deleteMess = (messId) => {
+    return apiRequest(del, `/mess/${messId}`, null, true);
 };

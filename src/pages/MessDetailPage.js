@@ -197,10 +197,24 @@ const OwnerContact = ({ item }) => {
     const [copied, setCopied] = useState(false);
 
     const copyToClipboard = (text) => {
+        if (!text || text === 'N/A') return;
         navigator.clipboard.writeText(text);
         setCopied(true);
         toast.success('Copied to clipboard!');
         setTimeout(() => setCopied(false), 2000);
+    };
+
+    const handleCall = () => {
+        if (item.ownerPhone && item.ownerPhone !== 'N/A') {
+            window.location.href = `tel:${item.ownerPhone}`;
+        }
+    };
+
+    const handleWhatsApp = () => {
+        if (item.ownerWhatsapp && item.ownerWhatsapp !== 'N/A') {
+            const phone = item.ownerWhatsapp.replace(/\D/g, '');
+            window.open(`https://wa.me/${phone}`, '_blank');
+        }
     };
 
     return (
@@ -220,39 +234,56 @@ const OwnerContact = ({ item }) => {
                     <span className="text-gray-600">Phone</span>
                     <div className="flex items-center gap-2">
                         <span className="font-medium">{item.ownerPhone || 'N/A'}</span>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => copyToClipboard(item.ownerPhone)}
-                            disabled={!item.ownerPhone}
-                        >
-                            {copied ? 'Copied!' : 'Copy'}
-                        </Button>
+                        {item.ownerPhone && item.ownerPhone !== 'N/A' && (
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => copyToClipboard(item.ownerPhone)}
+                            >
+                                {copied ? 'Copied!' : 'Copy'}
+                            </Button>
+                        )}
                     </div>
                 </div>
+                {item.ownerWhatsapp && item.ownerWhatsapp !== 'N/A' && (
+                    <div className="flex items-center justify-between">
+                        <span className="text-gray-600">WhatsApp</span>
+                        <span className="font-medium">{item.ownerWhatsapp}</span>
+                    </div>
+                )}
                 <div className="flex items-center justify-between">
                     <span className="text-gray-600">Email</span>
                     <div className="flex items-center gap-2">
                         <span className="font-medium">{item.ownerEmail || 'N/A'}</span>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => copyToClipboard(item.ownerEmail)}
-                            disabled={!item.ownerEmail}
-                        >
-                            {copied ? 'Copied!' : 'Copy'}
-                        </Button>
+                        {item.ownerEmail && item.ownerEmail !== 'N/A' && (
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => copyToClipboard(item.ownerEmail)}
+                            >
+                                {copied ? 'Copied!' : 'Copy'}
+                            </Button>
+                        )}
                     </div>
                 </div>
             </CardContent>
             <CardFooter className="flex flex-col gap-2">
-                <Button className="w-full bg-green-600 hover:bg-green-700">
+                <Button 
+                    className="w-full bg-green-600 hover:bg-green-700"
+                    onClick={handleCall}
+                    disabled={!item.ownerPhone || item.ownerPhone === 'N/A'}
+                >
                     <Phone className="h-4 w-4 mr-2" />
                     Call Owner
                 </Button>
-                <Button variant="outline" className="w-full">
+                <Button 
+                    variant="outline" 
+                    className="w-full"
+                    onClick={handleWhatsApp}
+                    disabled={!item.ownerWhatsapp || item.ownerWhatsapp === 'N/A'}
+                >
                     <MessageSquare className="h-4 w-4 mr-2" />
-                    Message Owner
+                    WhatsApp Owner
                 </Button>
             </CardFooter>
         </Card>
