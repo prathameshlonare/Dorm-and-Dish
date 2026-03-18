@@ -25,32 +25,21 @@ export const handler = async (event) => {
         // 1. Get owner ID from Cognito token
         const ownerId = event.requestContext.authorizer.claims.sub;
 
-        // 2. Find all listings (rooms and mess) for this owner using Scan
+        // 2. Find all rooms for this owner (mess bookings don't need owner approval)
         // Note: In a large-scale application, a GSI on owner_id would be more efficient.
         const roomsParams = {
             TableName: "Rooms",
             FilterExpression: "owner_id = :ownerId",
             ExpressionAttributeValues: { ":ownerId": ownerId }
         };
-        const messParams = {
-            TableName: "Mess",
-            FilterExpression: "owner_id = :ownerId",
-            ExpressionAttributeValues: { ":ownerId": ownerId }
-        };
 
-        const [roomsResponse, messResponse] = await Promise.all([
-            docClient.send(new ScanCommand(roomsParams)),
-            docClient.send(new ScanCommand(messParams))
-        ]);
+        const roomsResponse = await docClient.send(new ScanCommand(roomsParams));
 
-        // 3. Create a list of all item IDs owned by this owner
-        const ownedItemIds = [
-            ...roomsResponse.Items.map(item => item.room_id),
-            ...messResponse.Items.map(item => item.mess_id)
-        ];
+        // 3. Create a list of room IDs owned by this owner
+        const ownedRoomIds = roomsResponse.Items.map(item => item.room_id);
 
-        // If the owner has no listings, return an empty array
-        if (ownedItemIds.length === 0) {
+        // If the owner has no rooms, return an empty array
+        if (ownedRoomIds.length === 0) {
             return {
                 statusCode: 200,
                 headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -58,14 +47,17 @@ export const handler = async (event) => {
             };
         }
 
-        // 4. Scan the Bookings table and filter for bookings related to these item IDs
+        // 4. Scan the Bookings table and filter for room bookings only
         const bookingsParams = {
             TableName: "Bookings",
-            FilterExpression: `item_id IN (${ownedItemIds.map((_, index) => `:id${index}`).join(", ")})`,
-            ExpressionAttributeValues: ownedItemIds.reduce((acc, id, index) => {
-                acc[`:id${index}`] = id;
-                return acc;
-            }, {})
+            FilterExpression: `item_id IN (${ownedRoomIds.map((_, index) => `:id${index}`).join(", ")}) AND item_type = :roomType`,
+            ExpressionAttributeValues: {
+                ...ownedRoomIds.reduce((acc, id, index) => {
+                    acc[`:id${index}`] = id;
+                    return acc;
+                }, {}),
+                ":roomType": "room"
+            }
         };
 
         const bookingsResponse = await docClient.send(new ScanCommand(bookingsParams));
@@ -73,20 +65,10 @@ export const handler = async (event) => {
         // 5. Enhance each booking with item details and student details
         const bookingsWithDetails = await Promise.all(
             bookingsResponse.Items.map(async (booking) => {
-                let tableName = '';
-                let primaryKey = '';
-
-                if (booking.item_type === 'room') {
-                    tableName = 'Rooms';
-                    primaryKey = 'room_id';
-                } else { // Assuming 'mess'
-                    tableName = 'Mess';
-                    primaryKey = 'mess_id';
-                }
-
+                // Get room details
                 const getItemParams = {
-                    TableName: tableName,
-                    Key: { [primaryKey]: booking.item_id }
+                    TableName: "Rooms",
+                    Key: { room_id: booking.item_id }
                 };
 
                 const { Item } = await docClient.send(new GetCommand(getItemParams));
@@ -115,8 +97,8 @@ export const handler = async (event) => {
                 // Add item and student details to the booking object
                 return {
                     ...booking,
-                    itemName: Item?.title || Item?.name || 'N/A',
-                    rent: booking.item_type === 'room' ? Item?.rent : Item?.pricing?.monthlyTwoTime,
+                    itemName: Item?.title || 'N/A',
+                    rent: Item?.rent || null,
                     studentName,
                     studentPhone,
                     studentCollege

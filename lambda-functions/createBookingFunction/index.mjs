@@ -56,6 +56,10 @@ export const handler = async (event) => {
     const bookingId = randomUUID();
     const timestamp = new Date().toISOString();
 
+    // Mess bookings are instant (confirmed), room bookings need owner approval
+    const isMess = itemType === 'mess';
+    const bookingStatus = isMess ? 'confirmed' : 'pending';
+
     const params = {
       TableName: "Bookings",
       Item: {
@@ -66,8 +70,8 @@ export const handler = async (event) => {
         start_date: startDate,
         end_date: endDate || null, // Optional
         note: note || null, // Optional message from student
-        status: "pending", // Owner approve karel
-        payment_status: "unpaid",
+        status: bookingStatus,
+        payment_status: isMess ? 'paid' : 'unpaid', // Mess is instant so paid
         created_at: timestamp,
       },
     };
@@ -79,7 +83,11 @@ export const handler = async (event) => {
     return {
       statusCode: 201, // Created
       headers: { ...corsHeaders, "Content-Type": "application/json" },
-      body: JSON.stringify({ message: "Booking request sent successfully! Waiting for owner approval.", bookingId: bookingId }),
+      body: JSON.stringify({ 
+        message: isMess ? "Booking confirmed successfully!" : "Booking request sent successfully! Waiting for owner approval.", 
+        bookingId: bookingId,
+        status: bookingStatus
+      }),
     };
 
   } catch (error) {

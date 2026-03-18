@@ -159,21 +159,20 @@ export const handler = async (event) => {
             expressionAttributeValues[":paid"] = "paid";
             expressionAttributeValues[":paidAt"] = new Date().toISOString();
             
-            // Update room/mess availability to false (booked)
-            const itemTableName = bookingItem.item_type === 'room' ? 'Rooms' : 'Mess';
-            const itemPrimaryKey = bookingItem.item_type === 'room' ? 'room_id' : 'mess_id';
-            
-            try {
-                const updateItemParams = {
-                    TableName: itemTableName,
-                    Key: { [itemPrimaryKey]: bookingItem.item_id },
-                    UpdateExpression: "set availability = :false",
-                    ExpressionAttributeValues: { ":false": false }
-                };
-                await docClient.send(new UpdateCommand(updateItemParams));
-                console.log(`Room/Mess ${bookingItem.item_id} marked as unavailable`);
-            } catch (itemError) {
-                console.error("Error updating item availability:", itemError);
+            // Only mark room as unavailable (not mess - mess can have unlimited subscribers)
+            if (bookingItem.item_type === 'room') {
+                try {
+                    const updateItemParams = {
+                        TableName: "Rooms",
+                        Key: { room_id: bookingItem.item_id },
+                        UpdateExpression: "set availability = :false",
+                        ExpressionAttributeValues: { ":false": false }
+                    };
+                    await docClient.send(new UpdateCommand(updateItemParams));
+                    console.log(`Room ${bookingItem.item_id} marked as unavailable`);
+                } catch (itemError) {
+                    console.error("Error updating item availability:", itemError);
+                }
             }
         }
         

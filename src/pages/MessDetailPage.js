@@ -11,7 +11,7 @@ import { Label } from '../components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { Separator } from '../components/ui/separator';
-import { Star, MapPin, Calendar, CheckCircle, XCircle, User, MessageSquare, Phone, Clock, Utensils, Leaf, Drumstick, Package } from 'lucide-react';
+import { Star, MapPin, Calendar, CheckCircle, XCircle, User, MessageSquare, Phone, Utensils, Leaf, Drumstick, Package } from 'lucide-react';
 import { toast } from "sonner";
 import { useAuth } from '../context/AuthContext';
 
@@ -338,7 +338,7 @@ const MessDetailPage = () => {
             return;
         }
 
-        // 🆕 Date validation
+        // Date validation
         if (!startDate) {
             toast.error("Please select a start date");
             return;
@@ -349,34 +349,21 @@ const MessDetailPage = () => {
             return;
         }
 
-        // Double check authentication (should already be handled by handleBookingClick)
-        if (!user) {
-            toast.error('Please login to book this mess');
-            navigate('/login');
-            return;
-        }
-
-        if (!selectedOption) {
-            toast.error('Please select a pricing option');
-            return;
-        }
-
         setBookingMessage('Processing...');
         try {
             const bookingData = {
                 itemId,
                 itemType: 'mess',
                 startDate,
-                pricingOption: selectedOption,
                 note: bookingNote
             };
             const response = await createBooking(bookingData);
-            toast.success("Booking request sent! Owner will respond within 24 hours.");
+            toast.success("Booking confirmed! Your subscription starts on " + startDate);
             setShowModal(false);
             setBookingNote('');
             setBookingMessage('');
         } catch (error) {
-            toast.error(error.message || 'Failed to send request.');
+            toast.error(error.message || 'Failed to book.');
             setBookingMessage('');
         }
     };
@@ -524,21 +511,50 @@ const MessDetailPage = () => {
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2">
                                     <Calendar className="h-5 w-5 text-primary" />
-                                    Book This Mess
+                                    Subscribe to This Mess
                                 </CardTitle>
                             </CardHeader>
+                            <CardContent className="space-y-4">
+                                <p className="text-sm text-gray-600">
+                                    Select your preferred plan and start date. Your subscription will be confirmed instantly.
+                                </p>
+                                <div className="space-y-2">
+                                    <Label htmlFor="startDate">Start Date *</Label>
+                                    <Input
+                                        type="date"
+                                        id="startDate"
+                                        value={startDate}
+                                        onChange={(e) => setStartDate(e.target.value)}
+                                        min={new Date().toISOString().split('T')[0]}
+                                        className={startDate ? "border-green-500" : "border-gray-300"}
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="note">Message to Owner (Optional)</Label>
+                                    <textarea
+                                        id="note"
+                                        className="w-full p-3 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+                                        rows={3}
+                                        placeholder="Any special requirements..."
+                                        value={bookingNote}
+                                        onChange={(e) => setBookingNote(e.target.value)}
+                                    />
+                                </div>
+                            </CardContent>
                             <CardFooter className="flex flex-col gap-4">
                                 <Button
                                     className="w-full bg-green-600 hover:bg-green-700"
                                     onClick={handleBookingClick}
+                                    disabled={!selectedOption || !startDate}
                                 >
                                     <Calendar className="h-4 w-4 mr-2" />
-                                    Request Booking
+                                    Subscribe Now
                                 </Button>
-                                <div className="flex items-center gap-2 text-sm text-gray-500">
-                                    <Clock className="h-4 w-4" />
-                                    <span>Response time: Within 24 hours</span>
-                                </div>
+                                {selectedOption && startDate && (
+                                    <div className="text-sm text-center text-green-700 font-medium">
+                                        ₹{selectedOption.price}/month starting {startDate}
+                                    </div>
+                                )}
                             </CardFooter>
                         </Card>
 
@@ -551,44 +567,32 @@ const MessDetailPage = () => {
             <Dialog open={showModal} onOpenChange={setShowModal}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Confirm Booking</DialogTitle>
+                        <DialogTitle>Confirm Subscription</DialogTitle>
                         <DialogDescription>
-                            Enter the start date for your stay. The owner will review your request, After Owner's approval, you have 24 hours to confirm and pay.
+                            You're subscribing to this mess. Your subscription will be confirmed instantly and you can start from your selected date.
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={handleBookingSubmit} className="space-y-4">
-                        <div className="space-y-2">
-                            <Label htmlFor="startDate">Start Date *</Label>
-                            <Input
-                                type="date"
-                                id="startDate"
-                                value={startDate}
-                                onChange={(e) => setStartDate(e.target.value)}
-                                required
-                                min={new Date().toISOString().split('T')[0]}
-                                className={startDate ? "border-green-500" : "border-gray-300"}
-                            />
+                        <div className="bg-green-50 p-4 rounded-lg border border-green-200">
+                            <div className="flex justify-between items-center">
+                                <span className="font-medium text-gray-700">Selected Plan:</span>
+                                <span className="font-bold text-green-700">{selectedOption?.name}</span>
+                            </div>
+                            <div className="flex justify-between items-center mt-2">
+                                <span className="font-medium text-gray-700">Start Date:</span>
+                                <span className="font-bold text-green-700">{startDate}</span>
+                            </div>
+                            <div className="flex justify-between items-center mt-2">
+                                <span className="font-medium text-gray-700">Monthly Price:</span>
+                                <span className="font-bold text-green-700">₹{selectedOption?.price}/month</span>
+                            </div>
                         </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="note">Message to Owner (Optional)</Label>
-                            <textarea
-                                id="note"
-                                className="w-full p-3 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
-                                rows={3}
-                                placeholder="Introduce yourself or ask any questions..."
-                                value={bookingNote}
-                                onChange={(e) => setBookingNote(e.target.value)}
-                            />
-                        </div>
-                        <p className="text-sm text-gray-600 bg-green-50 p-3 rounded-lg">
-                            Selected Option: {selectedOption?.name} - ₹{selectedOption?.price}/month
-                        </p>
                         <DialogFooter>
                             <Button type="button" variant="outline" onClick={() => setShowModal(false)}>
                                 Cancel
                             </Button>
                             <Button type="submit" className="bg-green-600 hover:bg-green-700">
-                                Send Request
+                                Confirm Subscription
                             </Button>
                         </DialogFooter>
                     </form>

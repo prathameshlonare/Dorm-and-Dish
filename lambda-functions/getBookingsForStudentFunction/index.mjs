@@ -1,5 +1,5 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import { DynamoDBDocumentClient, ScanCommand, GetCommand } from "@aws-sdk/lib-dynamodb";
+import { DynamoDBDocumentClient, ScanCommand, GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 
 const client = new DynamoDBClient({ region: "eu-north-1" });
 const docClient = DynamoDBDocumentClient.from(client);
@@ -9,6 +9,26 @@ const corsHeaders = {
     "Access-Control-Allow-Origin": "*", // For development. In production, restrict this to your domain.
     "Access-Control-Allow-Headers": "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token",
     "Access-Control-Allow-Methods": "OPTIONS,GET" // This endpoint only needs to handle GET and preflight OPTIONS
+};
+
+const isExpired = (expiryTime) => {
+    if (!expiryTime) return false;
+    return new Date(expiryTime) < new Date();
+};
+
+const expireBooking = async (bookingId) => {
+    try {
+        await docClient.send(new UpdateCommand({
+            TableName: "Bookings",
+            Key: { booking_id: bookingId },
+            UpdateExpression: "SET #status = :status",
+            ExpressionAttributeNames: { "#status": "status" },
+            ExpressionAttributeValues: { ":status": "expired" }
+        }));
+        return true;
+    } catch (error) {
+        return false;
+    }
 };
 
 export const handler = async (event) => {
@@ -36,6 +56,19 @@ export const handler = async (event) => {
         };
 
         const { Items: bookings } = await docClient.send(new ScanCommand(scanParams));
+
+        // Auto-expire bookings that have passed their expiry time
+        const expirePromises = bookings
+            .filter(b => b.status === 'approved_by_owner' && isExpired(b.expiryTime))
+            .map(b => expireBooking(b.booking_id));
+        await Promise.all(expirePromises);
+
+        // Update local bookings array with expired status
+        bookings.forEach(b => {
+            if (b.status === 'approved_by_owner' && isExpired(b.expiryTime)) {
+                b.status = 'expired';
+            }
+        });
 
         // If the user has no bookings, return an empty array immediately.
         if (!bookings || bookings.length === 0) {
@@ -93,6 +126,10 @@ export const handler = async (event) => {
                         rent = Item?.pricing?.monthlyTwoTime || Item?.pricing?.monthlyTiffin || null;
                     }
 
+                    // Mess bookings don't have expiry - they're instant confirmations
+                    const isMess = booking.item_type === 'mess';
+                    const bookingExpiryTime = isMess ? null : (booking.expiryTime || null);
+
                     return {
                         ...booking,
                         itemName,
@@ -102,11 +139,13 @@ export const handler = async (event) => {
                         messType,
                         rent,
                         note: booking.note || '',
-                        expiryTime: booking.expiryTime || null,
+                        expiryTime: bookingExpiryTime,
                         paymentStatus: booking.payment_status || 'unpaid',
                         listingAvailable: isAvailable
                     };
                 } catch (getItemError) {
+                    // Mess bookings don't have expiry
+                    const isMess = booking.item_type === 'mess';
                     return {
                         ...booking,
                         itemName: 'Details Unavailable',
@@ -116,7 +155,7 @@ export const handler = async (event) => {
                         messType: 'N/A',
                         rent: null,
                         note: booking.note || '',
-                        expiryTime: booking.expiryTime || null,
+                        expiryTime: isMess ? null : (booking.expiryTime || null),
                         paymentStatus: booking.payment_status || 'unpaid',
                         listingAvailable: false
                     };
