@@ -12,8 +12,6 @@ const corsHeaders = {
 };
 
 export const handler = async (event) => {
-    console.log("Received event:", JSON.stringify(event, null, 2));
-
     // Handle the CORS preflight OPTIONS request immediately
     if (event.httpMethod === 'OPTIONS' || event.requestContext?.http?.method === 'OPTIONS') {
         return {
@@ -109,7 +107,6 @@ export const handler = async (event) => {
                         listingAvailable: isAvailable
                     };
                 } catch (getItemError) {
-                    console.error(`Failed to get details for item ${booking.item_id}`, getItemError);
                     return {
                         ...booking,
                         itemName: 'Details Unavailable',
@@ -135,7 +132,6 @@ export const handler = async (event) => {
         };
 
     } catch (error) {
-        console.error("Critical Error in getBookingsForStudentFunction:", error);
         return {
             statusCode: 500,
             headers: { ...corsHeaders, "Content-Type": "application/json" },

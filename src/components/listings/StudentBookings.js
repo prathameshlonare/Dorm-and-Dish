@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { getBookingsForStudent, updateBookingStatus } from '../../api/listingService';
 import Spinner from '../common/Spinner';
 import { toast } from "sonner";
@@ -283,7 +284,12 @@ const StudentBookings = () => {
                                             </div>
                                         )}
                                         <div>
-                                            <div className="font-medium text-gray-900">{booking?.itemName || 'Unknown'}</div>
+                                            <Link 
+                                                to={`/${booking?.itemType === 'room' ? 'rooms' : 'mess'}/${booking?.item_id}`}
+                                                className="font-medium text-gray-900 hover:text-green-600 hover:underline"
+                                            >
+                                                {booking?.itemName || 'Unknown'}
+                                            </Link>
                                             <div className="text-xs text-gray-500 mt-1 flex items-center gap-2">
                                                 {booking?.itemType === 'room' ? (
                                                     <>
