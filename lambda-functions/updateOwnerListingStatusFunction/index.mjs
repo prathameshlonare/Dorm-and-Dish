@@ -77,14 +77,16 @@ export const handler = async (event) => {
       };
     }
 
-    // Update the listing status
+    // Update the listing status AND availability
+    const isAvailable = newStatus === 'available';
     const params = {
       TableName: tableName,
       Key: { [primaryKey]: listingId },
-      UpdateExpression: "SET #st = :s, updated_at = :updated",
+      UpdateExpression: "SET #st = :s, availability = :avail, updated_at = :updated",
       ExpressionAttributeNames: { "#st": "status" },
       ExpressionAttributeValues: {
         ":s": newStatus,
+        ":avail": isAvailable,
         ":updated": new Date().toISOString()
       },
       ReturnValues: "UPDATED_NEW"

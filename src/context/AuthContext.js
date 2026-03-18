@@ -49,10 +49,6 @@ export const AuthProvider = ({ children }) => {
             // Sync both storages
             if (localComplete) sessionStorage.setItem('profileCompleted', 'true');
             if (sessionComplete) localStorage.setItem('profileCompleted', 'true');
-            
-            console.log("AuthContext - localStorage profileCompleted:", localStorage.getItem('profileCompleted'));
-            console.log("AuthContext - sessionStorage profileCompleted:", sessionComplete);
-            console.log("AuthContext - setting profileComplete:", isComplete);
 
             setUser({
                 username,
@@ -92,11 +88,9 @@ export const AuthProvider = ({ children }) => {
 
 // 🔹 NEW: Function to update profile completion status
     const updateProfileStatus = (isComplete) => {
-        console.log("updateProfileStatus called with:", isComplete);
         
         // Set both localStorage and sessionStorage for persistence
         if (isComplete) {
-            console.log("Setting localStorage and sessionStorage to 'true'");
             localStorage.setItem('profileCompleted', 'true');
             sessionStorage.setItem('profileCompleted', 'true');
         } else {
@@ -108,7 +102,6 @@ export const AuthProvider = ({ children }) => {
         setUser(prev => {
             if (!prev) return prev;
             const updatedUser = { ...prev, profileComplete: isComplete };
-            console.log("AuthContext - updated user profileComplete:", updatedUser.profileComplete);
             return updatedUser;
         });
     };
