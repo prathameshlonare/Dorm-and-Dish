@@ -315,11 +315,11 @@ const OwnerBookings = () => {
                             key={booking.booking_id}
                             className={cn(
                                 "border-l-4 rounded-xl p-4 shadow-sm transition-all duration-200 hover:shadow-md",
-                                booking.status.toLowerCase() === 'pending' && "border-l-amber-400 bg-amber-50/30",
-                                booking.status.toLowerCase() === 'approved_by_owner' && "border-l-blue-500 bg-blue-50/30",
-                                booking.status.toLowerCase() === 'confirmed' && "border-l-green-500 bg-green-50/30",
-                                (booking.status.toLowerCase() === 'cancelled' || booking.status.toLowerCase() === 'rejected') && "border-l-red-500 bg-red-50/30",
-                                booking.status.toLowerCase() === 'expired' && "border-l-gray-400 bg-gray-50/30"
+                                booking.status.toLowerCase() === 'pending' && "border-amber-400 bg-amber-50",
+                                booking.status.toLowerCase() === 'approved_by_owner' && "border-blue-500 bg-blue-50",
+                                booking.status.toLowerCase() === 'confirmed' && "border-green-500 bg-green-50",
+                                (booking.status.toLowerCase() === 'cancelled' || booking.status.toLowerCase() === 'rejected') && "border-red-500 bg-red-50",
+                                booking.status.toLowerCase() === 'expired' && "border-gray-400 bg-gray-100"
                             )}
                         >
                             {/* Card Header - Student Info */}

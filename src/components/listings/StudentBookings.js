@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from ".
 import { Button } from "../../components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../../components/ui/dialog";
 import { Badge } from "../../components/ui/badge";
-import { Clock, Check, X, MessageSquare, AlertCircle, Home, User, CreditCard, Utensils, IndianRupee } from 'lucide-react';
+import { Clock, Check, X, MessageSquare, AlertCircle, Home, User, CreditCard, Utensils, IndianRupee, Search } from 'lucide-react';
 import { cn } from "../../lib/utils";
 import PaymentModal from './PaymentModal';
 import Pagination from '../ui/Pagination';
@@ -17,6 +17,7 @@ const StudentBookings = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [activeFilter, setActiveFilter] = useState('all');
+    const [searchQuery, setSearchQuery] = useState('');
     const [openCancel, setOpenCancel] = useState(null);
     const [cancellationReason, setCancellationReason] = useState('');
     const [openPayment, setOpenPayment] = useState(null);
@@ -67,36 +68,44 @@ const StudentBookings = () => {
         let bgColor = "";
         let textColor = "";
         let icon = null;
+        let displayText = status;
 
         if (statusLower === 'pending') {
             bgColor = "bg-yellow-100";
             textColor = "text-yellow-800";
             icon = <Clock className="h-3 w-3 mr-1" />;
+            displayText = "Pending";
         } else if (statusLower === 'approved_by_owner') {
             bgColor = "bg-blue-100";
             textColor = "text-blue-800";
             icon = <Check className="h-3 w-3 mr-1" />;
+            displayText = "Approved";
         } else if (statusLower === 'confirmed') {
             bgColor = "bg-green-100";
             textColor = "text-green-800";
             icon = <Check className="h-3 w-3 mr-1" />;
-        } else if (statusLower === 'cancelled' || statusLower === 'rejected') {
+            displayText = "Confirmed";
+        } else if (statusLower === 'cancelled') {
             bgColor = "bg-red-100";
             textColor = "text-red-800";
             icon = <X className="h-3 w-3 mr-1" />;
+            displayText = "Cancelled";
+        } else if (statusLower === 'rejected') {
+            bgColor = "bg-red-100";
+            textColor = "text-red-800";
+            icon = <X className="h-3 w-3 mr-1" />;
+            displayText = "Rejected";
         } else if (statusLower === 'expired') {
             bgColor = "bg-gray-100";
             textColor = "text-gray-800";
             icon = <AlertCircle className="h-3 w-3 mr-1" />;
-        } else {
-            bgColor = "bg-gray-100";
-            textColor = "text-gray-800";
+            displayText = "Expired";
         }
 
         return (
             <Badge className={`flex items-center py-1 px-2 text-xs font-medium ${bgColor} ${textColor}`}>
                 {icon}
-                {statusLower === 'approved_by_owner' ? 'Approved by Owner' : status}
+                {displayText}
             </Badge>
         );
     };
@@ -146,7 +155,12 @@ const StudentBookings = () => {
     };
 
     const filteredBookings = (bookings || []).filter(booking => {
-        return activeFilter === 'all' || booking?.status?.toLowerCase() === activeFilter;
+        const statusLower = booking?.status?.toLowerCase();
+        const normalizedStatus = statusLower === 'approved_by_owner' ? 'approved' : statusLower;
+        const matchesFilter = activeFilter === 'all' || normalizedStatus === activeFilter;
+        const matchesSearch = booking?.itemName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            booking?.studentName?.toLowerCase().includes(searchQuery.toLowerCase());
+        return matchesFilter && matchesSearch;
     });
 
     const paginatedBookings = useMemo(() => {
@@ -158,6 +172,11 @@ const StudentBookings = () => {
         setCurrentPage(page);
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
+
+    // Reset page when filter changes
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [activeFilter, searchQuery]);
 
     if (loading) return <Spinner />;
 
@@ -189,24 +208,53 @@ const StudentBookings = () => {
                         <p className="text-gray-500 text-sm">Track the status of your booking requests</p>
                     </div>
                 </div>
+                <div className="relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                    <input
+                        type="text"
+                        placeholder="Search bookings..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-green-500"
+                    />
+                </div>
             </div>
 
             {/* Status Filters */}
             <div className="flex flex-wrap gap-2 mb-6">
-                {["All", "Pending", "Confirmed", "Cancelled", "Rejected", "Expired"].map((status) => (
-                    <Button
-                        key={status}
-                        variant={activeFilter === status.toLowerCase().replace(' ', '_') ? "default" : "outline"}
-                        className={cn(
-                            activeFilter === status.toLowerCase().replace(' ', '_')
-                                ? "bg-green-600 hover:bg-green-700 text-white"
-                                : "border-green-300 text-green-700 hover:bg-green-50"
-                        )}
-                        onClick={() => setActiveFilter(status.toLowerCase().replace(' ', '_'))}
-                    >
-                        {status}
-                    </Button>
-                ))}
+                {[
+                    { label: "All", value: "all", statuses: ["pending", "approved_by_owner", "confirmed", "cancelled", "rejected", "expired"] },
+                    { label: "Pending", value: "pending", statuses: ["pending"] },
+                    { label: "Approved", value: "approved", statuses: ["approved_by_owner"] },
+                    { label: "Confirmed", value: "confirmed", statuses: ["confirmed"] },
+                    { label: "Cancelled", value: "cancelled", statuses: ["cancelled"] },
+                    { label: "Rejected", value: "rejected", statuses: ["rejected"] },
+                    { label: "Expired", value: "expired", statuses: ["expired"] },
+                ].map(({ label, value, statuses }) => {
+                    const count = bookings.filter(b => statuses.includes(b.status?.toLowerCase())).length;
+                    return (
+                        <Button
+                            key={value}
+                            variant={activeFilter === value ? "default" : "outline"}
+                            className={cn(
+                                activeFilter === value
+                                    ? "bg-green-600 hover:bg-green-700 text-white"
+                                    : "border-green-300 text-green-700 hover:bg-green-50"
+                            )}
+                            onClick={() => setActiveFilter(value)}
+                        >
+                            {label}
+                            {count > 0 && (
+                                <span className={cn(
+                                    "ml-2 px-2 py-0.5 rounded-full text-xs",
+                                    activeFilter === value ? "bg-green-700" : "bg-green-100"
+                                )}>
+                                    {count}
+                                </span>
+                            )}
+                        </Button>
+                    );
+                })}
             </div>
 
             {/* Table */}
@@ -225,10 +273,12 @@ const StudentBookings = () => {
                             <TableRow
                                 key={booking?.booking_id || Math.random()}
                                 className={cn(
-                                    "transition-all hover:bg-green-50/50",
-                                    booking?.status?.toLowerCase() === 'pending' && "border-l-4 border-amber-400 bg-amber-50/30",
-                                    booking?.status?.toLowerCase() === 'approved_by_owner' && "border-l-4 border-blue-400 bg-blue-50/30",
-                                    booking?.status?.toLowerCase() === 'confirmed' && "border-l-4 border-green-500 bg-green-50/30"
+                                    "transition-all border-l-4",
+                                    booking?.status?.toLowerCase() === 'pending' && "border-amber-400 bg-amber-50",
+                                    booking?.status?.toLowerCase() === 'approved_by_owner' && "border-blue-500 bg-blue-50",
+                                    booking?.status?.toLowerCase() === 'confirmed' && "border-green-500 bg-green-50",
+                                    (booking?.status?.toLowerCase() === 'cancelled' || booking?.status?.toLowerCase() === 'rejected') && "border-red-500 bg-red-50",
+                                    booking?.status?.toLowerCase() === 'expired' && "border-gray-400 bg-gray-100"
                                 )}
                             >
                                 <TableCell>
@@ -341,16 +391,37 @@ const StudentBookings = () => {
                                     <div className="relative mb-6">
                                         <div className="absolute inset-0 bg-green-100 rounded-full animate-pulse"></div>
                                         <div className="relative bg-white p-4 rounded-full shadow-lg">
-                                            <User className="h-12 w-12 text-green-500" />
+                                            {activeFilter === 'pending' ? (
+                                                <Clock className="h-12 w-12 text-amber-500" />
+                                            ) : activeFilter === 'approved' ? (
+                                                <Check className="h-12 w-12 text-blue-500" />
+                                            ) : activeFilter === 'confirmed' ? (
+                                                <Check className="h-12 w-12 text-green-500" />
+                                            ) : activeFilter === 'cancelled' || activeFilter === 'rejected' ? (
+                                                <X className="h-12 w-12 text-red-500" />
+                                            ) : activeFilter === 'expired' ? (
+                                                <AlertCircle className="h-12 w-12 text-gray-500" />
+                                            ) : (
+                                                <User className="h-12 w-12 text-green-500" />
+                                            )}
                                         </div>
                                     </div>
-                                    <h3 className="text-xl font-bold text-gray-800 mb-2">No Bookings Found</h3>
+                                    <h3 className="text-xl font-bold text-gray-800 mb-2">
+                                        {activeFilter === 'all' ? 'No Bookings Found' : `No ${activeFilter.charAt(0).toUpperCase() + activeFilter.slice(1)} Bookings`}
+                                    </h3>
                                     <p className="text-gray-500 max-w-md mb-6">
-                                        You haven't made any booking requests yet. Start exploring rooms and messes to find your perfect stay!
+                                        {activeFilter === 'all' 
+                                            ? "You haven't made any booking requests yet. Start exploring rooms and messes to find your perfect stay!"
+                                            : `You don't have any ${activeFilter} bookings at the moment.`}
                                     </p>
-                                    <Button className="bg-green-600 hover:bg-green-700 text-white font-medium px-6 py-2">
-                                        Browse Listings
-                                    </Button>
+                                    {activeFilter === 'all' && (
+                                        <Button 
+                                            className="bg-green-600 hover:bg-green-700 text-white font-medium px-6 py-2"
+                                            onClick={() => window.location.href = '/rooms'}
+                                        >
+                                            Browse Listings
+                                        </Button>
+                                    )}
                                 </div>
                             </TableCell>
                         </TableRow>
