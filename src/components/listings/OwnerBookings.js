@@ -8,7 +8,7 @@ import { Button } from "../../components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../../components/ui/dropdown-menu";
 import { Badge } from "../../components/ui/badge";
 import { Input } from "../../components/ui/input";
-import { Clock, Check, X, MessageSquare, AlertCircle, User, MoreVertical, CalendarCheck } from 'lucide-react';
+import { Clock, Check, X, MessageSquare, AlertCircle, User, MoreVertical, CalendarCheck, Home, Utensils, Building, MapPin, Calendar, Search } from 'lucide-react';
 import { cn } from "../../lib/utils";
 import Pagination from '../ui/Pagination';
 
@@ -191,6 +191,11 @@ const OwnerBookings = () => {
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
+    // Reset page when filter changes
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [activeFilter, searchQuery]);
+
     if (loading) return <Spinner />;
 
     // Simple Rejection Confirmation
@@ -249,32 +254,52 @@ const OwnerBookings = () => {
                         <p className="text-gray-500 text-sm">Manage your incoming booking requests</p>
                     </div>
                 </div>
-                <div className="flex gap-2">
+                <div className="relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
                     <Input
                         placeholder="Search bookings..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="max-w-xs"
+                        className="pl-10 max-w-xs"
                     />
                 </div>
             </div>
 
             {/* Status Filters */}
             <div className="flex flex-wrap gap-2 mb-6">
-                {["All", "Pending", "Approved", "Confirmed", "Cancelled", "Expired"].map((status) => (
-                    <Button
-                        key={status}
-                        variant={activeFilter === status.toLowerCase() ? "default" : "outline"}
-                        className={cn(
-                            activeFilter === status.toLowerCase()
-                                ? "bg-green-600 hover:bg-green-700 text-white"
-                                : "border-green-300 text-green-700 hover:bg-green-50"
-                        )}
-                        onClick={() => setActiveFilter(status.toLowerCase())}
-                    >
-                        {status}
-                    </Button>
-                ))}
+                {[
+                    { label: "All", value: "all", statuses: ["pending", "approved_by_owner", "confirmed", "cancelled", "rejected", "expired"] },
+                    { label: "Pending", value: "pending", statuses: ["pending"] },
+                    { label: "Approved", value: "approved", statuses: ["approved_by_owner"] },
+                    { label: "Confirmed", value: "confirmed", statuses: ["confirmed"] },
+                    { label: "Cancelled", value: "cancelled", statuses: ["cancelled"] },
+                    { label: "Rejected", value: "rejected", statuses: ["rejected"] },
+                    { label: "Expired", value: "expired", statuses: ["expired"] },
+                ].map(({ label, value, statuses }) => {
+                    const count = bookings.filter(b => statuses.includes(b.status?.toLowerCase())).length;
+                    return (
+                        <Button
+                            key={value}
+                            variant={activeFilter === value ? "default" : "outline"}
+                            className={cn(
+                                activeFilter === value
+                                    ? "bg-green-600 hover:bg-green-700 text-white"
+                                    : "border-green-300 text-green-700 hover:bg-green-50"
+                            )}
+                            onClick={() => setActiveFilter(value)}
+                        >
+                            {label}
+                            {count > 0 && (
+                                <span className={cn(
+                                    "ml-2 px-2 py-0.5 rounded-full text-xs",
+                                    activeFilter === value ? "bg-green-700" : "bg-green-100"
+                                )}>
+                                    {count}
+                                </span>
+                            )}
+                        </Button>
+                    );
+                })}
             </div>
 
             {/* Error Message */}
@@ -289,41 +314,67 @@ const OwnerBookings = () => {
                         <div
                             key={booking.booking_id}
                             className={cn(
-                                "border rounded-xl p-4 shadow-sm transition-all duration-200 hover:shadow-md",
-                                booking.status.toLowerCase() === 'pending' && "border-amber-400 bg-amber-50/30",
-                                booking.status.toLowerCase() === 'confirmed' && "border-green-500 bg-green-50/30"
+                                "border-l-4 rounded-xl p-4 shadow-sm transition-all duration-200 hover:shadow-md",
+                                booking.status.toLowerCase() === 'pending' && "border-l-amber-400 bg-amber-50/30",
+                                booking.status.toLowerCase() === 'approved_by_owner' && "border-l-blue-500 bg-blue-50/30",
+                                booking.status.toLowerCase() === 'confirmed' && "border-l-green-500 bg-green-50/30",
+                                (booking.status.toLowerCase() === 'cancelled' || booking.status.toLowerCase() === 'rejected') && "border-l-red-500 bg-red-50/30",
+                                booking.status.toLowerCase() === 'expired' && "border-l-gray-400 bg-gray-50/30"
                             )}
                         >
                             {/* Card Header - Student Info */}
                             <div className="flex items-start gap-3 mb-3">
-                                <div className="bg-gray-200 border-2 border-dashed rounded-xl w-16 h-16 flex items-center justify-center">
-                                    <User className="text-gray-500 h-8 w-8" />
-                                </div>
-                                <div className="flex-1">
-                                    <h4 className="font-semibold text-gray-900">{booking.studentName}</h4>
-                                    <p className="text-sm text-gray-600">{booking.studentCollege || "Student"}</p>
-                                    <p className="text-xs text-gray-500">{booking.studentPhone}</p>
+                                {booking.studentPhoto ? (
+                                    <img 
+                                        src={booking.studentPhoto} 
+                                        alt={booking.studentName}
+                                        className="w-12 h-12 rounded-full object-cover border-2 border-gray-200"
+                                    />
+                                ) : (
+                                    <div className="bg-green-100 rounded-full w-12 h-12 flex items-center justify-center">
+                                        <User className="text-green-600 h-6 w-6" />
+                                    </div>
+                                )}
+                                <div className="flex-1 min-w-0">
+                                    <h4 className="font-semibold text-gray-900 truncate">{booking.studentName}</h4>
+                                    <p className="text-sm text-gray-600 truncate">{booking.studentCollege || "Student"}</p>
+                                    {booking.studentPhone && (
+                                        <p className="text-xs text-gray-500">{booking.studentPhone}</p>
+                                    )}
                                 </div>
                             </div>
 
                             {/* Card Body - Booking Details */}
                             <div className="space-y-2 mb-4">
-                                <div className="flex justify-between text-sm">
-                                    <span className="text-gray-600">Item:</span>
-                                    <span className="font-medium">{booking.itemName}</span>
+                                <div className="flex items-center gap-2 text-sm">
+                                    {booking.item_type === 'room' ? (
+                                        <Home className="h-4 w-4 text-blue-600" />
+                                    ) : (
+                                        <Utensils className="h-4 w-4 text-orange-600" />
+                                    )}
+                                    <span className="font-medium text-gray-900">{booking.itemName}</span>
                                 </div>
-                                <div className="flex justify-between text-sm">
-                                    <span className="text-gray-600">Start Date:</span>
-                                    <span className="font-medium">{booking.start_date}</span>
+                                <div className="flex items-center gap-2 text-sm text-gray-600">
+                                    <Calendar className="h-4 w-4" />
+                                    <span>Start: {booking.start_date}</span>
                                 </div>
-                                <div className="flex justify-between text-sm">
-                                    <span className="text-gray-600">Item Type:</span>
-                                    <span className="font-medium">{booking.item_type}</span>
+                                <div className="flex items-center gap-2 text-sm">
+                                    <Badge variant="secondary" className={cn(
+                                        booking.item_type === 'room' ? "bg-blue-100 text-blue-800" : "bg-orange-100 text-orange-800"
+                                    )}>
+                                        {booking.item_type === 'room' ? <Home className="h-3 w-3 mr-1" /> : <Utensils className="h-3 w-3 mr-1" />}
+                                        {booking.item_type}
+                                    </Badge>
+                                    {booking.gender && (
+                                        <Badge variant="outline">{booking.gender}</Badge>
+                                    )}
                                 </div>
                                 {booking.note && (
-                                    <div className="text-sm">
-                                        <span className="text-gray-600">Note:</span>
-                                        <p className="text-gray-800 mt-1">{booking.note}</p>
+                                    <div className="text-sm bg-gray-50 p-2 rounded-lg">
+                                        <div className="flex items-start gap-2">
+                                            <MessageSquare className="h-3 w-3 text-blue-500 mt-0.5" />
+                                            <p className="text-gray-700 text-xs">{booking.note}</p>
+                                        </div>
                                     </div>
                                 )}
                             </div>
@@ -370,20 +421,37 @@ const OwnerBookings = () => {
                         <div className="relative mb-6">
                             <div className="absolute inset-0 bg-green-100 rounded-full animate-pulse"></div>
                             <div className="relative bg-white p-4 rounded-full shadow-lg">
-                                <Clock className="h-12 w-12 text-green-500" />
+                                {activeFilter === 'pending' ? (
+                                    <Clock className="h-12 w-12 text-amber-500" />
+                                ) : activeFilter === 'approved' ? (
+                                    <Check className="h-12 w-12 text-blue-500" />
+                                ) : activeFilter === 'confirmed' ? (
+                                    <Check className="h-12 w-12 text-green-500" />
+                                ) : activeFilter === 'cancelled' || activeFilter === 'rejected' ? (
+                                    <X className="h-12 w-12 text-red-500" />
+                                ) : activeFilter === 'expired' ? (
+                                    <AlertCircle className="h-12 w-12 text-gray-500" />
+                                ) : (
+                                    <CalendarCheck className="h-12 w-12 text-green-500" />
+                                )}
                             </div>
                         </div>
-                        <h3 className="text-xl font-bold text-gray-800 mb-2">No Booking Requests Yet</h3>
+                        <h3 className="text-xl font-bold text-gray-800 mb-2">
+                            {activeFilter === 'all' ? 'No Booking Requests Yet' : `No ${activeFilter.charAt(0).toUpperCase() + activeFilter.slice(1)} Bookings`}
+                        </h3>
                         <p className="text-gray-500 max-w-md mb-6">
-                            When students send booking requests for your listings, they'll appear here.
-                            You can then approve or reject them as needed.
+                            {activeFilter === 'all' 
+                                ? "When students send booking requests for your listings, they'll appear here."
+                                : `You don't have any ${activeFilter} bookings at the moment.`}
                         </p>
-                        <Button
-                            className="bg-green-600 hover:bg-green-700 text-white font-medium px-6 py-2"
-                            onClick={() => window.location.href = '/dashboard/create-room'}
-                        >
-                            Create Your First Listing
-                        </Button>
+                        {activeFilter === 'all' && (
+                            <Button
+                                className="bg-green-600 hover:bg-green-700 text-white font-medium px-6 py-2"
+                                onClick={() => window.location.href = '/dashboard/create-room'}
+                            >
+                                Create Your First Listing
+                            </Button>
+                        )}
                     </div>
                 )}
             </div>

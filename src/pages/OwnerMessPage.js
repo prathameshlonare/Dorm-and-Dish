@@ -12,10 +12,9 @@ import {
 } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
-import { Label } from "../components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
 import { Badge } from "../components/ui/badge";
-import { Search, Utensils, Leaf, Drumstick, Settings, Trash2, Eye, Edit3, Wrench, MapPin, IndianRupee, Plus, Users, Unlock, Check } from 'lucide-react';
+import { Search, ChefHat, Leaf, Drumstick, Settings, Trash2, Eye, Edit3, Wrench, MapPin, IndianRupee, Plus, Users, Unlock, Check } from 'lucide-react';
 import { cn } from "../lib/utils";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../components/ui/dialog";
 import Pagination from '../components/ui/Pagination';
@@ -28,11 +27,11 @@ const MessIcon = ({ type }) => {
         case 'non-vegetarian':
             return <Drumstick className="h-8 w-8 text-red-600" />;
         case 'both':
-            return <Utensils className="h-8 w-8 text-yellow-600" />;
+            return <ChefHat className="h-8 w-8 text-yellow-600" />;
         case 'maintenance':
             return <Wrench className="h-8 w-8 text-gray-600" />;
         default:
-            return <Utensils className="h-8 w-8 text-gray-600" />;
+            return <ChefHat className="h-8 w-8 text-gray-600" />;
     }
 };
 
@@ -175,7 +174,7 @@ const OwnerMessPage = () => {
                         <CardContent>
                             <div className="flex items-center gap-3">
                                 <div className="p-3 bg-green-50 rounded-lg">
-                                    <Utensils className="text-green-600 h-6 w-6" />
+                                    <ChefHat className="text-green-600 h-6 w-6" />
                                 </div>
                                 <div>
                                     <div className="text-3xl font-bold">{messList.length}</div>
@@ -327,7 +326,7 @@ const OwnerMessPage = () => {
                     ) : (
                         <Card className="text-center py-12">
                             <div className="mb-4">
-                                <Utensils className="mx-auto h-12 w-12 text-gray-400" />
+                                <ChefHat className="mx-auto h-12 w-12 text-gray-400" />
                             </div>
                             <h3 className="text-xl font-semibold text-gray-800 mb-2">No Mess Services Found</h3>
                             <p className="text-gray-500 mb-4">You haven't added any mess services yet.</p>
