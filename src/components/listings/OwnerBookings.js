@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { getBookingsForOwner, updateBookingStatus } from '../../api/listingService';
 import Spinner from '../common/Spinner';
 import { toast } from "sonner";
@@ -10,6 +10,7 @@ import { Badge } from "../../components/ui/badge";
 import { Input } from "../../components/ui/input";
 import { Clock, Check, X, MessageSquare, AlertCircle, User, MoreVertical, CalendarCheck } from 'lucide-react';
 import { cn } from "../../lib/utils";
+import Pagination from '../ui/Pagination';
 
 const OwnerBookings = () => {
     const [bookings, setBookings] = useState([]);
@@ -17,8 +18,10 @@ const OwnerBookings = () => {
     const [error, setError] = useState('');
     const [activeFilter, setActiveFilter] = useState('all');
     const [searchQuery, setSearchQuery] = useState('');
-    const [openReject, setOpenReject] = useState(null); // Stores bookingId for rejection modal
+    const [openReject, setOpenReject] = useState(null);
     const [rejectionReason, setRejectionReason] = useState('');
+    const [currentPage, setCurrentPage] = useState(1);
+    const itemsPerPage = 9;
 
     const fetchBookings = async () => {
         try {
@@ -177,6 +180,17 @@ const OwnerBookings = () => {
         return matchesFilter && matchesSearch;
     });
 
+    // Paginate bookings
+    const paginatedBookings = useMemo(() => {
+        const startIndex = (currentPage - 1) * itemsPerPage;
+        return filteredBookings.slice(startIndex, startIndex + itemsPerPage);
+    }, [filteredBookings, currentPage]);
+
+    const handlePageChange = (page) => {
+        setCurrentPage(page);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
     if (loading) return <Spinner />;
 
     // Simple Rejection Confirmation
@@ -268,9 +282,9 @@ const OwnerBookings = () => {
 
             {/* Card Grid Container - Replace Table */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {/* Map through filtered bookings to create cards */}
-                {filteredBookings.length > 0 ? (
-                    filteredBookings.map(booking => (
+                {/* Map through paginated bookings to create cards */}
+                {paginatedBookings.length > 0 ? (
+                    paginatedBookings.map(booking => (
                         // Booking Card Component
                         <div
                             key={booking.booking_id}
@@ -373,6 +387,13 @@ const OwnerBookings = () => {
                     </div>
                 )}
             </div>
+
+            <Pagination
+                currentPage={currentPage}
+                totalItems={filteredBookings.length}
+                itemsPerPage={itemsPerPage}
+                onPageChange={handlePageChange}
+            />
         </div>
     );
 };

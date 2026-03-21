@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { getRoomsForOwner, deleteRoom, updateRoomStatus, getBookingsForOwner } from '../api/listingService';
 import Spinner from '../components/common/Spinner';
@@ -15,9 +15,10 @@ import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
 import { Badge } from "../components/ui/badge";
-import { Search, Home, User, Settings, Trash2, Eye, Edit3, Wrench } from 'lucide-react';
+import { Search, Home, User, Settings, Trash2, Eye, Edit3, Wrench, MapPin, IndianRupee, Plus, Users, Unlock, Check, Building } from 'lucide-react';
 import { cn } from "../lib/utils";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../components/ui/dialog";
+import Pagination from '../components/ui/Pagination';
 
 // Icons for room types
 const RoomIcon = ({ type }) => {
@@ -25,13 +26,13 @@ const RoomIcon = ({ type }) => {
         case 'single':
             return <Home className="h-8 w-8 text-gray-600" />;
         case 'double':
-            return <User className="h-8 w-8 text-gray-600" />;
+            return <Building className="h-8 w-8 text-gray-600" />;
         case 'shared':
             return <Settings className="h-8 w-8 text-gray-600" />;
         case 'maintenance':
             return <Wrench className="h-8 w-8 text-gray-600" />;
         case 'occupied':
-            return <User className="h-8 w-8 text-green-600" />;
+            return <Building className="h-8 w-8 text-green-600" />;
         default:
             return <Home className="h-8 w-8 text-gray-600" />;
     }
@@ -51,6 +52,8 @@ const OwnerRoomsPage = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
     const [sortOrder, setSortOrder] = useState('newest');
+    const [currentPage, setCurrentPage] = useState(1);
+    const itemsPerPage = 10;
 
     // Dialog states
     const [deleteDialog, setDeleteDialog] = useState({ open: false, roomId: null });
@@ -134,6 +137,16 @@ const OwnerRoomsPage = () => {
         return 0;
     });
 
+    const paginatedRooms = useMemo(() => {
+        const startIndex = (currentPage - 1) * itemsPerPage;
+        return sortedRooms.slice(startIndex, startIndex + itemsPerPage);
+    }, [sortedRooms, currentPage]);
+
+    const handlePageChange = (page) => {
+        setCurrentPage(page);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
     if (loading) return <Spinner />;
 
     return (
@@ -146,7 +159,7 @@ const OwnerRoomsPage = () => {
                         onClick={() => window.location.href = "/dashboard/create-room"}
                         className="bg-green-600 hover:bg-green-700"
                     >
-                        <Home className="mr-2 h-5 w-5" />
+                        <Plus className="mr-2 h-5 w-5" />
                         Add New Room
                     </Button>
                 </div>
@@ -176,7 +189,7 @@ const OwnerRoomsPage = () => {
                         <CardContent>
                             <div className="flex items-center gap-3">
                                 <div className="p-3 bg-green-50 rounded-lg">
-                                    <span className="text-green-600">🔓</span>
+                                    <Unlock className="text-green-600 h-6 w-6" />
                                 </div>
                                 <div>
                                     <div className="text-3xl font-bold text-green-600">
@@ -194,7 +207,7 @@ const OwnerRoomsPage = () => {
                         <CardContent>
                             <div className="flex items-center gap-3">
                                 <div className="p-3 bg-blue-50 rounded-lg">
-                                    <span className="text-blue-600">👥</span>
+                                    <Users className="text-blue-600 h-6 w-6" />
                                 </div>
                                 <div>
                                     <div className="text-3xl font-bold text-blue-600">
@@ -246,8 +259,8 @@ const OwnerRoomsPage = () => {
 
                 {/* Rooms List */}
                 <div className="space-y-4">
-                    {sortedRooms.length > 0 ? (
-                        sortedRooms.map(room => {
+                    {paginatedRooms.length > 0 ? (
+                        paginatedRooms.map(room => {
                             const displayStatus = getDisplayStatus(room);
                             return (
                             <Card key={room.room_id} className="hover:shadow-md transition-shadow">
@@ -257,13 +270,19 @@ const OwnerRoomsPage = () => {
                                     </div>
                                     <div className="flex-grow">
                                         <div className="flex items-center gap-2">
-                                            <h3 className="text-xl font-bold text-gray-800">{room.title}</h3>
+                                            <h3 
+                                                className="text-xl font-bold text-gray-800 hover:text-green-600 cursor-pointer transition-colors"
+                                                onClick={() => window.location.href = `/room/${room.room_id}`}
+                                            >
+                                                {room.title}
+                                            </h3>
                                             <Badge variant="outline" className={`text-xs ${displayStatus === 'available' ? 'text-green-600 border-green-200' : displayStatus === 'occupied' ? 'text-blue-600 border-blue-200' : 'text-yellow-600 border-yellow-200'}`}>
                                                 {displayStatus === 'available' ? 'Available' : displayStatus === 'occupied' ? 'Occupied' : 'Maintenance'}
                                             </Badge>
                                         </div>
                                         <div className="flex items-center gap-2 mt-1 text-gray-500">
-                                            <span>📍 {room.address}</span>
+                                            <MapPin className="h-4 w-4" />
+                                            <span className="line-clamp-1">{room.address}</span>
                                         </div>
                                         <div className="flex items-center gap-2 mt-2">
                                             {room.roomType && <Badge variant="secondary">{room.roomType}</Badge>}
@@ -271,8 +290,11 @@ const OwnerRoomsPage = () => {
                                             {room.bathroom && <Badge variant="secondary">Attached Bath</Badge>}
                                         </div>
                                     </div>
-                                    <div className="text-right">
-                                        <div className="text-2xl font-bold text-green-600">₹{room.rent}/mo</div>
+                                    <div className="text-right min-w-[100px]">
+                                        <div className="text-2xl font-bold text-green-600 flex items-center justify-end">
+                                            <IndianRupee className="h-5 w-5 mr-1" />
+                                            {room.rent}/mo
+                                        </div>
                                         <div className="text-xs text-gray-500">Last updated: {new Date(room.updated_at).toLocaleDateString()}</div>
                                     </div>
                                     <div className="ml-4 flex gap-2">
@@ -291,12 +313,12 @@ const OwnerRoomsPage = () => {
                                             </Button>
                                         ) : displayStatus === 'occupied' ? (
                                             <Button variant="outline" size="sm" disabled>
-                                                <span className="mr-1">👥</span>
+                                                <Users className="mr-1 h-4 w-4" />
                                                 Occupied
                                             </Button>
                                         ) : (
-                                            <Button variant="outline" size="sm" onClick={() => handleReactivateRoom(room.room_id)}>
-                                                <span className="mr-1">✅</span>
+                                            <Button variant="outline" size="sm" className="text-green-600 border-green-200 hover:bg-green-50" onClick={() => handleReactivateRoom(room.room_id)}>
+                                                <Check className="mr-1 h-4 w-4" />
                                                 Reactivate
                                             </Button>
                                         )}
@@ -308,11 +330,12 @@ const OwnerRoomsPage = () => {
                     ) : (
                         <Card className="text-center py-12">
                             <div className="mb-4">
-                                <Home className="mx-auto h-12 w-12 text-gray-400" />
+                                <Building className="mx-auto h-12 w-12 text-gray-400" />
                             </div>
                             <h3 className="text-xl font-semibold text-gray-800 mb-2">No Rooms Found</h3>
                             <p className="text-gray-500 mb-4">You haven't added any rooms yet.</p>
                             <Button onClick={() => window.location.href = "/dashboard/create-room"} className="bg-green-600 hover:bg-green-700">
+                                <Plus className="mr-2 h-5 w-5" />
                                 Add Your First Room
                             </Button>
                         </Card>
@@ -320,25 +343,12 @@ const OwnerRoomsPage = () => {
                 </div>
 
                 {/* Pagination */}
-                <div className="flex justify-center mt-6">
-                    <div className="inline-flex rounded-md shadow-sm">
-                        <Button variant="outline" size="sm" className="rounded-l-md">
-                            &lt;
-                        </Button>
-                        <Button variant="default" size="sm" className="bg-green-600 hover:bg-green-700">
-                            1
-                        </Button>
-                        <Button variant="outline" size="sm">
-                            2
-                        </Button>
-                        <Button variant="outline" size="sm">
-                            3
-                        </Button>
-                        <Button variant="outline" size="sm" className="rounded-r-md">
-                            &gt;
-                        </Button>
-                    </div>
-                </div>
+                <Pagination
+                    currentPage={currentPage}
+                    totalItems={sortedRooms.length}
+                    itemsPerPage={itemsPerPage}
+                    onPageChange={handlePageChange}
+                />
             </div>
 
             {/* Delete Confirmation Dialog */}

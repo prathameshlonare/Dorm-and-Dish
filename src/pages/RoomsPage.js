@@ -10,6 +10,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import RoomCard from '../components/listings/RoomCard';
 import Spinner from '../components/common/Spinner';
 import { useAuth } from '../context/AuthContext';
+import Pagination from '../components/ui/Pagination';
 
 // Debounce Hook (specifically for search)
 const useDebounce = (value, delay) => {
@@ -245,6 +246,8 @@ const RoomsPage = ({ headerContent }) => {
 
     const { user } = useAuth(); // Get user context
     const [userLocation, setUserLocation] = useState(null);
+    const [currentPage, setCurrentPage] = useState(1);
+    const itemsPerPage = 12;
 
     // Filter rooms based on availability
     const displayedRooms = filters.availableOnly 
@@ -254,6 +257,17 @@ const RoomsPage = ({ headerContent }) => {
             return !isBooked;
         })
         : rooms;
+
+    // Paginate rooms
+    const paginatedRooms = useMemo(() => {
+        const startIndex = (currentPage - 1) * itemsPerPage;
+        return displayedRooms.slice(startIndex, startIndex + itemsPerPage);
+    }, [displayedRooms, currentPage]);
+
+    const handlePageChange = (page) => {
+        setCurrentPage(page);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
 
     // Get user's location from their profile (assuming it's stored)
     useEffect(() => {
@@ -367,32 +381,40 @@ const RoomsPage = ({ headerContent }) => {
                         </Button>
                     </div>
                 ) : displayedRooms.length > 0 ? (
-                    <motion.div
-                        initial="hidden"
-                        animate="visible"
-                        variants={{
-                            hidden: { opacity: 0 },
-                            visible: {
-                                opacity: 1,
-                                transition: {
-                                    staggerChildren: 0.1
+                    <>
+                        <motion.div
+                            initial="hidden"
+                            animate="visible"
+                            variants={{
+                                hidden: { opacity: 0 },
+                                visible: {
+                                    opacity: 1,
+                                    transition: {
+                                        staggerChildren: 0.1
+                                    }
                                 }
-                            }
-                        }}
-                        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
-                    >
-                        {displayedRooms.map(room => (
-                            <motion.div
-                                key={room.room_id}
-                                variants={{
-                                    hidden: { opacity: 0, y: 20 },
-                                    visible: { opacity: 1, y: 0 }
-                                }}
-                            >
-                                <RoomCard room={room} showAvailability={true} />
-                            </motion.div>
-                        ))}
-                    </motion.div>
+                            }}
+                            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+                        >
+                            {paginatedRooms.map(room => (
+                                <motion.div
+                                    key={room.room_id}
+                                    variants={{
+                                        hidden: { opacity: 0, y: 20 },
+                                        visible: { opacity: 1, y: 0 }
+                                    }}
+                                >
+                                    <RoomCard room={room} showAvailability={true} />
+                                </motion.div>
+                            ))}
+                        </motion.div>
+                        <Pagination
+                            currentPage={currentPage}
+                            totalItems={displayedRooms.length}
+                            itemsPerPage={itemsPerPage}
+                            onPageChange={handlePageChange}
+                        />
+                    </>
                 ) : (
                     <div className="text-center py-12">
                         <FaSearch className="mx-auto text-gray-400 text-4xl mb-4" />

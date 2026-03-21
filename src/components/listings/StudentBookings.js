@@ -1,69 +1,16 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { getBookingsForStudent, updateBookingStatus } from '../../api/listingService';
 import Spinner from '../common/Spinner';
 import { toast } from "sonner";
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from "../../components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../components/ui/table";
 import { Button } from "../../components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../../components/ui/dialog";
 import { Badge } from "../../components/ui/badge";
-import {
-    Clock,
-    Check,
-    X,
-    MessageSquare,
-    AlertCircle,
-    Home,
-    User,
-    CreditCard,
-    Utensils,
-    IndianRupee
-} from 'lucide-react';
+import { Clock, Check, X, MessageSquare, AlertCircle, Home, User, CreditCard, Utensils, IndianRupee } from 'lucide-react';
 import { cn } from "../../lib/utils";
 import PaymentModal from './PaymentModal';
-
-// // 🔹 MOCK DATA FOR TESTING (Remove when backend ready)
-// const MOCK_BOOKINGS = [
-//     {
-//         booking_id: "book_001",
-//         itemName: "Shukla's Residency",
-//         itemType: "room",
-//         roomType: "Private Room",
-//         gender: "Boys",
-//         start_date: "2026-01-15",
-//         note: "I will visit on Saturday",
-//         status: "pending",
-//         expiryTime: null
-//     },
-//     {
-//         booking_id: "book_002",
-//         itemName: "Potoba Mess Service",
-//         itemType: "mess",
-//         messType: "Veg Deluxe",
-//         start_date: "2026-01-20",
-//         note: "Need lunch & dinner",
-//         status: "approved_by_owner",
-//         expiryTime: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString() // 24 hrs from now
-//     },
-//     {
-//         booking_id: "book_003",
-//         itemName: "Sai Hostel",
-//         itemType: "room",
-//         roomType: "Shared (2)",
-//         gender: "Girls",
-//         start_date: "2026-02-01",
-//         note: "",
-//         status: "confirmed",
-//         expiryTime: null
-//     }
-// ];
+import Pagination from '../ui/Pagination';
 
 const StudentBookings = () => {
     const [bookings, setBookings] = useState([]);
@@ -73,6 +20,8 @@ const StudentBookings = () => {
     const [openCancel, setOpenCancel] = useState(null);
     const [cancellationReason, setCancellationReason] = useState('');
     const [openPayment, setOpenPayment] = useState(null);
+    const [currentPage, setCurrentPage] = useState(1);
+    const itemsPerPage = 10;
 
     const fetchBookings = async () => {
         try {
@@ -200,6 +149,16 @@ const StudentBookings = () => {
         return activeFilter === 'all' || booking?.status?.toLowerCase() === activeFilter;
     });
 
+    const paginatedBookings = useMemo(() => {
+        const startIndex = (currentPage - 1) * itemsPerPage;
+        return filteredBookings.slice(startIndex, startIndex + itemsPerPage);
+    }, [filteredBookings, currentPage]);
+
+    const handlePageChange = (page) => {
+        setCurrentPage(page);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
     if (loading) return <Spinner />;
 
     if (error) {
@@ -234,7 +193,7 @@ const StudentBookings = () => {
 
             {/* Status Filters */}
             <div className="flex flex-wrap gap-2 mb-6">
-                {["All", "Pending", "Approved By Owner", "Confirmed", "Cancelled", "Rejected", "Expired"].map((status) => (
+                {["All", "Pending", "Confirmed", "Cancelled", "Rejected", "Expired"].map((status) => (
                     <Button
                         key={status}
                         variant={activeFilter === status.toLowerCase().replace(' ', '_') ? "default" : "outline"}
@@ -261,8 +220,8 @@ const StudentBookings = () => {
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    {filteredBookings && filteredBookings.length > 0 ? (
-                        filteredBookings.map(booking => (
+                    {paginatedBookings && paginatedBookings.length > 0 ? (
+                        paginatedBookings.map(booking => (
                             <TableRow
                                 key={booking?.booking_id || Math.random()}
                                 className={cn(
@@ -284,7 +243,7 @@ const StudentBookings = () => {
                                             </div>
                                         )}
                                         <div>
-                                            <Link 
+                                            <Link
                                                 to={`/${booking?.itemType === 'room' ? 'rooms' : 'mess'}/${booking?.item_id}`}
                                                 className="font-medium text-gray-900 hover:text-green-600 hover:underline"
                                             >
@@ -398,6 +357,13 @@ const StudentBookings = () => {
                     )}
                 </TableBody>
             </Table>
+
+            <Pagination
+                currentPage={currentPage}
+                totalItems={filteredBookings.length}
+                itemsPerPage={itemsPerPage}
+                onPageChange={handlePageChange}
+            />
 
             {/* Cancellation Modal */}
             <Dialog open={openCancel !== null} onOpenChange={() => setOpenCancel(null)}>

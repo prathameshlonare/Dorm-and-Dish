@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { getMessForOwner, deleteMess, updateMessStatus, getBookingsForOwner } from '../api/listingService';
 import Spinner from '../components/common/Spinner';
@@ -15,9 +15,10 @@ import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
 import { Badge } from "../components/ui/badge";
-import { Search, Utensils, Leaf, Drumstick, Settings, Trash2, Eye, Edit3, Wrench } from 'lucide-react';
+import { Search, Utensils, Leaf, Drumstick, Settings, Trash2, Eye, Edit3, Wrench, MapPin, IndianRupee, Plus, Users, Unlock, Check } from 'lucide-react';
 import { cn } from "../lib/utils";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../components/ui/dialog";
+import Pagination from '../components/ui/Pagination';
 
 // Icons for mess types
 const MessIcon = ({ type }) => {
@@ -48,6 +49,8 @@ const OwnerMessPage = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
     const [sortOrder, setSortOrder] = useState('newest');
+    const [currentPage, setCurrentPage] = useState(1);
+    const itemsPerPage = 10;
 
     // Dialog states
     const [deleteDialog, setDeleteDialog] = useState({ open: false, messId: null });
@@ -136,6 +139,16 @@ const OwnerMessPage = () => {
         return 0;
     });
 
+    const paginatedMess = useMemo(() => {
+        const startIndex = (currentPage - 1) * itemsPerPage;
+        return sortedMess.slice(startIndex, startIndex + itemsPerPage);
+    }, [sortedMess, currentPage]);
+
+    const handlePageChange = (page) => {
+        setCurrentPage(page);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
     if (loading) return <Spinner />;
 
     return (
@@ -148,7 +161,7 @@ const OwnerMessPage = () => {
                         onClick={() => window.location.href = "/dashboard/create-mess"}
                         className="bg-green-600 hover:bg-green-700"
                     >
-                        <Utensils className="mr-2 h-5 w-5" />
+                        <Plus className="mr-2 h-5 w-5" />
                         Add New Mess
                     </Button>
                 </div>
@@ -178,7 +191,7 @@ const OwnerMessPage = () => {
                         <CardContent>
                             <div className="flex items-center gap-3">
                                 <div className="p-3 bg-green-50 rounded-lg">
-                                    <span className="text-green-600">✅</span>
+                                    <Unlock className="text-green-600 h-6 w-6" />
                                 </div>
                                 <div>
                                     <div className="text-3xl font-bold text-green-600">
@@ -196,7 +209,7 @@ const OwnerMessPage = () => {
                         <CardContent>
                             <div className="flex items-center gap-3">
                                 <div className="p-3 bg-blue-50 rounded-lg">
-                                    <span className="text-blue-600">👥</span>
+                                    <Users className="text-blue-600 h-6 w-6" />
                                 </div>
                                 <div>
                                     <div className="text-3xl font-bold text-blue-600">
@@ -247,8 +260,8 @@ const OwnerMessPage = () => {
 
                 {/* Mess List */}
                 <div className="space-y-4">
-                    {sortedMess.length > 0 ? (
-                        sortedMess.map(mess => {
+                    {paginatedMess.length > 0 ? (
+                        paginatedMess.map(mess => {
                             const displayStatus = getDisplayStatus(mess);
                             return (
                             <Card key={mess.mess_id} className="hover:shadow-md transition-shadow">
@@ -258,24 +271,31 @@ const OwnerMessPage = () => {
                                     </div>
                                     <div className="flex-grow">
                                         <div className="flex items-center gap-2">
-                                            <h3 className="text-xl font-bold text-gray-800">{mess.name}</h3>
+                                            <h3 
+                                                className="text-xl font-bold text-gray-800 hover:text-green-600 cursor-pointer transition-colors"
+                                                onClick={() => window.location.href = `/mess/${mess.mess_id}`}
+                                            >
+                                                {mess.name}
+                                            </h3>
                                             <Badge variant="outline" className={`text-xs ${displayStatus === 'available' ? 'text-green-600 border-green-200' : 'text-yellow-600 border-yellow-200'}`}>
                                                 {displayStatus === 'available' ? 'Active' : 'Maintenance'}
                                             </Badge>
                                         </div>
                                         <div className="flex items-center gap-2 mt-1 text-gray-500">
-                                            <span>📍 {mess.address}</span>
+                                            <MapPin className="h-4 w-4" />
+                                            <span className="line-clamp-1">{mess.address}</span>
                                         </div>
                                         <div className="flex items-center gap-2 mt-2">
                                             {mess.menu?.type === 'vegetarian' && <Badge variant="secondary" className="bg-green-100 text-green-800">Pure Veg</Badge>}
                                             {mess.menu?.type === 'non-vegetarian' && <Badge variant="secondary" className="bg-red-100 text-red-800">Non-Veg</Badge>}
                                             {mess.menu?.type === 'both' && <Badge variant="secondary" className="bg-yellow-100 text-yellow-800">Veg & Non-Veg</Badge>}
-                                            {(mess.subscriberCount || 0) > 0 && <Badge variant="outline">{mess.subscriberCount} subscriber{mess.subscriberCount > 1 ? 's' : ''}</Badge>}
+                                            {(mess.subscriberCount || 0) > 0 && <Badge variant="outline"><Users className="h-3 w-3 mr-1" />{mess.subscriberCount} subscriber{mess.subscriberCount > 1 ? 's' : ''}</Badge>}
                                         </div>
                                     </div>
-                                    <div className="text-right">
-                                        <div className="text-2xl font-bold text-green-600">
-                                            ₹{mess.pricing?.monthlyTwoTime?.fullTiffin || mess.pricing?.monthlyOneTime?.fullTiffin || 'N/A'}/mo
+                                    <div className="text-right min-w-[100px]">
+                                        <div className="text-2xl font-bold text-green-600 flex items-center justify-end">
+                                            <IndianRupee className="h-5 w-5 mr-1" />
+                                            {mess.pricing?.monthlyTwoTime?.fullTiffin || mess.pricing?.monthlyOneTime?.fullTiffin || 'N/A'}/mo
                                         </div>
                                         <div className="text-xs text-gray-500">Last updated: {new Date(mess.updated_at).toLocaleDateString()}</div>
                                     </div>
@@ -294,8 +314,8 @@ const OwnerMessPage = () => {
                                                 Delete
                                             </Button>
                                         ) : (
-                                            <Button variant="outline" size="sm" onClick={() => handleReactivateMess(mess.mess_id)}>
-                                                <span className="mr-1">✅</span>
+                                            <Button variant="outline" size="sm" className="text-green-600 border-green-200 hover:bg-green-50" onClick={() => handleReactivateMess(mess.mess_id)}>
+                                                <Check className="mr-1 h-4 w-4" />
                                                 Reactivate
                                             </Button>
                                         )}
@@ -312,6 +332,7 @@ const OwnerMessPage = () => {
                             <h3 className="text-xl font-semibold text-gray-800 mb-2">No Mess Services Found</h3>
                             <p className="text-gray-500 mb-4">You haven't added any mess services yet.</p>
                             <Button onClick={() => window.location.href = "/dashboard/create-mess"} className="bg-green-600 hover:bg-green-700">
+                                <Plus className="mr-2 h-5 w-5" />
                                 Add Your First Mess
                             </Button>
                         </Card>
@@ -319,25 +340,12 @@ const OwnerMessPage = () => {
                 </div>
 
                 {/* Pagination */}
-                <div className="flex justify-center mt-6">
-                    <div className="inline-flex rounded-md shadow-sm">
-                        <Button variant="outline" size="sm" className="rounded-l-md">
-                            &lt;
-                        </Button>
-                        <Button variant="default" size="sm" className="bg-green-600 hover:bg-green-700">
-                            1
-                        </Button>
-                        <Button variant="outline" size="sm">
-                            2
-                        </Button>
-                        <Button variant="outline" size="sm">
-                            3
-                        </Button>
-                        <Button variant="outline" size="sm" className="rounded-r-md">
-                            &gt;
-                        </Button>
-                    </div>
-                </div>
+                <Pagination
+                    currentPage={currentPage}
+                    totalItems={sortedMess.length}
+                    itemsPerPage={itemsPerPage}
+                    onPageChange={handlePageChange}
+                />
             </div>
 
             {/* Delete Confirmation Dialog */}

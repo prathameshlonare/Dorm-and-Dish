@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { getMess } from '../api/listingService';
 import MessCard from '../components/listings/MessCard';
@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Button } from '../components/ui/button';
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '../components/ui/sheet';
 import { FaFilter, FaRupeeSign, FaSearch, FaUtensils } from 'react-icons/fa';
+import Pagination from '../components/ui/Pagination';
 
 // ===== 1. Debounce Hook (Navin Add Kela) =====
 const useDebounce = (value, delay) => {
@@ -137,6 +138,20 @@ const MessPage = ({ headerContent }) => {
         sortBy: 'newest_first',
     });
 
+    const [currentPage, setCurrentPage] = useState(1);
+    const itemsPerPage = 12;
+
+    // Paginate messes
+    const paginatedMesses = useMemo(() => {
+        const startIndex = (currentPage - 1) * itemsPerPage;
+        return messes.slice(startIndex, startIndex + itemsPerPage);
+    }, [messes, currentPage]);
+
+    const handlePageChange = (page) => {
+        setCurrentPage(page);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
     // ===== 2. DEBOUNCE EFFECT =====
     // Purna 'filters' state la 500ms delay sobat debounce kara
     const debouncedFilters = useDebounce(filters, 500);
@@ -209,7 +224,7 @@ const MessPage = ({ headerContent }) => {
                             }}
                             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
                         >
-                            {messes.map(mess => (
+                            {paginatedMesses.map(mess => (
                                 <motion.div
                                     key={mess.mess_id}
                                     variants={{
@@ -221,6 +236,12 @@ const MessPage = ({ headerContent }) => {
                                 </motion.div>
                             ))}
                         </motion.div>
+                        <Pagination
+                            currentPage={currentPage}
+                            totalItems={messes.length}
+                            itemsPerPage={itemsPerPage}
+                            onPageChange={handlePageChange}
+                        />
                     </>
                 ) : (
                     <div className="text-center py-12">
