@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { getAdminBookings } from '../../api/listingService'; // You'll need to implement this API function
+import { getAdminBookings, updateAdminBookingStatus } from '../../api/listingService';
 import Spinner from '../common/Spinner';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Button } from '../ui/button';
@@ -36,8 +36,7 @@ const BookingsManagement = () => {
 
     const handleBookingAction = async (bookingId, action) => {
         try {
-            // You'll need to implement updateBookingStatus in your listingService.js for admin
-            // await updateAdminBookingStatus(bookingId, action);
+            await updateAdminBookingStatus(bookingId, action);
             toast.success(`Booking ${action === 'approve' ? 'approved' : 'rejected'} successfully.`);
             fetchBookings();
             setShowActionDialog(false);

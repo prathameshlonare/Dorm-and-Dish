@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { createMess, getUploadUrl } from '../../api/listingService';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { createMess, editMess, getUploadUrl, getItemById } from '../../api/listingService';
 import { toast } from "sonner";
 import { useLoadScript, Autocomplete } from '@react-google-maps/api';
 import { FaLeaf, FaDrumstickBite, FaUtensils, FaPlus, FaTimes, FaCheck, FaRupeeSign, FaInfoCircle } from 'react-icons/fa';
@@ -10,6 +10,7 @@ import { Textarea } from "../../components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select";
 import { cn } from "../../lib/utils";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "../../components/ui/dialog";
+import Spinner from "../common/Spinner";
 
 const libraries = ['places'];
 
@@ -274,10 +275,15 @@ const PricingOptions = ({
 
 const CreateMessForm = () => {
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const editMessId = searchParams.get('edit');
+    const isEditMode = !!editMessId;
+
     const [name, setName] = useState('');
     const [price_per_month, setPricePerMonth] = useState('');
     const [description, setDescription] = useState('');
     const [isLoading, setIsLoading] = useState(false);
+    const [isLoadingData, setIsLoadingData] = useState(false);
     const [location, setLocation] = useState(null);
     const [address, setAddress] = useState("");
     const [selectedMessType, setSelectedMessType] = useState('veg');
@@ -300,23 +306,81 @@ const CreateMessForm = () => {
     const [fullTiffin1TimePrice, setFullTiffin1TimePrice] = useState('');
     const [halfTiffin1TimePrice, setHalfTiffin1TimePrice] = useState('');
 
-// Preview States
+    // Preview States
     const [coverPhotoPreview, setCoverPhotoPreview] = useState(null);
     const [otherPhotosPreviews, setOtherPhotosPreviews] = useState([]);
-
-    // Cleanup object URLs to prevent memory leaks
-    useEffect(() => {
-        return () => {
-            if (coverPhotoPreview) {
-                URL.revokeObjectURL(coverPhotoPreview);
-            }
-            otherPhotosPreviews.forEach(url => URL.revokeObjectURL(url));
-        };
-    }, [coverPhotoPreview, otherPhotosPreviews]);
+    
+    // Existing mess data (for edit mode)
+    const [existingCoverUrl, setExistingCoverUrl] = useState('');
+    const [existingOtherUrls, setExistingOtherUrls] = useState([]);
 
     // Predefined menu items
     const VEG_ITEMS = ['Roti', 'Rice', 'Dal', 'Sabji', 'Salad', 'Butter Milk', 'Paneer', 'Pickle', 'Sweet'];
     const NON_VEG_ITEMS = ['Chicken Curry', 'Egg Curry', 'Fish Fry', 'Mutton', 'Biryani', 'Soup'];
+
+    // Load existing mess data in edit mode
+    useEffect(() => {
+        if (isEditMode && editMessId) {
+            const loadMessData = async () => {
+                setIsLoadingData(true);
+                try {
+                    const mess = await getItemById('mess', editMessId);
+                    if (mess) {
+                        setName(mess.name || '');
+                        setDescription(mess.description || '');
+                        setAddress(mess.address || '');
+                        setLocation(mess.location ? { lat: mess.location.lat, lng: mess.location.lng } : null);
+                        
+                        // Load menu data
+                        if (mess.menu) {
+                            setSelectedMessType(mess.menu.type || 'veg');
+                            setVegItems(mess.menu.vegItems || []);
+                            setNonVegItems(mess.menu.nonVegItems || []);
+                            setNonVegDays(mess.menu.nonVegDays || []);
+                        }
+                        
+                        // Load pricing data
+                        if (mess.pricing) {
+                            if (mess.pricing.monthlyTwoTime) {
+                                setFullTiffin2TimePrice(mess.pricing.monthlyTwoTime.fullTiffin?.toString() || '');
+                                setHalfTiffin2TimePrice(mess.pricing.monthlyTwoTime.halfTiffin?.toString() || '');
+                            }
+                            if (mess.pricing.monthlyOneTime) {
+                                setOfferOneTimeMeal(true);
+                                setFullTiffin1TimePrice(mess.pricing.monthlyOneTime.fullTiffin?.toString() || '');
+                                setHalfTiffin1TimePrice(mess.pricing.monthlyOneTime.halfTiffin?.toString() || '');
+                            }
+                        }
+                        
+                        setExistingCoverUrl(mess.cover_photo_url || '');
+                        setExistingOtherUrls(mess.other_photos_urls || []);
+                        setCoverPhotoPreview(mess.cover_photo_url || null);
+                        setOtherPhotosPreviews(mess.other_photos_urls || []);
+                    }
+                } catch (error) {
+                    toast.error('Failed to load mess data');
+                    navigate('/owner/mess');
+                } finally {
+                    setIsLoadingData(false);
+                }
+            };
+            loadMessData();
+        }
+    }, [isEditMode, editMessId, navigate]);
+
+    // Cleanup object URLs to prevent memory leaks
+    useEffect(() => {
+        return () => {
+            if (coverPhotoPreview && !coverPhotoPreview.startsWith('http')) {
+                URL.revokeObjectURL(coverPhotoPreview);
+            }
+            otherPhotosPreviews.forEach(url => {
+                if (!url.startsWith('http')) {
+                    URL.revokeObjectURL(url);
+                }
+            });
+        };
+    }, [coverPhotoPreview, otherPhotosPreviews]);
 
     const { isLoaded, loadError } = useLoadScript({
         googleMapsApiKey: process.env.REACT_APP_GOOGLE_MAPS_API_KEY,
@@ -411,8 +475,15 @@ const removeOtherPhoto = (indexToRemove) => {
     // Form submission
     const handleSubmit = async (e) => {
         e.preventDefault();
-        if (!location || !coverPhoto) {
-            toast.error('Please select a location and a cover photo.');
+        
+        // In edit mode, cover photo is optional (existing photo will be used)
+        if (!isEditMode && !coverPhoto) {
+            toast.error('Please select a cover photo.');
+            return;
+        }
+        
+        if (!location) {
+            toast.error('Please select a location.');
             return;
         }
         if (!name || !fullTiffin2TimePrice) {
@@ -434,20 +505,25 @@ const removeOtherPhoto = (indexToRemove) => {
         setIsLoading(true);
         setIsConfirmOpen(false);
         try {
-            // Upload cover photo
-            toast.loading('Uploading cover photo...');
-            const { uploadUrl: coverUploadUrl, imageUrl: finalCoverUrl } = await getUploadUrl(coverPhoto.type, 'mess');
-            await fetch(coverUploadUrl, {
-                method: 'PUT',
-                body: coverPhoto,
-                headers: { 'Content-Type': coverPhoto.type }
-            });
+            let finalCoverUrl = existingCoverUrl;
+            let finalOtherUrls = [...existingOtherUrls];
 
-            // Upload other photos
-            let finalOtherUrls = [];
+            // Upload new cover photo if changed
+            if (coverPhoto) {
+                toast.loading('Uploading cover photo...');
+                const { uploadUrl: coverUploadUrl, imageUrl: newCoverUrl } = await getUploadUrl(coverPhoto.type, 'mess');
+                await fetch(coverUploadUrl, {
+                    method: 'PUT',
+                    body: coverPhoto,
+                    headers: { 'Content-Type': coverPhoto.type }
+                });
+                finalCoverUrl = newCoverUrl;
+            }
+
+            // Upload new other photos
             if (otherPhotos.length > 0) {
                 toast.loading(`Uploading ${otherPhotos.length} additional photos...`);
-                finalOtherUrls = await Promise.all(
+                const newPhotoUrls = await Promise.all(
                     otherPhotos.map(async (photo) => {
                         const { uploadUrl, imageUrl } = await getUploadUrl(photo.type, 'mess');
                         await fetch(uploadUrl, {
@@ -458,6 +534,7 @@ const removeOtherPhoto = (indexToRemove) => {
                         return imageUrl;
                     })
                 );
+                finalOtherUrls = [...existingOtherUrls, ...newPhotoUrls];
             }
 
             // Prepare menu data
@@ -468,7 +545,7 @@ const removeOtherPhoto = (indexToRemove) => {
                 nonVegDays: selectedMessType === 'both' ? nonVegDays : [],
             };
 
-            // Prepare pricing data - Updated to match new structure
+            // Prepare pricing data
             const pricingData = {
                 monthlyTwoTime: {
                     fullTiffin: Number(fullTiffin2TimePrice),
@@ -482,8 +559,9 @@ const removeOtherPhoto = (indexToRemove) => {
 
             // Prepare final data
             const messData = {
+                mess_id: isEditMode ? editMessId : undefined,
                 name,
-                price_per_month: Number(fullTiffin2TimePrice), // Using full tiffin 2-time price as primary price
+                price_per_month: Number(fullTiffin2TimePrice),
                 description,
                 address,
                 location: { lat: location.lat, long: location.lng },
@@ -491,17 +569,23 @@ const removeOtherPhoto = (indexToRemove) => {
                 pricing: pricingData,
                 cover_photo_url: finalCoverUrl,
                 other_photos_urls: finalOtherUrls,
-                status: 'pending'
+                status: isEditMode ? undefined : 'pending'
             };
 
             // Submit to backend
             toast.loading('Saving mess details...');
-            await createMess(messData);
-toast.success('Your mess listing has been submitted for approval!');
-            navigate('/homepage');
+            
+            if (isEditMode) {
+                await editMess(messData);
+                toast.success('Mess updated successfully!');
+            } else {
+                await createMess(messData);
+                toast.success('Your mess listing has been submitted for approval!');
+            }
+            navigate('/owner/mess');
         } catch (error) {
-            toast.error(error.message || 'Failed to create mess listing. Please try again.');
-            console.error("Create Mess Error:", error);
+            toast.error(error.message || `Failed to ${isEditMode ? 'update' : 'create'} mess listing. Please try again.`);
+            console.error("Mess Error:", error);
         } finally {
             setIsLoading(false);
         }
@@ -512,13 +596,22 @@ toast.success('Your mess listing has been submitted for approval!');
 
     return (
         <div className="min-h-[calc(100vh-64px)] py-8 px-4 bg-[#d4c6a6]">
+            {/* Loading State */}
+            {isLoadingData ? (
+                <div className="flex justify-center items-center min-h-[50vh]">
+                    <Spinner />
+                </div>
+            ) : (
+            <>
             {/* Header */}
             <div className="text-center mb-8">
                 <h1 className="text-4xl md:text-5xl font-serif font-bold text-gray-800 mb-2">
-                    Create Your Mess Listing
+                    {isEditMode ? 'Edit Your Mess Listing' : 'Create Your Mess Listing'}
                 </h1>
                 <p className="text-gray-600 max-w-2xl mx-auto">
-                    Fill in the details below to create your mess listing. All fields marked with * are required.
+                    {isEditMode 
+                        ? 'Update your mess details below. Changes may require re-approval.' 
+                        : 'Fill in the details below to create your mess listing. All fields marked with * are required.'}
                 </p>
             </div>
 
@@ -908,11 +1001,13 @@ toast.success('Your mess listing has been submitted for approval!');
                                 <span>{1 + otherPhotos.length} photos</span>
                             </div>
                         </div>
+                        {!isEditMode && (
                         <div className="bg-amber-50 border-l-4 border-amber-400 p-3 rounded-r-lg">
                             <p className="text-sm text-amber-800 font-medium">
                                 Note: Your listing will be reviewed by our team before going live. You'll receive an email notification once approved.
                             </p>
                         </div>
+                        )}
                     </div>
                     <DialogFooter className="gap-3">
                         <Button
@@ -927,11 +1022,13 @@ toast.success('Your mess listing has been submitted for approval!');
                             className="bg-primary hover:bg-primary/90 min-w-[120px]"
                             disabled={isLoading}
                         >
-                            {isLoading ? 'Submitting...' : 'Confirm & Submit'}
+                            {isLoading ? 'Submitting...' : isEditMode ? 'Update Mess' : 'Confirm & Submit'}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+            </>
+            )}
         </div>
     );
 };

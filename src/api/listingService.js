@@ -226,8 +226,20 @@ export const getMessForOwner = () => {
     return apiRequest(get, '/owner/listings?type=mess', null, true);
 };
 
+export const getOwnerListings = async () => {
+    const [rooms, mess] = await Promise.all([
+        getRoomsForOwner(),
+        getMessForOwner()
+    ]);
+    return { rooms, mess };
+};
+
 export const deleteRoom = (roomId) => {
     return apiRequest(del, `/rooms/${roomId}`, null, true);
+};
+
+export const editRoom = (roomData) => {
+    return apiRequest(put, `/rooms/edit`, roomData, true);
 };
 
 export const updateRoomStatus = (roomId, status) => {
@@ -236,6 +248,10 @@ export const updateRoomStatus = (roomId, status) => {
 
 export const updateMessStatus = (messId, status) => {
     return apiRequest(put, `/owner/listings/status`, { listingId: messId, newStatus: status, itemType: 'mess' }, true);
+};
+
+export const editMess = (messData) => {
+    return apiRequest(put, `/mess/edit`, messData, true);
 };
 
 export const deleteMess = (messId) => {

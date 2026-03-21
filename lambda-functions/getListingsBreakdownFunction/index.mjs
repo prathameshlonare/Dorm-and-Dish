@@ -1,0 +1,73 @@
+import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import { DynamoDBDocumentClient, ScanCommand } from "@aws-sdk/lib-dynamodb";
+
+const client = new DynamoDBClient({ region: "eu-north-1" });
+const docClient = DynamoDBDocumentClient.from(client);
+
+const corsHeaders = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Headers": "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token",
+    "Access-Control-Allow-Methods": "OPTIONS,GET"
+};
+
+export const handler = async (event) => {
+    if (event.httpMethod === 'OPTIONS') {
+        return { statusCode: 200, headers: corsHeaders, body: '' };
+    }
+
+    try {
+        const userGroups = event.requestContext.authorizer.claims['cognito:groups'] || [];
+        if (!userGroups.includes('admin')) {
+            return {
+                statusCode: 403,
+                headers: corsHeaders,
+                body: JSON.stringify({ message: "Forbidden: Admin access required" })
+            };
+        }
+
+        const [roomsResponse, messResponse] = await Promise.all([
+            docClient.send(new ScanCommand({ TableName: "Rooms" })),
+            docClient.send(new ScanCommand({ TableName: "Mess" }))
+        ]);
+
+        const rooms = roomsResponse.Items || [];
+        const mess = messResponse.Items || [];
+
+        const roomsBreakdown = {
+            total: rooms.length,
+            pending: rooms.filter(r => r.status === 'pending').length,
+            available: rooms.filter(r => r.status === 'available').length,
+            occupied: rooms.filter(r => r.availability === false).length,
+            maintenance: rooms.filter(r => r.status === 'maintenance').length,
+            rejected: rooms.filter(r => r.status === 'rejected').length
+        };
+
+        const messBreakdown = {
+            total: mess.length,
+            pending: mess.filter(m => m.status === 'pending').length,
+            available: mess.filter(m => m.status === 'available').length,
+            maintenance: mess.filter(m => m.status === 'maintenance').length,
+            rejected: mess.filter(m => m.status === 'rejected').length
+        };
+
+        const totalListings = roomsBreakdown.total + messBreakdown.total;
+
+        return {
+            statusCode: 200,
+            headers: corsHeaders,
+            body: JSON.stringify({
+                totalListings,
+                rooms: roomsBreakdown,
+                mess: messBreakdown
+            })
+        };
+
+    } catch (error) {
+        console.error("Error fetching listings breakdown:", error);
+        return {
+            statusCode: 500,
+            headers: corsHeaders,
+            body: JSON.stringify({ message: "Error fetching listings breakdown", error: error.message })
+        };
+    }
+};

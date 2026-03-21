@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { createRoom, getUploadUrl } from '../../api/listingService';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { createRoom, editRoom, getUploadUrl, getItemById } from '../../api/listingService';
 import { toast } from "sonner";
 import { useLoadScript, Autocomplete } from '@react-google-maps/api';
 import { FaWifi, FaBolt, FaTint, FaShower, FaTshirt, FaCar, FaBed, FaLaptopHouse, FaShieldAlt, FaPlus, FaSnowflake, FaTimes, FaRupeeSign, FaBath, FaInfoCircle } from 'react-icons/fa';
@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { Textarea } from "../../components/ui/textarea";
 import { cn } from "../../lib/utils";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "../../components/ui/dialog";
+import Spinner from "../common/Spinner";
 
 const libraries = ['places'];
 
@@ -50,12 +51,16 @@ const CustomRadioToggle = ({ label, isActive, onClick, icon: Icon }) => (
 
 const CreateRoomForm = () => {
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const editRoomId = searchParams.get('edit');
+    const isEditMode = !!editRoomId;
 
     // Basic States
     const [title, setTitle] = useState('');
     const [rent, setRent] = useState('');
     const [description, setDescription] = useState('');
     const [isLoading, setIsLoading] = useState(false);
+    const [isLoadingData, setIsLoadingData] = useState(false);
     const [location, setLocation] = useState(null);
     const [address, setAddress] = useState("");
     const [selectedFacilities, setSelectedFacilities] = useState([]);
@@ -70,17 +75,61 @@ const CreateRoomForm = () => {
     const [lightBillIncluded, setLightBillIncluded] = useState(true);
     const [bathroom, setBathroom] = useState('attached');
 
-// Preview States
+    // Preview States
     const [coverPhotoPreview, setCoverPhotoPreview] = useState(null);
     const [otherPhotosPreviews, setOtherPhotosPreviews] = useState([]);
+    
+    // Existing room data (for edit mode)
+    const [existingRoom, setExistingRoom] = useState(null);
+    const [existingCoverUrl, setExistingCoverUrl] = useState('');
+    const [existingOtherUrls, setExistingOtherUrls] = useState([]);
+
+    // Load existing room data in edit mode
+    useEffect(() => {
+        if (isEditMode && editRoomId) {
+            const loadRoomData = async () => {
+                setIsLoadingData(true);
+                try {
+                    const room = await getItemById('room', editRoomId);
+                    if (room) {
+                        setExistingRoom(room);
+                        setTitle(room.title || '');
+                        setRent(room.rent?.toString() || '');
+                        setDescription(room.description || '');
+                        setAddress(room.address || '');
+                        setLocation(room.location ? { lat: room.location.lat, lng: room.location.lng } : null);
+                        setSelectedFacilities(room.facilities || []);
+                        setRoomType(room.roomType || 'single');
+                        setGender(room.gender || 'any');
+                        setLightBillIncluded(room.lightBillIncluded ?? true);
+                        setBathroom(room.bathroom || 'attached');
+                        setExistingCoverUrl(room.cover_photo_url || '');
+                        setExistingOtherUrls(room.other_photos_urls || []);
+                        setCoverPhotoPreview(room.cover_photo_url || null);
+                        setOtherPhotosPreviews(room.other_photos_urls || []);
+                    }
+                } catch (error) {
+                    toast.error('Failed to load room data');
+                    navigate('/owner/rooms');
+                } finally {
+                    setIsLoadingData(false);
+                }
+            };
+            loadRoomData();
+        }
+    }, [isEditMode, editRoomId, navigate]);
 
     // Cleanup object URLs to prevent memory leaks
     useEffect(() => {
         return () => {
-            if (coverPhotoPreview) {
+            if (coverPhotoPreview && !coverPhotoPreview.startsWith('http')) {
                 URL.revokeObjectURL(coverPhotoPreview);
             }
-            otherPhotosPreviews.forEach(url => URL.revokeObjectURL(url));
+            otherPhotosPreviews.forEach(url => {
+                if (!url.startsWith('http')) {
+                    URL.revokeObjectURL(url);
+                }
+            });
         };
     }, [coverPhotoPreview, otherPhotosPreviews]);
 
@@ -141,8 +190,21 @@ const removeOtherPhoto = (indexToRemove) => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        if (!location || !coverPhoto) {
-            toast.error('Please select a location and a cover photo.');
+        
+        // In edit mode, cover photo is optional (existing photo will be used)
+        if (isEditMode && !coverPhoto && !existingCoverUrl) {
+            toast.error('Please select a cover photo.');
+            return;
+        }
+        
+        // In create mode, cover photo is required
+        if (!isEditMode && !coverPhoto) {
+            toast.error('Please select a cover photo.');
+            return;
+        }
+        
+        if (!location) {
+            toast.error('Please select a location.');
             return;
         }
         if (!title || !rent) {
@@ -158,20 +220,25 @@ const removeOtherPhoto = (indexToRemove) => {
         setIsConfirmOpen(false);
 
         try {
-            // Upload cover photo
-            toast.loading('Uploading cover photo...');
-            const { uploadUrl: coverUploadUrl, imageUrl: finalCoverUrl } = await getUploadUrl(coverPhoto.type, 'rooms');
-            await fetch(coverUploadUrl, {
-                method: 'PUT',
-                body: coverPhoto,
-                headers: { 'Content-Type': coverPhoto.type }
-            });
+            let finalCoverUrl = existingCoverUrl;
+            let finalOtherUrls = [...existingOtherUrls];
 
-            // Upload other photos
-            let finalOtherUrls = [];
+            // Upload new cover photo if changed
+            if (coverPhoto) {
+                toast.loading('Uploading cover photo...');
+                const { uploadUrl: coverUploadUrl, imageUrl: newCoverUrl } = await getUploadUrl(coverPhoto.type, 'rooms');
+                await fetch(coverUploadUrl, {
+                    method: 'PUT',
+                    body: coverPhoto,
+                    headers: { 'Content-Type': coverPhoto.type }
+                });
+                finalCoverUrl = newCoverUrl;
+            }
+
+            // Upload new other photos
             if (otherPhotos.length > 0) {
                 toast.loading(`Uploading ${otherPhotos.length} additional photos...`);
-                finalOtherUrls = await Promise.all(
+                const newPhotoUrls = await Promise.all(
                     otherPhotos.map(async (photo) => {
                         const { uploadUrl, imageUrl } = await getUploadUrl(photo.type, 'rooms');
                         await fetch(uploadUrl, {
@@ -182,10 +249,12 @@ const removeOtherPhoto = (indexToRemove) => {
                         return imageUrl;
                     })
                 );
+                finalOtherUrls = [...existingOtherUrls, ...newPhotoUrls];
             }
 
             // Prepare final data
             const roomData = {
+                room_id: isEditMode ? editRoomId : undefined,
                 title,
                 rent: Number(rent),
                 description,
@@ -194,7 +263,6 @@ const removeOtherPhoto = (indexToRemove) => {
                 location: { lat: location.lat, long: location.lng },
                 cover_photo_url: finalCoverUrl,
                 other_photos_urls: finalOtherUrls,
-                // Navin fields
                 gender,
                 roomType,
                 bathroom,
@@ -203,14 +271,19 @@ const removeOtherPhoto = (indexToRemove) => {
 
             // Submit to backend
             toast.loading('Saving room details...');
-            await createRoom(roomData);
-
-toast.success('Your room listing has been submitted for approval!');
-            navigate('/homepage');
+            
+            if (isEditMode) {
+                await editRoom(roomData);
+                toast.success('Room updated successfully!');
+            } else {
+                await createRoom(roomData);
+                toast.success('Your room listing has been submitted for approval!');
+            }
+            navigate('/owner/rooms');
 
         } catch (error) {
-            toast.error(error.message || 'Failed to create room listing. Please try again.');
-            console.error("Create Room Error:", error);
+            toast.error(error.message || `Failed to ${isEditMode ? 'update' : 'create'} room listing. Please try again.`);
+            console.error("Room Error:", error);
         } finally {
             setIsLoading(false);
         }
@@ -238,13 +311,22 @@ toast.success('Your room listing has been submitted for approval!');
 
     return (
         <div className="min-h-[calc(100vh-64px)] py-8 px-4 bg-[#d4c6a6]">
+            {/* Loading State */}
+            {isLoadingData ? (
+                <div className="flex justify-center items-center min-h-[50vh]">
+                    <Spinner />
+                </div>
+            ) : (
+            <>
             {/* Header */}
             <div className="text-center mb-8">
                 <h1 className="text-4xl md:text-5xl font-serif font-bold text-gray-800 mb-2">
-                    Create Your Room Listing
+                    {isEditMode ? 'Edit Your Room Listing' : 'Create Your Room Listing'}
                 </h1>
                 <p className="text-gray-600 max-w-2xl mx-auto">
-                    Fill in the details below to create your room listing. All fields marked with * are required.
+                    {isEditMode 
+                        ? 'Update your room details below. Changes may require re-approval.' 
+                        : 'Fill in the details below to create your room listing. All fields marked with * are required.'}
                 </p>
             </div>
 
@@ -660,11 +742,13 @@ toast.success('Your room listing has been submitted for approval!');
                             className="bg-primary hover:bg-primary/90 min-w-[120px]"
                             disabled={isLoading}
                         >
-                            {isLoading ? 'Submitting...' : 'Confirm & Submit'}
+                            {isLoading ? 'Submitting...' : isEditMode ? 'Update Room' : 'Confirm & Submit'}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+            </>
+            )}
         </div>
     );
 };
