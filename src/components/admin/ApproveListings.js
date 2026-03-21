@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { getPendingListings, updateListingStatus } from '../../api/listingService';
 import Spinner from '../common/Spinner';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
@@ -7,11 +7,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { Badge } from '../ui/badge';
 import { AlertTriangle, CheckCircle } from 'lucide-react';
 import { toast } from "sonner";
+import Pagination from '../ui/Pagination';
 
 const ApproveListings = () => {
     const [listings, setListings] = useState([]);
     const [loading, setLoading] = useState(true);
     const [message, setMessage] = useState('');
+    const [currentPage, setCurrentPage] = useState(1);
+    const itemsPerPage = 10;
 
     const fetchPendingListings = async () => {
         try {
@@ -44,6 +47,16 @@ const ApproveListings = () => {
         } catch (error) {
             toast.error('Failed to update status.');
         }
+    };
+
+    const paginatedListings = useMemo(() => {
+        const startIndex = (currentPage - 1) * itemsPerPage;
+        return listings.slice(startIndex, startIndex + itemsPerPage);
+    }, [listings, currentPage]);
+
+    const handlePageChange = (page) => {
+        setCurrentPage(page);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     if (loading) {
@@ -79,7 +92,7 @@ const ApproveListings = () => {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {listings.length > 0 ? listings.map(listing => (
+                            {paginatedListings.length > 0 ? paginatedListings.map(listing => (
                                 <TableRow key={listing.room_id || listing.mess_id}>
                                     <TableCell className="font-medium">
                                         {listing.title || listing.name}
@@ -125,6 +138,12 @@ const ApproveListings = () => {
                             )}
                         </TableBody>
                     </Table>
+                    <Pagination
+                        currentPage={currentPage}
+                        totalItems={listings.length}
+                        itemsPerPage={itemsPerPage}
+                        onPageChange={handlePageChange}
+                    />
                 </CardContent>
             </Card>
         </div>

@@ -1,12 +1,8 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, ScanCommand, GetCommand } from "@aws-sdk/lib-dynamodb";
-import { CognitoIdentityProviderClient, AdminGetUserCommand } from "@aws-sdk/client-cognito-identity-provider";
 
 const client = new DynamoDBClient({ region: "eu-north-1" });
 const docClient = DynamoDBDocumentClient.from(client);
-const cognitoClient = new CognitoIdentityProviderClient({ region: "eu-north-1" });
-
-const USER_POOL_ID = "eu-north-1_kel3wdfhy"; // Tumcha User Pool ID
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -20,75 +16,92 @@ export const handler = async (event) => {
   }
 
   try {
-    // 1. Admin Check
     const userGroups = event.requestContext.authorizer.claims['cognito:groups'] || [];
     if (!userGroups.includes('admin')) {
-      return {
-        statusCode: 403,
-        headers: corsHeaders,
-        body: JSON.stringify({ message: "Forbidden" }),
-      };
+      return { statusCode: 403, headers: corsHeaders, body: JSON.stringify({ message: "Forbidden" }) };
     }
 
-    // 2. Get All Bookings
+    // Get all bookings
     const bookingsData = await docClient.send(new ScanCommand({ TableName: "Bookings" }));
-    const bookings = bookingsData.Items;
+    const bookings = bookingsData.Items || [];
 
-    // 3. Enhance Bookings with Details (Parallel Processing)
-    const enhancedBookings = await Promise.all(bookings.map(async (booking) => {
-        try {
-            // A. Get Item Details (Room/Mess)
-            const tableName = booking.item_type === 'room' ? 'Rooms' : 'Mess';
-            const primaryKey = booking.item_type === 'room' ? 'room_id' : 'mess_id';
-            
-            const itemData = await docClient.send(new GetCommand({
-                TableName: tableName,
-                Key: { [primaryKey]: booking.item_id }
-            }));
-            const item = itemData.Item || {};
+    if (bookings.length === 0) {
+      return { statusCode: 200, headers: corsHeaders, body: JSON.stringify([]) };
+    }
 
-            // B. Get Student Details (From Cognito)
-            let studentName = "Unknown Student";
-            try {
-                const userResponse = await cognitoClient.send(new AdminGetUserCommand({
-                    UserPoolId: USER_POOL_ID,
-                    Username: booking.user_id
-                }));
-                // Try to find 'name', otherwise use 'email' or 'username'
-                const nameAttr = userResponse.UserAttributes.find(attr => attr.Name === 'name');
-                const emailAttr = userResponse.UserAttributes.find(attr => attr.Name === 'email');
-                studentName = nameAttr ? nameAttr.Value : (emailAttr ? emailAttr.Value : booking.user_id);
-            } catch (err) {
-                console.warn(`Could not fetch user ${booking.user_id}:`, err);
-            }
+    // Separate room and mess bookings
+    const roomBookings = bookings.filter(b => b.item_type === 'room');
+    const messBookings = bookings.filter(b => b.item_type === 'mess');
 
-            // C. Return Combined Object
-            return {
-                ...booking,
-                itemTitle: item.title || item.name || "Item Not Found",
-                itemImage: item.cover_photo_url || null,
-                studentName: studentName,
-                itemAddress: item.address || ""
-            };
+    // Batch get rooms
+    let roomsMap = {};
+    if (roomBookings.length > 0) {
+      const roomKeys = roomBookings.map(b => ({ room_id: b.item_id }));
+      const roomResponse = await docClient.send(new ScanCommand({ 
+        TableName: "Rooms",
+        FilterExpression: `room_id IN (${roomKeys.map((_, i) => `:id${i}`).join(', ')})`,
+        ExpressionAttributeValues: roomKeys.reduce((acc, k, i) => ({ ...acc, [`:id${i}`]: k.room_id }), {})
+      }));
+      roomResponse.Items?.forEach(room => { roomsMap[room.room_id] = room; });
+    }
 
-        } catch (error) {
-            console.error(`Error enhancing booking ${booking.booking_id}:`, error);
-            return booking; // Error aala tari basic booking pathva
+    // Batch get mess
+    let messMap = {};
+    if (messBookings.length > 0) {
+      const messKeys = messBookings.map(b => ({ mess_id: b.item_id }));
+      const messResponse = await docClient.send(new ScanCommand({
+        TableName: "Mess",
+        FilterExpression: `mess_id IN (${messKeys.map((_, i) => `:id${i}`).join(', ')})`,
+        ExpressionAttributeValues: messKeys.reduce((acc, k, i) => ({ ...acc, [`:id${i}`]: k.mess_id }), {})
+      }));
+      messResponse.Items?.forEach(mess => { messMap[mess.mess_id] = mess; });
+    }
+
+    // Get unique user IDs and fetch from Users table
+    const uniqueUserIds = [...new Set(bookings.map(b => b.user_id))];
+    const userMap = {};
+    
+    // Fetch users from Users table
+    for (const userId of uniqueUserIds) {
+      try {
+        const { Item: user } = await docClient.send(new GetCommand({
+          TableName: "Users",
+          Key: { user_id: userId }
+        }));
+        
+        if (user) {
+          const firstName = user.first_name || '';
+          const lastName = user.last_name || '';
+          userMap[userId] = {
+            name: `${firstName} ${lastName}`.trim() || user.email || userId,
+            email: user.email || null
+          };
+        } else {
+          userMap[userId] = { name: userId, email: null };
         }
-    }));
+      } catch (err) {
+        userMap[userId] = { name: userId, email: null };
+      }
+    }
 
-    return {
-      statusCode: 200,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-      body: JSON.stringify(enhancedBookings),
-    };
+    // Combine all data
+    const enhancedBookings = bookings.map(booking => {
+      const item = booking.item_type === 'room' ? roomsMap[booking.item_id] : messMap[booking.item_id];
+      const user = userMap[booking.user_id] || { name: "Unknown Student", email: null };
+      
+      return {
+        ...booking,
+        itemName: item?.title || item?.name || "Item Not Found",
+        itemImage: item?.cover_photo_url || null,
+        studentName: user.name,
+        studentEmail: user.email,
+        itemAddress: item?.address || ""
+      };
+    });
+
+    return { statusCode: 200, headers: corsHeaders, body: JSON.stringify(enhancedBookings) };
 
   } catch (error) {
-    console.error("Error fetching admin bookings:", error);
-    return {
-      statusCode: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-      body: JSON.stringify({ message: error.message }),
-    };
+    return { statusCode: 500, headers: corsHeaders, body: JSON.stringify({ message: error.message }) };
   }
 };

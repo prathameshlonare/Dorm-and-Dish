@@ -1,20 +1,24 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { getAllUsers, updateUserStatus } from '../../api/listingService';
 import Spinner from '../common/Spinner';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Button } from '../ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { Badge } from '../ui/badge';
-import { User, Calendar, XCircle, CheckCircle, AlertTriangle } from 'lucide-react';
+import { User, Calendar, XCircle, CheckCircle, AlertTriangle, Trash2, Building, Shield } from 'lucide-react';
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog';
+import Pagination from '../ui/Pagination';
 
 const UserManagement = () => {
     const [users, setUsers] = useState([]);
     const [loading, setLoading] = useState(true);
     const [selectedUser, setSelectedUser] = useState(null);
     const [showBanDialog, setShowBanDialog] = useState(false);
+    const [showDeleteDialog, setShowDeleteDialog] = useState(false);
     const [showUnbanInfo, setShowUnbanInfo] = useState(false);
+    const [currentPage, setCurrentPage] = useState(1);
+    const itemsPerPage = 10;
 
     const fetchAllUsers = async () => {
         try {
@@ -38,7 +42,13 @@ const UserManagement = () => {
 
         try {
             await updateUserStatus(username, action);
-            toast.success(`User '${displayName}' has been successfully ${action === 'suspend' ? 'suspended' : 'activated'}.`, { id: toastId });
+            
+            if (action === 'delete') {
+                toast.success(`User '${displayName}' has been deleted successfully.`, { id: toastId });
+            } else {
+                toast.success(`User '${displayName}' has been successfully ${action === 'suspend' ? 'suspended' : 'activated'}.`, { id: toastId });
+            }
+            
             fetchAllUsers();
 
             if (action === 'suspend') {
@@ -47,6 +57,16 @@ const UserManagement = () => {
         } catch (error) {
             toast.error(error.message || 'Failed to update user status.', { id: toastId });
         }
+    };
+
+    const paginatedUsers = useMemo(() => {
+        const startIndex = (currentPage - 1) * itemsPerPage;
+        return users.slice(startIndex, startIndex + itemsPerPage);
+    }, [users, currentPage]);
+
+    const handlePageChange = (page) => {
+        setCurrentPage(page);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     if (loading) {
@@ -83,7 +103,7 @@ const UserManagement = () => {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {users.length > 0 ? users.map(user => (
+                            {paginatedUsers.length > 0 ? paginatedUsers.map(user => (
                                 <TableRow key={user.userId}>
                                     <TableCell className="font-medium">#{user.userId?.slice(0, 4).toUpperCase()}</TableCell>
                                     <TableCell className="flex items-center gap-3">
@@ -102,8 +122,17 @@ const UserManagement = () => {
                                     </TableCell>
                                     <TableCell>{user.email}</TableCell>
                                     <TableCell>
-                                        <Badge variant={user.role === 'admin' ? 'default' : user.role === 'owner' ? 'secondary' : 'outline'}>
-                                            {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
+                                        <Badge 
+                                            className={`flex items-center gap-1 whitespace-nowrap ${
+                                                user.role === 'admin' ? 'bg-purple-100 text-purple-800 hover:bg-purple-100' : 
+                                                user.role === 'owner' ? 'bg-blue-100 text-blue-800 hover:bg-blue-100' : 
+                                                'bg-green-100 text-green-800 hover:bg-green-100'
+                                            }`}
+                                        >
+                                            {user.role === 'admin' ? <Shield className="h-3 w-3" /> : 
+                                             user.role === 'owner' ? <Building className="h-3 w-3" /> : 
+                                             <User className="h-3 w-3" />}
+                                            <span className="capitalize">{user.role}</span>
                                         </Badge>
                                     </TableCell>
                                     <TableCell>
@@ -124,32 +153,60 @@ const UserManagement = () => {
                                     </TableCell>
                                     <TableCell className="flex items-center gap-2">
                                         {user.status === 'CONFIRMED' || user.status === 'EXTERNAL_PROVIDER' ? (
-                                            <Button 
-                                                variant="destructive" 
-                                                size="sm"
-                                                onClick={() => {
-                                                    setSelectedUser(user);
-                                                    setShowBanDialog(true);
-                                                }}
-                                            >
-                                                <XCircle className="h-4 w-4 mr-1" />
-                                                Ban
-                                            </Button>
+                                            <>
+                                                <Button 
+                                                    variant="destructive" 
+                                                    size="sm"
+                                                    onClick={() => {
+                                                        setSelectedUser(user);
+                                                        setShowBanDialog(true);
+                                                    }}
+                                                >
+                                                    <XCircle className="h-4 w-4 mr-1" />
+                                                    Ban
+                                                </Button>
+                                                <Button 
+                                                    variant="outline" 
+                                                    size="sm"
+                                                    className="text-red-600 border-red-200 hover:bg-red-50"
+                                                    onClick={() => {
+                                                        setSelectedUser(user);
+                                                        setShowDeleteDialog(true);
+                                                    }}
+                                                >
+                                                    <Trash2 className="h-4 w-4 mr-1" />
+                                                    Delete
+                                                </Button>
+                                            </>
                                         ) : user.status === 'DISABLED' ? (
-                                            <Button 
-                                                variant="default" 
-                                                size="sm"
-                                                onClick={() => {
-                                                    handleUpdateUserStatus(
-                                                        user.username, 
-                                                        user.name, 
-                                                        'activate'
-                                                    );
-                                                }}
-                                            >
-                                                <CheckCircle className="h-4 w-4 mr-1" />
-                                                Activate
-                                            </Button>
+                                            <>
+                                                <Button 
+                                                    variant="default" 
+                                                    size="sm"
+                                                    onClick={() => {
+                                                        handleUpdateUserStatus(
+                                                            user.username, 
+                                                            user.name, 
+                                                            'activate'
+                                                        );
+                                                    }}
+                                                >
+                                                    <CheckCircle className="h-4 w-4 mr-1" />
+                                                    Activate
+                                                </Button>
+                                                <Button 
+                                                    variant="outline" 
+                                                    size="sm"
+                                                    className="text-red-600 border-red-200 hover:bg-red-50"
+                                                    onClick={() => {
+                                                        setSelectedUser(user);
+                                                        setShowDeleteDialog(true);
+                                                    }}
+                                                >
+                                                    <Trash2 className="h-4 w-4 mr-1" />
+                                                    Delete
+                                                </Button>
+                                            </>
                                         ) : null}
                                     </TableCell>
                                 </TableRow>
@@ -165,6 +222,12 @@ const UserManagement = () => {
                             )}
                         </TableBody>
                     </Table>
+                    <Pagination
+                        currentPage={currentPage}
+                        totalItems={users.length}
+                        itemsPerPage={itemsPerPage}
+                        onPageChange={handlePageChange}
+                    />
                 </CardContent>
             </Card>
 
@@ -199,6 +262,52 @@ const UserManagement = () => {
                             }}
                         >
                             Confirm Ban
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* Delete Confirmation Dialog */}
+            <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+                <DialogContent className="sm:max-w-[500px]">
+                    <DialogHeader>
+                        <DialogTitle className="text-2xl text-red-600 flex items-center gap-2">
+                            <Trash2 className="h-6 w-6" />
+                            Confirm Delete User
+                        </DialogTitle>
+                        <DialogDescription className="mt-2">
+                            Are you sure you want to delete <span className="font-semibold">{selectedUser?.name || 'this user'}</span>? 
+                            This action cannot be undone.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+                        <p className="text-sm text-red-800 font-medium mb-2">This will:</p>
+                        <ul className="text-sm text-red-700 list-disc list-inside space-y-1">
+                            <li>Delete the user account from Cognito</li>
+                            <li>Mark all their listings as unavailable</li>
+                            <li>Remove all their booking requests</li>
+                            <li>Permanently remove all user data</li>
+                        </ul>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setShowDeleteDialog(false)}>
+                            Cancel
+                        </Button>
+                        <Button 
+                            variant="destructive"
+                            onClick={() => {
+                                if (selectedUser) {
+                                    handleUpdateUserStatus(
+                                        selectedUser.username, 
+                                        selectedUser.name, 
+                                        'delete'
+                                    );
+                                    setShowDeleteDialog(false);
+                                }
+                            }}
+                        >
+                            <Trash2 className="h-4 w-4 mr-1" />
+                            Delete User
                         </Button>
                     </DialogFooter>
                 </DialogContent>

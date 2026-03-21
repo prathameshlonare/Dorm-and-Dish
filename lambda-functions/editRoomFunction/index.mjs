@@ -2,7 +2,11 @@ import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, UpdateCommand, GetCommand } from "@aws-sdk/lib-dynamodb";
 
 const client = new DynamoDBClient({ region: "eu-north-1" });
-const docClient = DynamoDBDocumentClient.from(client);
+const docClient = DynamoDBDocumentClient.from(client, {
+    marshallOptions: {
+        removeUndefinedValues: true
+    }
+});
 
 const corsHeaders = {
     "Access-Control-Allow-Origin": "*",
@@ -16,9 +20,20 @@ export const handler = async (event) => {
     }
 
     try {
-        const userClaims = event.requestContext.authorizer.claims;
+        const requestContext = event.requestContext || {};
+        const authorizer = requestContext.authorizer || {};
+        let claims = authorizer.claims || authorizer;
         
-        if (!userClaims['cognito:groups']?.includes('owner')) {
+        if (authorizer.lambda) {
+            claims = authorizer.lambda.claims || authorizer.lambda;
+        }
+        
+        const userGroups = claims['cognito:groups'];
+        const hasOwnerGroup = Array.isArray(userGroups) 
+            ? userGroups.includes('owner')
+            : userGroups === 'owner';
+            
+        if (!hasOwnerGroup) {
             return {
                 statusCode: 403,
                 headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -26,8 +41,26 @@ export const handler = async (event) => {
             };
         }
         
-        const ownerId = userClaims.sub;
-        const { room_id, ...updateData } = JSON.parse(event.body);
+        const ownerId = claims.sub;
+        
+        if (!ownerId) {
+            return {
+                statusCode: 401,
+                headers: { ...corsHeaders, "Content-Type": "application/json" },
+                body: JSON.stringify({ message: "Error: User ID not found in token." }),
+            };
+        }
+        
+        if (!event.body) {
+            return {
+                statusCode: 400,
+                headers: { ...corsHeaders, "Content-Type": "application/json" },
+                body: JSON.stringify({ message: "Error: Request body is empty." }),
+            };
+        }
+        
+        const parsedBody = JSON.parse(event.body);
+        const { room_id, ...updateData } = parsedBody;
 
         if (!room_id) {
             return {
@@ -37,7 +70,6 @@ export const handler = async (event) => {
             };
         }
 
-        // Verify ownership
         const { Item: existingRoom } = await docClient.send(new GetCommand({
             TableName: "Rooms",
             Key: { room_id }
@@ -59,7 +91,6 @@ export const handler = async (event) => {
             };
         }
 
-        // Build update expression dynamically
         const updateExpressions = [];
         const expressionAttributeNames = {};
         const expressionAttributeValues = {};
@@ -78,7 +109,6 @@ export const handler = async (event) => {
             }
         });
 
-        // Handle location separately
         if (updateData.location) {
             updateExpressions.push(`#location = :location`);
             expressionAttributeNames['#location'] = 'location';
@@ -88,12 +118,10 @@ export const handler = async (event) => {
             };
         }
 
-        // Add updated timestamp
         updateExpressions.push(`#updated_at = :updated_at`);
         expressionAttributeNames['#updated_at'] = 'updated_at';
         expressionAttributeValues[':updated_at'] = new Date().toISOString();
 
-        // Reset status to pending for re-approval if details changed
         if (existingRoom.status === 'approved') {
             updateExpressions.push(`#status = :status`);
             expressionAttributeNames['#status'] = 'status';

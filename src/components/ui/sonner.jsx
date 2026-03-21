@@ -7,7 +7,7 @@ import {
     Loader2,
     XCircle,
     AlertTriangle,
-} from "lucide-react"; // Lucide icons vaprat ahot (Standard Shadcn)
+} from "lucide-react";
 
 const Toaster = ({ ...props }) => {
     const { theme = "system" } = useTheme();
@@ -16,6 +16,7 @@ const Toaster = ({ ...props }) => {
         <Sonner
             theme={theme}
             className="toaster group"
+            closeButton
             toastOptions={{
                 classNames: {
                     toast:

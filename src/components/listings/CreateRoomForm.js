@@ -270,7 +270,7 @@ const removeOtherPhoto = (indexToRemove) => {
             };
 
             // Submit to backend
-            toast.loading('Saving room details...');
+            const loadingToast = toast.loading('Saving room details...');
             
             if (isEditMode) {
                 await editRoom(roomData);
@@ -279,6 +279,8 @@ const removeOtherPhoto = (indexToRemove) => {
                 await createRoom(roomData);
                 toast.success('Your room listing has been submitted for approval!');
             }
+            
+            toast.dismiss(loadingToast);
             navigate('/owner/rooms');
 
         } catch (error) {
