@@ -161,7 +161,7 @@ const MessPage = ({ headerContent }) => {
             try {
                 setLoading(true);
                 // Call API with debounced filters
-                const results = await getMess(debouncedFilters);
+                const results = await getMess();
                 setMesses(results || []);
             } catch (err) {
                 setError('Failed to fetch mess services. Please try again later.');

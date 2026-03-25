@@ -5,6 +5,7 @@ import Spinner from '../common/Spinner';
 import { toast } from "sonner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../components/ui/table";
 import { Button } from "../../components/ui/button";
+import { Input } from "../../components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../../components/ui/dialog";
 import { Badge } from "../../components/ui/badge";
 import { Clock, Check, X, MessageSquare, AlertCircle, Home, User, CreditCard, Utensils, IndianRupee, Search } from 'lucide-react';
@@ -210,12 +211,11 @@ const StudentBookings = () => {
                 </div>
                 <div className="relative">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-                    <input
-                        type="text"
+                    <Input
                         placeholder="Search bookings..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-green-500"
+                        className="pl-10 pr-4 py-2 w-full sm:w-64"
                     />
                 </div>
             </div>
@@ -449,12 +449,10 @@ const StudentBookings = () => {
                         <p className="mb-4 text-sm text-gray-500">
                             Please provide a reason for cancellation (optional):
                         </p>
-                        <input
-                            type="text"
+                        <Input
                             placeholder="Reason for cancellation..."
                             value={cancellationReason}
                             onChange={(e) => setCancellationReason(e.target.value)}
-                            className="w-full p-2 border border-gray-300 rounded-md"
                         />
                     </div>
                     <DialogFooter>

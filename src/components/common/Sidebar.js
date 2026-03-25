@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { FaHome, FaCalendarAlt, FaTools, FaQuestionCircle, FaBuilding, FaUtensils, FaThLarge, FaUsers, FaEye, FaPlus, FaSignInAlt } from 'react-icons/fa';
 import { FaArrowRightFromBracket as FaLogout } from 'react-icons/fa6';
 import { cn } from "../../lib/utils";
+import { Button } from "../ui/button";
 
 
 // Dashboard navigation items (dynamic based on role)
@@ -93,15 +94,16 @@ const Sidebar = ({ userRole, handleLogout }) => {
                     <p className="text-xs text-green-400 mb-2 transition-all duration-300 hover:text-green-300">
                         {userRole.toUpperCase()} Control
                     </p>
-                    <button
+                    <Button
+                        variant="ghost"
                         onClick={handleLogout}
-                        className="flex w-full items-center gap-3 p-3 rounded-lg text-red-300 transition-all duration-300 transform hover:scale-105 hover:bg-red-900/50 hover:text-red-200 hover:shadow-md active:scale-95"
+                        className="flex w-full justify-start gap-3 p-3 rounded-lg text-red-300 hover:bg-red-900/50 hover:text-red-200"
                     >
-                        <FaLogout className="w-5 h-5 transition-transform duration-300 group-hover:scale-110" />
-                        <span className="font-medium transition-all duration-300 group-hover:font-semibold">
+                        <FaLogout className="w-5 h-5" />
+                        <span className="font-medium">
                             Logout
                         </span>
-                    </button>
+                    </Button>
                 </>
             ) : (
                 // Guest user

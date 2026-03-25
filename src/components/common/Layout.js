@@ -211,9 +211,9 @@ const Layout = () => {
                             <Link to="/login" className={cn("text-sm font-medium transition-colors duration-200", isHomepage ? "text-white/80 hover:text-white" : "text-gray-600 hover:text-gray-900")}>
                                 Login / Signup
                             </Link>
-                            <span className="px-3 py-1 text-xs font-semibold rounded-full bg-gray-600 text-white transition-colors duration-200 hidden sm:inline-block">
+                            <Badge className="px-3 py-1 text-xs font-semibold rounded-full bg-gray-600 text-white hidden sm:inline-block">
                                 GUEST
-                            </span>
+                            </Badge>
                         </>
                     )}
                 </div>

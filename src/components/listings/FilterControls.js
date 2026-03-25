@@ -1,47 +1,26 @@
 import React from 'react';
 import { Checkbox } from '../ui/checkbox';
+import { Input } from '../ui/input';
+import { Label } from '../ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { RadioGroup, RadioGroupItem } from '../ui/RadioGroup';
 
 const FilterControls = ({ filters, setFilters }) => {
 
-    // General handler for text inputs, numbers, and radio buttons
-    const handleInputChange = (e) => {
-        const { name, value, type } = e.target;
+    const handleInputChange = (name, value) => {
         setFilters(prevFilters => ({
             ...prevFilters,
-            [name]: type === 'number' ? Number(value) : value
+            [name]: value
         }));
     };
 
-    // Handler for checkbox groups (e.g., Room Type, Facilities)
-    const handleCheckboxGroupChange = (e) => {
-        const { name, value, checked } = e.target;
-        setFilters(prevFilters => {
-            const currentValues = prevFilters[name] || [];
-            const newValues = checked
-                ? [...currentValues, value]
-                : currentValues.filter(item => item !== value);
-            return { ...prevFilters, [name]: newValues };
-        });
-    };
-
-    // Handler for a single checkbox (e.g., Kitchen)
-    const handleSingleCheckboxChange = (e) => {
-        const { name, checked } = e.target;
-        setFilters(prevFilters => ({
-            ...prevFilters,
-            [name]: checked
-        }));
-    };
-
-    // Adapter for Shadcn Checkbox (Single)
     const handleShadcnCheckboxChange = (name, checked) => {
-         setFilters(prevFilters => ({
+        setFilters(prevFilters => ({
             ...prevFilters,
             [name]: checked
         }));
     };
 
-    // Adapter for Shadcn Checkbox (Group)
     const handleShadcnCheckboxGroupChange = (name, value, checked) => {
         setFilters(prevFilters => {
             const currentValues = prevFilters[name] || [];
@@ -52,87 +31,143 @@ const FilterControls = ({ filters, setFilters }) => {
         });
     };
 
-
     return (
-        <div className="filter-controls-wrapper">
+        <div className="space-y-4">
             {/* Search and Sort (Top Row) */}
-            <div className="filter-row">
-                <div className="filter-group flex-grow-3">
-                    <label htmlFor="searchQuery">Search by Name</label>
-                    <input type="text" id="searchQuery" name="searchQuery" placeholder="e.g., 'Spacious room'" value={filters.searchQuery} onChange={handleInputChange} />
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="md:col-span-2 space-y-2">
+                    <Label htmlFor="searchQuery">Search by Name</Label>
+                    <Input
+                        id="searchQuery"
+                        placeholder="e.g., 'Spacious room'"
+                        value={filters.searchQuery}
+                        onChange={(e) => handleInputChange('searchQuery', e.target.value)}
+                    />
                 </div>
-                <div className="filter-group flex-grow-1">
-                    <label htmlFor="sortBy">Sort By</label>
-                    <select id="sortBy" name="sortBy" value={filters.sortBy} onChange={handleInputChange} className="form-select">
-                        <option value="newest_first">Newest First</option>
-                        <option value="price_low_high">Price: Low to High</option>
-                        <option value="price_high_low">Price: High to Low</option>
-                    </select>
+                <div className="space-y-2">
+                    <Label>Sort By</Label>
+                    <Select
+                        value={filters.sortBy}
+                        onValueChange={(val) => handleInputChange('sortBy', val)}
+                    >
+                        <SelectTrigger>
+                            <SelectValue placeholder="Sort by" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="newest_first">Newest First</SelectItem>
+                            <SelectItem value="price_low_high">Price: Low to High</SelectItem>
+                            <SelectItem value="price_high_low">Price: High to Low</SelectItem>
+                        </SelectContent>
+                    </Select>
                 </div>
             </div>
 
             {/* Price Range and Gender (Second Row) */}
-            <div className="filter-row">
-                <div className="filter-group">
-                    <label>Price Range (₹)</label>
-                    <div className="price-inputs">
-                        <input type="number" name="minPrice" placeholder="Min" value={filters.minPrice} onChange={handleInputChange} />
-                        <span>-</span>
-                        <input type="number" name="maxPrice" placeholder="Max" value={filters.maxPrice} onChange={handleInputChange} />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                    <Label>Price Range (₹)</Label>
+                    <div className="flex gap-2 items-center">
+                        <Input
+                            type="number"
+                            placeholder="Min"
+                            value={filters.minPrice}
+                            onChange={(e) => handleInputChange('minPrice', Number(e.target.value))}
+                        />
+                        <span className="text-muted-foreground">-</span>
+                        <Input
+                            type="number"
+                            placeholder="Max"
+                            value={filters.maxPrice}
+                            onChange={(e) => handleInputChange('maxPrice', Number(e.target.value))}
+                        />
                     </div>
                 </div>
-                <div className="filter-group">
-                    <label>Gender</label>
-                    <div className="radio-group-inline">
-                        <label><input type="radio" name="gender" value="any" checked={filters.gender === 'any'} onChange={handleInputChange} /> Any</label>
-                        <label><input type="radio" name="gender" value="boys" checked={filters.gender === 'boys'} onChange={handleInputChange} /> Boys</label>
-                        <label><input type="radio" name="gender" value="girls" checked={filters.gender === 'girls'} onChange={handleInputChange} /> Girls</label>
-                    </div>
+                <div className="space-y-2">
+                    <Label>Gender</Label>
+                    <RadioGroup
+                        value={filters.gender}
+                        onValueChange={(val) => handleInputChange('gender', val)}
+                        className="flex gap-4"
+                    >
+                        <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="any" id="gender-any" />
+                            <Label htmlFor="gender-any" className="font-normal cursor-pointer">Any</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="boys" id="gender-boys" />
+                            <Label htmlFor="gender-boys" className="font-normal cursor-pointer">Boys</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="girls" id="gender-girls" />
+                            <Label htmlFor="gender-girls" className="font-normal cursor-pointer">Girls</Label>
+                        </div>
+                    </RadioGroup>
                 </div>
             </div>
 
-            <div className="filter-group">
-                <label>Light Bill</label>
-                <div className="radio-group-inline">
-                    <label><input type="radio" name="lightBillIncluded" value="any" checked={filters.lightBillIncluded === 'any'} onChange={handleInputChange} /> Any</label>
-                    <label><input type="radio" name="lightBillIncluded" value="yes" checked={filters.lightBillIncluded === 'yes'} onChange={handleInputChange} /> Included</label>
-                </div>
+            <div className="space-y-2">
+                <Label>Light Bill</Label>
+                <RadioGroup
+                    value={filters.lightBillIncluded}
+                    onValueChange={(val) => handleInputChange('lightBillIncluded', val)}
+                    className="flex gap-4"
+                >
+                    <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="any" id="light-any" />
+                        <Label htmlFor="light-any" className="font-normal cursor-pointer">Any</Label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="yes" id="light-yes" />
+                        <Label htmlFor="light-yes" className="font-normal cursor-pointer">Included</Label>
+                    </div>
+                </RadioGroup>
             </div>
 
-            {/* Room Type, Bathroom, and other checkboxes (Third Row) */}
-            <div className="filter-row">
-                <div className="filter-group">
-                    <label>Room Type</label>
-                    <div className="checkbox-group-inline">
+            {/* Room Type, Bathroom, and other checkboxes */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="space-y-2">
+                    <Label>Room Type</Label>
+                    <div className="flex flex-wrap gap-4">
                         <div className="flex items-center space-x-2">
-                             <Checkbox id="single" checked={filters.roomType.includes('single')} onCheckedChange={(checked) => handleShadcnCheckboxGroupChange('roomType', 'single', checked)} />
-                             <label htmlFor="single" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Single</label>
+                            <Checkbox id="single" checked={filters.roomType.includes('single')} onCheckedChange={(checked) => handleShadcnCheckboxGroupChange('roomType', 'single', checked)} />
+                            <Label htmlFor="single" className="font-normal cursor-pointer">Single</Label>
                         </div>
                         <div className="flex items-center space-x-2">
-                             <Checkbox id="double" checked={filters.roomType.includes('double')} onCheckedChange={(checked) => handleShadcnCheckboxGroupChange('roomType', 'double', checked)} />
-                             <label htmlFor="double" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Double</label>
+                            <Checkbox id="double" checked={filters.roomType.includes('double')} onCheckedChange={(checked) => handleShadcnCheckboxGroupChange('roomType', 'double', checked)} />
+                            <Label htmlFor="double" className="font-normal cursor-pointer">Double</Label>
                         </div>
                         <div className="flex items-center space-x-2">
-                             <Checkbox id="triple" checked={filters.roomType.includes('triple')} onCheckedChange={(checked) => handleShadcnCheckboxGroupChange('roomType', 'triple', checked)} />
-                             <label htmlFor="triple" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Triple</label>
+                            <Checkbox id="triple" checked={filters.roomType.includes('triple')} onCheckedChange={(checked) => handleShadcnCheckboxGroupChange('roomType', 'triple', checked)} />
+                            <Label htmlFor="triple" className="font-normal cursor-pointer">Triple</Label>
                         </div>
                     </div>
                 </div>
-                <div className="filter-group">
-                    <label>Bathroom</label>
-                    <div className="radio-group-inline">
-                        <label><input type="radio" name="bathroom" value="any" checked={filters.bathroom === 'any'} onChange={handleInputChange} /> Any</label>
-                        <label><input type="radio" name="bathroom" value="attached" checked={filters.bathroom === 'attached'} onChange={handleInputChange} /> Attached</label>
-                        <label><input type="radio" name="bathroom" value="shared" checked={filters.bathroom === 'shared'} onChange={handleInputChange} /> Shared</label>
-                    </div>
-                </div>
-                <div className="filter-group">
-                    <label>Other</label>
-                    <div className="checkbox-group-inline">
-                         <div className="flex items-center space-x-2">
-                             <Checkbox id="kitchen" checked={filters.kitchen} onCheckedChange={(checked) => handleShadcnCheckboxChange('kitchen', checked)} />
-                             <label htmlFor="kitchen" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Kitchen</label>
+                <div className="space-y-2">
+                    <Label>Bathroom</Label>
+                    <RadioGroup
+                        value={filters.bathroom}
+                        onValueChange={(val) => handleInputChange('bathroom', val)}
+                        className="flex gap-4"
+                    >
+                        <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="any" id="bath-any" />
+                            <Label htmlFor="bath-any" className="font-normal cursor-pointer">Any</Label>
                         </div>
+                        <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="attached" id="bath-attached" />
+                            <Label htmlFor="bath-attached" className="font-normal cursor-pointer">Attached</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="shared" id="bath-shared" />
+                            <Label htmlFor="bath-shared" className="font-normal cursor-pointer">Shared</Label>
+                        </div>
+                    </RadioGroup>
+                </div>
+                <div className="space-y-2">
+                    <Label>Other</Label>
+                    <div className="flex items-center space-x-2">
+                        <Checkbox id="kitchen" checked={filters.kitchen} onCheckedChange={(checked) => handleShadcnCheckboxChange('kitchen', checked)} />
+                        <Label htmlFor="kitchen" className="font-normal cursor-pointer">Kitchen</Label>
                     </div>
                 </div>
             </div>

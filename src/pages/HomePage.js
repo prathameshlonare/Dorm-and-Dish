@@ -6,7 +6,9 @@ import Spinner from '../components/common/Spinner';
 import { FaUtensils, FaBed, FaUsers, FaBuilding, FaSearch, FaFilter, FaMapMarkerAlt, FaStar, FaPhone, FaEnvelope } from 'react-icons/fa';
 import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/ui/button';
+import { Input } from '../components/ui/input';
 import { Badge } from '../components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { toast } from "sonner";
 import { Skeleton } from "../components/ui/skeleton";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '../components/ui/accordion';
@@ -90,8 +92,8 @@ const HomePage = () => {
                 };
 
                 const results = await Promise.allSettled([
-                    getRooms(roomParams),
-                    getMess(messParams)
+                    getRooms(),
+                    getMess()
                 ]);
 
                 if (results[0].status === 'fulfilled') {
@@ -316,13 +318,12 @@ const HomePage = () => {
 
                                 <div className="relative mb-3">
                                     <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500" />
-                                    <input
-                                        type="text"
+                                    <Input
                                         value={searchQuery}
                                         onChange={(e) => setSearchQuery(e.target.value)}
                                         onKeyDown={(e) => e.key === "Enter" && handleSearch()}
                                         placeholder="Search by location, amenities..."
-                                        className="w-full pl-9 pr-4 py-2 bg-green-100 border border-gray-200 rounded-lg text-gray-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#4A6F57]"
+                                        className="w-full pl-9 pr-4 py-2 bg-green-100 border border-gray-200 rounded-lg text-gray-800 text-sm focus:ring-[#4A6F57]"
                                     />
                                 </div>
 
@@ -345,68 +346,85 @@ const HomePage = () => {
                                         className="bg-green-50 rounded-lg p-2 mb-3 border border-green-100 text-xs"
                                     >
                                         <div className="flex flex-wrap gap-2">
-                                            <select
+                                            <Select
                                                 value={listingType}
-                                                onChange={(e) => handleListingTypeChange(e.target.value)}
-                                                className="flex-1 bg-green-50 border border-gray-200 rounded px-2 py-1"
+                                                onValueChange={handleListingTypeChange}
                                             >
-                                                <option value="all">All</option>
-                                                <option value="room">Rooms</option>
-                                                <option value="mess">Mess</option>
-                                            </select>
+                                                <SelectTrigger className="flex-1 h-8 text-xs">
+                                                    <SelectValue placeholder="All" />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="all">All</SelectItem>
+                                                    <SelectItem value="room">Rooms</SelectItem>
+                                                    <SelectItem value="mess">Mess</SelectItem>
+                                                </SelectContent>
+                                            </Select>
 
                                             {listingType === "room" && (
                                                 <>
-                                                    <select
+                                                    <Select
                                                         value={roomFilters.roomType}
-                                                        onChange={(e) => handleRoomTypeChange(e.target.value)}
-                                                        className="flex-1 bg-green-50 border border-gray-200 rounded px-2 py-1"
+                                                        onValueChange={handleRoomTypeChange}
                                                     >
-                                                        <option value="">Room Type</option>
-                                                        <option value="single">Single</option>
-                                                        <option value="double">Double</option>
-                                                    </select>
-                                                    <select
+                                                        <SelectTrigger className="flex-1 h-8 text-xs">
+                                                            <SelectValue placeholder="Room Type" />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            <SelectItem value="single">Single</SelectItem>
+                                                            <SelectItem value="double">Double</SelectItem>
+                                                        </SelectContent>
+                                                    </Select>
+                                                    <Select
                                                         value={roomFilters.gender}
-                                                        onChange={(e) => handleGenderChange(e.target.value)}
-                                                        className="flex-1 bg-green-50 border border-gray-200 rounded px-2 py-1"
+                                                        onValueChange={handleGenderChange}
                                                     >
-                                                        <option value="">Gender</option>
-                                                        <option value="boys">Boys</option>
-                                                        <option value="girls">Girls</option>
-                                                    </select>
+                                                        <SelectTrigger className="flex-1 h-8 text-xs">
+                                                            <SelectValue placeholder="Gender" />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            <SelectItem value="boys">Boys</SelectItem>
+                                                            <SelectItem value="girls">Girls</SelectItem>
+                                                        </SelectContent>
+                                                    </Select>
                                                 </>
                                             )}
 
                                             {listingType === "mess" && (
                                                 <>
-                                                    <select
+                                                    <Select
                                                         value={messFilters.messType}
-                                                        onChange={(e) => handleMessTypeChange(e.target.value)}
-                                                        className="flex-1 bg-green-50 border border-gray-200 rounded px-2 py-1"
+                                                        onValueChange={handleMessTypeChange}
                                                     >
-                                                        <option value="">Type</option>
-                                                        <option value="veg">Veg</option>
-                                                        <option value="nonveg">Non-Veg</option>
-                                                    </select>
-                                                    <select
+                                                        <SelectTrigger className="flex-1 h-8 text-xs">
+                                                            <SelectValue placeholder="Type" />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            <SelectItem value="veg">Veg</SelectItem>
+                                                            <SelectItem value="nonveg">Non-Veg</SelectItem>
+                                                        </SelectContent>
+                                                    </Select>
+                                                    <Select
                                                         value={messFilters.mealFrequency}
-                                                        onChange={(e) => handleMealFrequencyChange(e.target.value)}
-                                                        className="flex-1 bg-green-50 border border-gray-200 rounded px-2 py-1"
+                                                        onValueChange={handleMealFrequencyChange}
                                                     >
-                                                        <option value="">Freq</option>
-                                                        <option value="once">Once</option>
-                                                        <option value="twice">Twice</option>
-                                                    </select>
+                                                        <SelectTrigger className="flex-1 h-8 text-xs">
+                                                            <SelectValue placeholder="Freq" />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            <SelectItem value="once">Once</SelectItem>
+                                                            <SelectItem value="twice">Twice</SelectItem>
+                                                        </SelectContent>
+                                                    </Select>
                                                 </>
                                             )}
                                         </div>
-                                        <button
+                                        <Button
+                                            variant="link"
                                             onClick={clearFilters}
-                                            className="text-red-500 text-[10px] font-semibold hover:underline mt-1"
+                                            className="text-red-500 text-[10px] font-semibold p-0 h-auto mt-1"
                                         >
                                             Clear Filters
-                                        </button>
+                                        </Button>
                                     </motion.div>
                                 )}
 
@@ -921,10 +939,10 @@ const HomePage = () => {
                                 Get notified about new listings and offers
                             </p>
                             <div className="flex">
-                                <input
+                                <Input
                                     type="email"
                                     placeholder="Your email"
-                                    className="flex-1 px-4 py-2 rounded-l-lg bg-white/10 border-0 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#5D8C68]"
+                                    className="flex-1 px-4 py-2 rounded-l-lg bg-white/10 border-0 text-white placeholder-gray-400 focus:ring-[#5D8C68]"
                                 />
                                 <Button className="bg-[#5D8C68] hover:bg-[#4A6F57] rounded-l-none rounded-r-lg px-4">
                                     Subscribe

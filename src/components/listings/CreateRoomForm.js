@@ -348,16 +348,18 @@ const removeOtherPhoto = (indexToRemove) => {
                                                 alt="Cover Preview"
                                                 className="w-full h-full object-cover"
                                             />
-                                            <button
+                                            <Button
                                                 type="button"
+                                                variant="ghost"
+                                                size="icon"
                                                 onClick={() => {
                                                     setCoverPhoto(null);
                                                     setCoverPhotoPreview(null);
                                                 }}
-                                                className="absolute top-2 right-2 bg-red-500 text-white rounded-full p-1 shadow-md hover:bg-red-600 transition-colors"
+                                                className="absolute top-2 right-2 h-8 w-8 rounded-full bg-red-500 text-white hover:bg-red-600"
                                             >
                                                 <FaTimes size={14} />
-                                            </button>
+                                            </Button>
                                         </>
                                     ) : (
                                         <>
@@ -417,13 +419,15 @@ const removeOtherPhoto = (indexToRemove) => {
                                                         alt={`Preview ${index}`}
                                                         className="w-full h-full object-cover"
                                                     />
-                                                    <button
+                                                    <Button
                                                         type="button"
+                                                        variant="ghost"
+                                                        size="icon"
                                                         onClick={() => removeOtherPhoto(index)}
-                                                        className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 shadow-md hover:bg-red-600 transition-colors"
+                                                        className="absolute top-1 right-1 h-6 w-6 rounded-full bg-red-500 text-white hover:bg-red-600"
                                                     >
                                                         <FaTimes size={12} />
-                                                    </button>
+                                                    </Button>
                                                 </div>
                                             ))}
                                         </div>

@@ -6,6 +6,7 @@ import { getProfile } from "../../api/listingService";
 import { useAuth } from "../../context/AuthContext";
 import { FaUser, FaCreditCard, FaHome, FaUtensils, FaEdit, FaBuilding, FaCheckCircle } from "react-icons/fa";
 import Spinner from "../../components/common/Spinner";
+import { Button } from "../ui/button";
 
 const ProfileViewPage = () => {
     const navigate = useNavigate();
@@ -102,12 +103,9 @@ const ProfileViewPage = () => {
                         <p className="text-sm text-gray-500">Manage your personal and account details</p>
                     </div>
                 </div>
-                <button
-                    onClick={() => navigate("/profile/edit")}
-                    className="flex items-center gap-2 bg-green-600 text-white px-5 py-2.5 rounded-lg hover:bg-green-700 transition-colors shadow-sm font-medium"
-                >
-                    <FaEdit /> Edit Profile
-                </button>
+                <Button onClick={() => navigate("/profile/edit")}>
+                    <FaEdit className="mr-2" /> Edit Profile
+                </Button>
             </div>
 
             {/* 1. Personal Details (Common for Student & Owner) */}

@@ -2,14 +2,13 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { signUp, confirmSignUp, fetchAuthSession } from 'aws-amplify/auth';
 import { toast } from "sonner";
-// UI Components
 import { Button } from "../components/ui/button";
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Card } from '../components/ui/card';
+import { FaHome } from 'react-icons/fa';
 import signupImage from "../assets/signup.jpg";
 
-// Validation
 const validateEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 const validatePassword = (password) => password.length >= 8 && /[A-Z]/.test(password) && /[a-z]/.test(password) && /\d/.test(password);
 const validateName = (name) => name.length >= 2 && /^[a-zA-Z\s-]+$/.test(name);
@@ -23,6 +22,7 @@ const SignUpPage = () => {
     const [confirmPassword, setConfirmPassword] = useState('');
     const [role, setRole] = useState('student');
     const [confirmationCode, setConfirmationCode] = useState('');
+    const [logoFailed, setLogoFailed] = useState(false);
     const navigate = useNavigate();
 
     const handleSignUp = async (e) => {
@@ -72,44 +72,22 @@ const SignUpPage = () => {
         }
     };
 
-    // Use local image from assets folder
     const backgroundImageUrl = signupImage;
-    // ✨ NEW REVERSED GRADIENT: Light on LEFT → Dark on RIGHT
-    const gradientBackgroundStyle = {
-        background: `linear-gradient(135deg, #A9BA9D 0%, #7F9C7F 25%, #547E61 50%, #2A6043 75%, #004225 100%)`,
-    };
-
-    // ✨ Subtle Glossy Overlay
-    const glossyOverlayStyle = {
-        background: `linear-gradient(135deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01))`,
-    };
 
     return (
         <div
             className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden"
-            style={gradientBackgroundStyle}
+            style={{ background: "linear-gradient(135deg, #A9BA9D 0%, #7F9C7F 25%, #547E61 50%, #2A6043 75%, #004225 100%)" }}
         >
-            {/* Glossy Overlay */}
-            <div className="absolute inset-0 pointer-events-none" style={glossyOverlayStyle}></div>
+            <div className="absolute inset-0 pointer-events-none bg-gradient-to-br from-white/[0.05] to-white/[0.01]" />
 
             <Card className="w-full max-w-5xl overflow-hidden rounded-2xl shadow-xl border border-gray-200 bg-white flex flex-col md:flex-row min-h-[520px]">
-                {/* Left Side — Image with Overlay */}
                 <div
-                    className="md:w-1/2 p-8 md:p-12 rounded-l-2xl flex flex-col justify-center text-white relative"
-                    style={{
-                        backgroundImage: `url(${backgroundImageUrl})`,
-                        backgroundSize: 'cover',
-                        backgroundPosition: 'center',
-                        backgroundRepeat: 'no-repeat',
-                    }}
+                    className="md:w-1/2 p-8 md:p-12 rounded-l-2xl flex flex-col justify-center text-white relative bg-cover bg-center bg-no-repeat"
+                    style={{ backgroundImage: `url(${backgroundImageUrl})` }}
                 >
-                    <div className="absolute inset-0 bg-black bg-opacity-40"></div>
-                    <div
-                        className="absolute inset-0 opacity-30"
-                        style={{
-                            background: `radial-gradient(circle at 20% 20%, rgba(255,255,255,0.4), transparent 40%)`
-                        }}
-                    ></div>
+                    <div className="absolute inset-0 bg-black/40" />
+                    <div className="absolute inset-0 opacity-30 bg-[radial-gradient(circle_at_20%_20%,rgba(255,255,255,0.4),transparent_40%)]" />
                     <div className="flex flex-col justify-end h-full relative z-10 pb-12">
                         <h1 className="text-3xl md:text-4xl font-bold leading-tight tracking-tight">
                             Join Our<br />
@@ -122,27 +100,23 @@ const SignUpPage = () => {
                     </div>
                 </div>
 
-                {/* Right Side — Form */}
                 <div className="md:w-1/2 p-8 md:p-12 rounded-r-2xl flex flex-col justify-center">
                     <div className="space-y-4">
-                        <div className="w-24 h-24 bg-white bg-opacity-20 rounded-lg flex items-center justify-center mx-auto shadow-md mt-4">
-                            <img
-                                src={require("../assets/logo.png")}
-                                alt="Logo"
-                                className="w-24 h-24 object-cover rounded-lg"
-                                onError={(e) => {
-                                    console.log('Logo failed to load, using fallback icon');
-                                    if (e?.target) {
-                                        e.target.style.display = 'none';
-                                        const fallback = document.getElementById('logo-fallback');
-                                        if (fallback) fallback.style.display = 'flex';
-                                    }
-                                }}
-                            />
+                        <div className="w-24 h-24 bg-white/20 rounded-lg flex items-center justify-center mx-auto shadow-md mt-4">
+                            {!logoFailed ? (
+                                <img
+                                    src={require("../assets/logo.png")}
+                                    alt="Logo"
+                                    className="w-24 h-24 object-cover rounded-lg"
+                                    onError={() => setLogoFailed(true)}
+                                />
+                            ) : (
+                                <FaHome className="w-12 h-12 text-primary" />
+                            )}
                         </div>
 
                         <h2 className="text-2xl font-bold text-gray-800 text-center">Create Account</h2>
-                        <p className="text-gray-500 text-sm text-center mb-6">
+                        <p className="text-muted-foreground text-sm text-center mb-6">
                             Start your journey with us today.
                         </p>
 
@@ -158,7 +132,7 @@ const SignUpPage = () => {
                                             type="text"
                                             value={firstName}
                                             onChange={(e) => setFirstName(e.target.value)}
-                                            className={`h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 focus:ring-2 focus:ring-[#A1CB9A] focus:border-[#A1CB9A] rounded-lg ${
+                                            className={`h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 rounded-lg ${
                                                 firstName && !validateName(firstName) ? 'border-red-500' : ''
                                             }`}
                                         />
@@ -172,7 +146,7 @@ const SignUpPage = () => {
                                             type="text"
                                             value={lastName}
                                             onChange={(e) => setLastName(e.target.value)}
-                                            className={`h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 focus:ring-2 focus:ring-[#A1CB9A] focus:border-[#A1CB9A] rounded-lg ${
+                                            className={`h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 rounded-lg ${
                                                 lastName && !validateName(lastName) ? 'border-red-500' : ''
                                             }`}
                                         />
@@ -188,7 +162,7 @@ const SignUpPage = () => {
                                         type="email"
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
-                                        className={`h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 focus:ring-2 focus:ring-[#A1CB9A] focus:border-[#A1CB9A] rounded-lg ${
+                                        className={`h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 rounded-lg ${
                                             email && !validateEmail(email) ? 'border-red-500' : ''
                                         }`}
                                     />
@@ -204,7 +178,7 @@ const SignUpPage = () => {
                                             type="password"
                                             value={password}
                                             onChange={(e) => setPassword(e.target.value)}
-                                            className="h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 focus:ring-2 focus:ring-[#A1CB9A] focus:border-[#A1CB9A] rounded-lg"
+                                            className="h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 rounded-lg"
                                         />
                                     </div>
                                     <div>
@@ -216,7 +190,7 @@ const SignUpPage = () => {
                                             type="password"
                                             value={confirmPassword}
                                             onChange={(e) => setConfirmPassword(e.target.value)}
-                                            className={`h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 focus:ring-2 focus:ring-[#A1CB9A] focus:border-[#A1CB9A] rounded-lg ${
+                                            className={`h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 rounded-lg ${
                                                 confirmPassword && password !== confirmPassword ? 'border-red-500' : ''
                                             }`}
                                         />
@@ -233,11 +207,7 @@ const SignUpPage = () => {
                                                 key={r}
                                                 type="button"
                                                 variant={role === r ? "default" : "outline"}
-                                                className={`h-10 text-xs font-medium capitalize rounded-lg transition-all ${
-                                                    role === r
-                                                        ? "bg-[#A1CB9A] hover:bg-[#7BAB6F] text-white"
-                                                        : "bg-white text-gray-600 border-gray-300 hover:bg-gray-50"
-                                                }`}
+                                                className="h-10 text-xs font-medium capitalize rounded-lg"
                                                 onClick={() => setRole(r)}
                                             >
                                                 {r}
@@ -246,16 +216,13 @@ const SignUpPage = () => {
                                     </div>
                                 </div>
 
-                                <Button
-                                    type="submit"
-                                    className="w-full h-10 bg-[#A1CB9A] hover:bg-[#7BAB6F] text-white font-medium text-sm rounded-lg transition-all mt-4"
-                                >
+                                <Button type="submit" className="w-full h-10 font-medium text-sm rounded-lg mt-4">
                                     CREATE ACCOUNT
                                 </Button>
 
-                                <p className="text-center text-xs text-gray-500 mt-4">
+                                <p className="text-center text-xs text-muted-foreground mt-4">
                                     Already have an account?{' '}
-                                    <Link to="/login" className="text-[#496D42] hover:text-[#619158] font-medium">
+                                    <Link to="/login" className="text-primary hover:text-primary/80 font-medium">
                                         Sign in
                                     </Link>
                                 </p>
@@ -271,14 +238,11 @@ const SignUpPage = () => {
                                         type="text"
                                         value={confirmationCode}
                                         onChange={(e) => setConfirmationCode(e.target.value)}
-                                        className="h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 focus:ring-2 focus:ring-[#A1CB9A] focus:border-[#A1CB9A] rounded-lg"
+                                        className="h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 rounded-lg"
                                     />
                                 </div>
 
-                                <Button
-                                    type="submit"
-                                    className="w-full h-10 bg-[#A1CB9A] hover:bg-[#7BAB6F] text-white font-medium text-sm rounded-lg transition-all mt-4"
-                                >
+                                <Button type="submit" className="w-full h-10 font-medium text-sm rounded-lg mt-4">
                                     Confirm Account
                                 </Button>
                             </form>

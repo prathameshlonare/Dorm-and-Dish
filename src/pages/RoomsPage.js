@@ -318,7 +318,7 @@ const RoomsPage = ({ headerContent }) => {
             setLoading(true);
             try {
                 // Pass all filters including location to the API
-                const results = await getRooms(memoizedFilters);
+                const results = await getRooms();
                 setRooms(results || []);
             } catch (err) {
                 setError('Failed to fetch rooms. Please try again later.');

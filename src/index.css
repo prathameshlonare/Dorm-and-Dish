@@ -10,6 +10,7 @@
     --foreground: 222.2 84% 4.9%;
     /* Near-Black Text (Pure Black aivaji thoda soft) */
     --card: 0 0% 100%;
+    --card-foreground: 222.2 84% 4.9%;
     --border: 214.3 31.8% 91.4%;
     --ring: 95 24% 51%;
     /* Ring color set to Primary */

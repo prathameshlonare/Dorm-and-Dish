@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { signIn, fetchUserAttributes, signOut } from "aws-amplify/auth";
 import { toast } from "sonner";
-// ... (all your other imports remain the same)
 import { FaHome } from "react-icons/fa";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -11,11 +10,11 @@ import { Card } from "../components/ui/card";
 import loginImage from "../assets/login.jpg";
 
 const LoginPage = () => {
-    // --- Existing State and Functions (Unchanged) ---
     const [userType, setUserType] = useState("student");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [isLoading, setIsLoading] = useState(false);
+    const [logoFailed, setLogoFailed] = useState(false);
     const navigate = useNavigate();
 
     const handleRoleSelect = (role) => setUserType(role);
@@ -44,61 +43,26 @@ const LoginPage = () => {
             setIsLoading(false);
         }
     };
-    // --- End of State and Functions ---
 
     const loginButtonText = `LOGIN AS ${userType.toUpperCase()}`;
-
-    // Use local image from assets folder
     const backgroundImageUrl = loginImage;
-
-    // ✨ NEW REVERSED GRADIENT: Light on LEFT → Dark on RIGHT
-    const gradientBackgroundStyle = {
-        background: `linear-gradient(135deg, #A9BA9D 0%, #7F9C7F 25%, #547E61 50%, #2A6043 75%, #004225 100%)`,
-    };
-
-    // Subtle glossy overlay that complements the new green theme
-    const glossyOverlayStyle = {
-        background: `linear-gradient(135deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01))`,
-    };
 
     return (
         <div
             className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden"
-            style={gradientBackgroundStyle}
+            style={{ background: "linear-gradient(135deg, #A9BA9D 0%, #7F9C7F 25%, #547E61 50%, #2A6043 75%, #004225 100%)" }}
         >
-            {/* Subtle Glossy Overlay */}
-            <div
-                className="absolute inset-0 pointer-events-none"
-                style={glossyOverlayStyle}
-            ></div>
+            <div className="absolute inset-0 pointer-events-none bg-gradient-to-br from-white/[0.05] to-white/[0.01]" />
 
-            {/* Rest of your existing JSX remains unchanged */}
             <Card className="w-full max-w-5xl overflow-hidden rounded-2xl shadow-xl border border-gray-200 bg-white flex flex-col md:flex-row py-0">
-                {/* Left Side: Green Gradient Section with Photo + Glossy Effect */}
                 <div
-                    className="md:w-1/2 relative flex flex-col justify-end rounded-l-2xl overflow-hidden"
-                    style={{
-                        backgroundImage: `url(${backgroundImageUrl})`,
-                        backgroundSize: "cover",
-                        backgroundPosition: "center",
-                        backgroundRepeat: "no-repeat",
-                        minHeight: "400px",
-                    }}
+                    className="md:w-1/2 relative flex flex-col justify-end rounded-l-2xl overflow-hidden bg-cover bg-center bg-no-repeat"
+                    style={{ backgroundImage: `url(${backgroundImageUrl})`, minHeight: "400px" }}
                 >
-                    {/* Dark Overlay for Readability */}
-                    <div className="absolute inset-0 bg-black bg-opacity-50"></div>
+                    <div className="absolute inset-0 bg-black/50" />
+                    <div className="absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_20%_20%,rgba(255,255,255,0.4),transparent_40%)]" />
 
-                    {/* Glossy Shine Effect (Top-left highlight) */}
-                    <div
-                        className="absolute inset-0 opacity-20"
-                        style={{
-                            background: `radial-gradient(circle at 20% 20%, rgba(255,255,255,0.4), transparent 40%)`,
-                        }}
-                    ></div>
-
-                    {/* Content */}
                     <div className="relative z-10 p-8 md:p-10 text-white">
-                        {/* Text - Bottom */}
                         <div>
                             <h1 className="text-3xl md:text-4xl font-bold leading-tight tracking-tight">
                                 Find Your
@@ -115,42 +79,31 @@ const LoginPage = () => {
                     </div>
                 </div>
 
-                {/* Right Side: White Form Section - Merged with Green Part */}
                 <div className="md:w-1/2 p-8 md:p-12 rounded-r-2xl flex flex-col justify-center">
                     <div className="space-y-8">
-                        {/* Logo/Icon */}
-                        <div className="w-24 h-24 bg-white bg-opacity-20 rounded-lg flex items-center justify-center mx-auto shadow-md mt-4">
-                            <img
-                                src={require("../assets/logo.png")}
-                                alt="Logo"
-                                className="w-24 h-24 object-cover rounded-lg"
-                                onError={(e) => {
-                                    console.log("Logo failed to load, using fallback icon");
-                                    if (e && e.target) {
-                                        e.target.style.display = "none";
-                                        const fallback = document.getElementById("logo-fallback");
-                                        if (fallback) {
-                                            fallback.style.display = "flex";
-                                        }
-                                    }
-                                }}
-                            />
+                        <div className="w-24 h-24 bg-white/20 rounded-lg flex items-center justify-center mx-auto shadow-md mt-4">
+                            {!logoFailed ? (
+                                <img
+                                    src={require("../assets/logo.png")}
+                                    alt="Logo"
+                                    className="w-24 h-24 object-cover rounded-lg"
+                                    onError={() => setLogoFailed(true)}
+                                />
+                            ) : (
+                                <FaHome className="w-12 h-12 text-primary" />
+                            )}
                         </div>
 
                         <h2 className="text-2xl font-bold text-gray-800 text-center">
                             Welcome Back!
                         </h2>
-                        <p className="text-gray-500 text-sm text-center mb-6">
+                        <p className="text-muted-foreground text-sm text-center mb-6">
                             Let's find your perfect home away from home.
                         </p>
 
                         <form onSubmit={handleLogin} className="space-y-8">
-                            {/* Email Field */}
                             <div>
-                                <Label
-                                    htmlFor="email"
-                                    className="text-xs font-medium text-gray-600 block mb-1 uppercase"
-                                >
+                                <Label htmlFor="email" className="text-xs font-medium text-gray-600 block mb-1 uppercase">
                                     Email
                                 </Label>
                                 <Input
@@ -160,23 +113,16 @@ const LoginPage = () => {
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
                                     required
-                                    className="h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 placeholder-gray-500 focus:ring-2 focus:ring-[#A1CB9A] focus:border-[#A1CB9A] rounded-lg"
+                                    className="h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 placeholder-gray-500 rounded-lg"
                                 />
                             </div>
 
-                            {/* Password Field */}
                             <div>
                                 <div className="flex justify-between items-center mb-1">
-                                    <Label
-                                        htmlFor="password"
-                                        className="text-xs font-medium text-gray-600 uppercase"
-                                    >
+                                    <Label htmlFor="password" className="text-xs font-medium text-gray-600 uppercase">
                                         Password
                                     </Label>
-                                    <Link
-                                        to="/forgot-password"
-                                        className="text-xs text-[#496D42] hover:text-[#619158] font-medium"
-                                    >
+                                    <Link to="/forgot-password" className="text-xs text-primary hover:text-primary/80 font-medium">
                                         Forgot password?
                                     </Link>
                                 </div>
@@ -187,11 +133,10 @@ const LoginPage = () => {
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
                                     required
-                                    className="h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 placeholder-gray-500 focus:ring-2 focus:ring-[#A1CB9A] focus:border-[#A1CB9A] rounded-lg"
+                                    className="h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 placeholder-gray-500 rounded-lg"
                                 />
                             </div>
 
-                            {/* Role Selection */}
                             <div className="mt-4">
                                 <div className="grid grid-cols-3 gap-2">
                                     {["student", "owner", "admin"].map((role) => (
@@ -199,10 +144,7 @@ const LoginPage = () => {
                                             key={role}
                                             type="button"
                                             variant={userType === role ? "default" : "outline"}
-                                            className={`h-10 text-xs font-medium capitalize rounded-lg transition-all ${userType === role
-                                                ? "bg-[#A1CB9A] hover:bg-[#7BAB6F] text-white"
-                                                : "bg-white text-gray-600 border-gray-300 hover:bg-gray-50"
-                                                }`}
+                                            className="h-10 text-xs font-medium capitalize rounded-lg"
                                             onClick={() => handleRoleSelect(role)}
                                         >
                                             {role}
@@ -211,22 +153,17 @@ const LoginPage = () => {
                                 </div>
                             </div>
 
-                            {/* Submit Button */}
                             <Button
                                 type="submit"
                                 disabled={isLoading}
-                                className="w-full h-10 bg-[#A1CB9A] hover:bg-[#7BAB6F] text-white font-medium text-sm rounded-lg transition-all disabled:opacity-70 mt-4"
+                                className="w-full h-10 font-medium text-sm rounded-lg mt-4"
                             >
                                 {isLoading ? "Signing In..." : loginButtonText}
                             </Button>
 
-                            {/* Signup Link */}
-                            <p className="text-center text-xs text-gray-500 mt-4">
+                            <p className="text-center text-xs text-muted-foreground mt-4">
                                 Don't have an account?{" "}
-                                <Link
-                                    to="/signup"
-                                    className="text-[#496D42] hover:text-[#619158] font-medium"
-                                >
+                                <Link to="/signup" className="text-primary hover:text-primary/80 font-medium">
                                     Sign up
                                 </Link>
                             </p>

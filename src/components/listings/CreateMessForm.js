@@ -7,7 +7,8 @@ import { FaLeaf, FaDrumstickBite, FaUtensils, FaPlus, FaTimes, FaCheck, FaRupeeS
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Textarea } from "../../components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select";
+import { Checkbox } from "../../components/ui/checkbox";
+import { Label } from "../../components/ui/label";
 import { cn } from "../../lib/utils";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "../../components/ui/dialog";
 import Spinner from "../common/Spinner";
@@ -65,20 +66,19 @@ const MenuItemSelector = ({
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {items.map((item, index) => (
-                    <button
+                    <Button
                         key={index}
                         type="button"
+                        variant={selectedItems.includes(item) ? "secondary" : "outline"}
                         onClick={() => onToggle(item)}
                         className={cn(
-                            "p-2 rounded-lg border text-left transition-all flex items-center justify-between",
-                            selectedItems.includes(item)
-                                ? "border-amber-400 bg-amber-50 text-amber-800 font-medium"
-                                : "border-gray-300 hover:bg-gray-50"
+                            "p-2 rounded-lg border text-left justify-between h-auto",
+                            selectedItems.includes(item) && "border-amber-400 bg-amber-50 text-amber-800 font-medium"
                         )}
                     >
                         {item}
                         {selectedItems.includes(item) && <FaCheck className="text-amber-500" />}
-                    </button>
+                    </Button>
                 ))}
             </div>
 
@@ -135,19 +135,19 @@ const DaySelector = ({ selectedDays, onToggle }) => {
 
             <div className="flex flex-wrap gap-2">
                 {days.map((day) => (
-                    <button
+                    <Button
                         key={day}
                         type="button"
+                        variant={selectedDays.includes(day) ? "default" : "outline"}
+                        size="icon"
                         onClick={() => onToggle(day)}
                         className={cn(
-                            "w-10 h-10 rounded-full border-2 font-bold text-lg flex items-center justify-center transition-all",
-                            selectedDays.includes(day)
-                                ? "border-red-500 bg-red-50 text-red-600"
-                                : "border-gray-300 hover:bg-gray-100"
+                            "w-10 h-10 rounded-full font-bold text-lg",
+                            selectedDays.includes(day) && "bg-red-500 hover:bg-red-600 text-white"
                         )}
                     >
                         {day}
-                    </button>
+                    </Button>
                 ))}
             </div>
         </div>
@@ -214,16 +214,14 @@ const PricingOptions = ({
             {/* One Time Meal Option */}
             <div className="space-y-3">
                 <div className="flex items-center gap-3">
-                    <input
-                        type="checkbox"
+                    <Checkbox
                         id="oneTimeMeal"
                         checked={offerOneTimeMeal}
-                        onChange={(e) => setOfferOneTimeMeal(e.target.checked)}
-                        className="h-5 w-5 rounded border-gray-300 text-primary focus:ring-primary"
+                        onCheckedChange={setOfferOneTimeMeal}
                     />
-                    <label htmlFor="oneTimeMeal" className="font-medium text-gray-700">
+                    <Label htmlFor="oneTimeMeal" className="font-medium text-gray-700 cursor-pointer">
                         Offer One-Time Meal Plan?
-                    </label>
+                    </Label>
                 </div>
 
                 {offerOneTimeMeal && (
@@ -631,16 +629,18 @@ const removeOtherPhoto = (indexToRemove) => {
                                                 alt="Cover Preview"
                                                 className="w-full h-full object-cover"
                                             />
-                                            <button
+                                            <Button
                                                 type="button"
+                                                variant="ghost"
+                                                size="icon"
                                                 onClick={() => {
                                                     setCoverPhoto(null);
                                                     setCoverPhotoPreview(null);
                                                 }}
-                                                className="absolute top-2 right-2 bg-red-500 text-white rounded-full p-1 shadow-md hover:bg-red-600 transition-colors"
+                                                className="absolute top-2 right-2 h-8 w-8 rounded-full bg-red-500 text-white hover:bg-red-600"
                                             >
                                                 <FaTimes size={14} />
-                                            </button>
+                                            </Button>
                                         </>
                                     ) : (
                                         <>
@@ -698,13 +698,15 @@ const removeOtherPhoto = (indexToRemove) => {
                                                         alt={`Preview ${index}`}
                                                         className="w-full h-full object-cover"
                                                     />
-                                                    <button
+                                                    <Button
                                                         type="button"
+                                                        variant="ghost"
+                                                        size="icon"
                                                         onClick={() => removeOtherPhoto(index)}
-                                                        className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 shadow-md hover:bg-red-600 transition-colors"
+                                                        className="absolute top-1 right-1 h-6 w-6 rounded-full bg-red-500 text-white hover:bg-red-600"
                                                     >
                                                         <FaTimes size={12} />
-                                                    </button>
+                                                    </Button>
                                                 </div>
                                             ))}
                                         </div>

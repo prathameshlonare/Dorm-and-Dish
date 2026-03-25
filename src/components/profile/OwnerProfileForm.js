@@ -433,7 +433,7 @@ identity: {
                         {/* Profile Picture */}
                         <div className="relative flex justify-center mb-6">
                             <div className="w-24 h-24 rounded-full bg-[#F5D7C4] flex items-center justify-center">
-                                <FaUser style={{ color: '#5D8C68', fontSize: '48px' }} />
+                                <FaUser className="text-[#5D8C68] text-5xl" />
                             </div>
                             <div className="absolute bottom-0 right-0 w-8 h-8 bg-[#B88E5A] rounded-full flex items-center justify-center cursor-pointer">
                                 <FaCamera color="white" size={16} />
@@ -745,9 +745,11 @@ identity: {
                                                 required
                                                 disabled={uploadingFiles}
                                             />
-<label htmlFor="documentUpload" className="inline-block mt-4 px-4 py-2 bg-green-600 text-white rounded-lg cursor-pointer hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed">
-                                                {uploadingFiles ? 'Uploading...' : 'Upload a file'}
-                                            </label>
+<Button asChild className="mt-4">
+                                                <label htmlFor="documentUpload" className="cursor-pointer">
+                                                    {uploadingFiles ? 'Uploading...' : 'Upload a file'}
+                                                </label>
+                                            </Button>
                                         </div>
 
                                         {/* Uploaded Files List */}
@@ -765,13 +767,15 @@ identity: {
                                                             )}
                                                             <span className="ml-2 text-sm">{file.name}</span>
                                                         </div>
-                                                        <button
+                                                        <Button
                                                             type="button"
+                                                            variant="ghost"
+                                                            size="sm"
                                                             onClick={() => removeFile(index)}
-                                                            className="text-red-600 hover:text-red-800"
+                                                            className="text-red-600 hover:text-red-800 h-auto p-1"
                                                         >
                                                             ×
-                                                        </button>
+                                                        </Button>
                                                     </div>
                                                 ))}
                                             </div>

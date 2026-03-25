@@ -116,18 +116,18 @@ const SettingsPage = () => {
                             </div>
                         </div>
                         <nav className="space-y-2">
-                            <button className="flex items-center w-full p-2 text-sm font-medium text-green-600 bg-green-50 rounded-lg">
+                            <Button variant="secondary" className="flex items-center w-full justify-start text-sm font-medium">
                                 <User className="mr-2 h-4 w-4" /> Profile Details
-                            </button>
-                            <button className="flex items-center w-full p-2 text-sm font-medium text-gray-600 hover:bg-gray-50 rounded-lg">
+                            </Button>
+                            <Button variant="ghost" className="flex items-center w-full justify-start text-sm font-medium text-gray-600">
                                 <Bell className="mr-2 h-4 w-4" /> Notifications
-                            </button>
-                            <button className="flex items-center w-full p-2 text-sm font-medium text-gray-600 hover:bg-gray-50 rounded-lg">
+                            </Button>
+                            <Button variant="ghost" className="flex items-center w-full justify-start text-sm font-medium text-gray-600">
                                 <Settings className="mr-2 h-4 w-4" /> Service Preferences
-                            </button>
-                            <button className="flex items-center w-full p-2 text-sm font-medium text-gray-600 hover:bg-gray-50 rounded-lg">
+                            </Button>
+                            <Button variant="ghost" className="flex items-center w-full justify-start text-sm font-medium text-gray-600">
                                 <Lock className="mr-2 h-4 w-4" /> Security
-                            </button>
+                            </Button>
                         </nav>
                     </div>
 

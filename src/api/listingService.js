@@ -27,99 +27,57 @@ async function apiRequest(method, path, body = null, requireAuth = true) {
     try {
         const authToken = await getAuthToken();
 
-        // Jar authentication required asel ani token nasel tar error
-        if (requireAuth && !authToken) {
+        // For GET requests, proceed even without token (API might accept public requests)
+        // For POST/PUT/DELETE, require auth to prevent data corruption
+        if (requireAuth && !authToken && method !== get) {
             throw new Error("User is not authenticated. Please log in.");
         }
 
         const options = {
             headers: {
-                'Content-Type': 'application/json' // Hamesha JSON pathva
+                'Content-Type': 'application/json'
             },
         };
 
-        // Jar auth token asel tar Authorization header add kara
+        // If auth token is available, always include it
         if (authToken) {
             options.headers.Authorization = authToken;
         }
 
         if (body) {
-            options.body = body; // 'body' fakt POST/PUT sathi asel
+            options.body = body;
         }
-        // AWS Amplify cha API call
+
         const restOperation = method({
             apiName: API_NAME,
             path: path,
             options: options
         });
 
-        // Response chi vat bagha
         const response = await restOperation.response;
-
-        // Response la JSON madhe convert kara
         const data = await response.body.json();
 
-        // Jar backend kadun 4xx kiva 5xx error ala asel tar
         if (response.statusCode >= 400) {
-            // Backend chya error message la priority dya
             throw new Error(data.message || `Server error: ${response.statusCode}`);
         }
 
         if (data.body) {
             return JSON.parse(data.body);
         }
-        // SUCCESS: Backend kadun alela data return kara
         return data;
 
     } catch (error) {
-        // Frontend var `toast` madhe dakhvnya sathi ha error throw kara.
-        // `error.message` madhe apan banavlela custom error asel.
         throw new Error(error.message || 'A network error occurred. Please check your connection.');
     }
 }
 
 // ===== PUBLIC GET REQUESTS (no auth required) =====
-export const getRooms = (filters) => {
-    // Construct query parameters object
-    const queryParams = new URLSearchParams();
-
-    // Add all filters to query params
-    if (filters.searchQuery) queryParams.append('search', filters.searchQuery);
-    if (filters.minPrice) queryParams.append('minPrice', filters.minPrice);
-    if (filters.maxPrice) queryParams.append('maxPrice', filters.maxPrice);
-    if (filters.gender && filters.gender !== 'any') queryParams.append('gender', filters.gender);
-    if (filters.roomType && filters.roomType !== 'all') queryParams.append('roomType', filters.roomType);
-    if (filters.bathroom && filters.bathroom !== 'any') queryParams.append('bathroom', filters.bathroom);
-    if (filters.sortBy) queryParams.append('sortBy', filters.sortBy);
-
-    // Add location-based search parameters
-    if (filters.userLat) queryParams.append('userLat', filters.userLat);
-    if (filters.userLng) queryParams.append('userLng', filters.userLng);
-    if (filters.maxDistance) queryParams.append('maxDistance', filters.maxDistance);
-
-    // Add kitchen filter
-    if (filters.kitchen) queryParams.append('kitchen', 'true');
-
-    const path = `/rooms?${queryParams.toString()}`;
-
-    // Public request - requireAuth: false
-    return apiRequest(get, path, null, false);
+export const getRooms = () => {
+    return apiRequest(get, '/rooms', null, false);
 };
 
-
-export const getMess = (filters) => {
-    const activeFilters = {};
-
-    if (filters.searchQuery) activeFilters.searchQuery = filters.searchQuery;
-    if (filters.minPrice) activeFilters.minPrice = filters.minPrice;
-    if (filters.maxPrice) activeFilters.maxPrice = filters.maxPrice;
-    if (filters.messType && filters.messType !== 'all') activeFilters.messType = filters.messType;
-    if (filters.sortBy) activeFilters.sortBy = filters.sortBy;
-
-    const queryParams = new URLSearchParams(activeFilters);
-    const path = `/mess?${queryParams.toString()}`;
-
-    return apiRequest(get, path, null, false); // Public request - requireAuth: false
+export const getMess = () => {
+    return apiRequest(get, '/mess', null, false);
 };
 
 export const getItemById = (itemType, itemId) => {
