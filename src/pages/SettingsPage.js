@@ -8,8 +8,6 @@ import { Label } from "../components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
 import { Switch } from "../components/ui/switch";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "../components/ui/tabs";
-import { Separator } from "../components/ui/separator";
 import { User, Bell, Settings, Lock } from 'lucide-react';
 
 const SettingsPage = () => {

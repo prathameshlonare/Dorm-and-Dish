@@ -1,7 +1,7 @@
 // src/components/common/Sidebar.js 
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { FaHome, FaCalendarAlt, FaTools, FaQuestionCircle, FaBuilding, FaUtensils, FaThLarge, FaUsers, FaEye, FaPlus, FaSignInAlt } from 'react-icons/fa';
+import { FaHome, FaCalendarAlt, FaTools, FaBuilding, FaUtensils, FaThLarge, FaUsers, FaEye, FaPlus, FaSignInAlt } from 'react-icons/fa';
 import { FaArrowRightFromBracket as FaLogout } from 'react-icons/fa6';
 import { cn } from "../../lib/utils";
 import { Button } from "../ui/button";

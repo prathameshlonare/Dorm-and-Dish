@@ -278,7 +278,6 @@ const CreateMessForm = () => {
     const isEditMode = !!editMessId;
 
     const [name, setName] = useState('');
-    const [price_per_month, setPricePerMonth] = useState('');
     const [description, setDescription] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [isLoadingData, setIsLoadingData] = useState(false);

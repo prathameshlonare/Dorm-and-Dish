@@ -10,7 +10,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Badge } from "../../components/ui/badge";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
-import { Clock, Check, X, MessageSquare, AlertCircle, User, MoreVertical, CalendarCheck, Home, Utensils, Building, MapPin, Calendar, Search } from 'lucide-react';
+import { Clock, Check, X, MessageSquare, AlertCircle, User, MoreVertical, CalendarCheck, Home, Utensils, Calendar, Search } from 'lucide-react';
 import { cn } from "../../lib/utils";
 import Pagination from '../ui/Pagination';
 

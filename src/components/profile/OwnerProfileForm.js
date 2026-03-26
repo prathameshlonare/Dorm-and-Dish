@@ -6,7 +6,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { RadioGroup, RadioGroupItem } from '../ui/RadioGroup';
 import { Label } from '../ui/label';
 import { Textarea } from '../ui/textarea';
-import { Badge } from '../ui/badge';
 import { Progress } from '../ui/progress';
 import { useAuth } from "../../context/AuthContext";
 import { saveProfile, updateProfile, getProfile, getUploadUrl } from "../../api/listingService";

@@ -11,7 +11,7 @@ import Spinner from "../../components/common/Spinner";
 
 import {
     FaUser, FaHome, FaUtensils,
-    FaLeaf, FaDrumstickBite, FaTruck, FaUsers, FaUtensilSpoon, FaRandom
+    FaLeaf, FaDrumstickBite, FaTruck, FaUtensilSpoon, FaRandom
 } from "react-icons/fa";
 
 import { Input } from "../ui/input";
@@ -208,14 +208,6 @@ const ProfileCompletePage = () => {
                 room: { ...prev.room, [name]: value },
             }));
         }
-    };
-
-    const handleMessChange = (e) => {
-        const { name, value } = e.target;
-        setFormData((prev) => ({
-            ...prev,
-            mess: { ...prev.mess, [name]: value },
-        }));
     };
 
     const handleBudgetChange = (e) => {

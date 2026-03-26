@@ -5,10 +5,8 @@ import { Input } from '../components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Button } from '../components/ui/button';
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '../components/ui/sheet';
-import { FaFilter, FaBed, FaMale, FaFemale, FaRupeeSign, FaSearch, FaMapMarkerAlt, FaBars, FaList } from 'react-icons/fa';
-import { Link, useNavigate } from 'react-router-dom';
+import { FaFilter, FaBed, FaRupeeSign, FaSearch, FaMapMarkerAlt, FaBars } from 'react-icons/fa';
 import RoomCard from '../components/listings/RoomCard';
-import Spinner from '../components/common/Spinner';
 import { useAuth } from '../context/AuthContext';
 import Pagination from '../components/ui/Pagination';
 
@@ -36,23 +34,7 @@ const FilterControls = ({ filters, setFilters, userLocation }) => {
         setFilters(prev => ({ ...prev, [key]: value }));
     };
 
-    const handleLocationSearch = () => {
-        if (userLocation) {
-            setFilters(prev => ({
-                ...prev,
-                userLat: userLocation.lat,
-                userLng: userLocation.lng,
-                maxDistance: prev.maxDistance || 5
-            }));
-        } else {
-            setFilters(prev => ({
-                ...prev,
-                userLat: null,
-                userLng: null,
-                maxDistance: null
-            }));
-        }
-    };
+    
 
     return (
         <div className="mb-6">

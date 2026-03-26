@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { motion } from 'framer-motion';
 import { FaQuestionCircle, FaPhone, FaEnvelope, FaComments, FaClock, FaUserShield, FaLifeRing } from 'react-icons/fa';
 import { Button } from '../components/ui/button';
@@ -9,8 +9,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../components/ui/accordion';
 
 const HelpPage = () => {
-    const [activeTab, setActiveTab] = useState('faq');
-
     const faqs = [
         {
             question: "How do I book a room?",

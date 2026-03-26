@@ -139,7 +139,7 @@ const StudentBookings = () => {
                 }
             }, 1000);
             return () => clearTimeout(timer);
-        }, [expiryTime, bookingId, onExpired]);
+        }, [expiryTime, bookingId, onExpired, calculateTimeLeft]);
 
         const { hours, minutes } = timeLeft;
         const isExpired = hours <= 0 && minutes <= 0;

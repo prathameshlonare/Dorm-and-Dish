@@ -47,10 +47,6 @@ const MessCard = ({ mess }) => {
         displayPrice = 0;
     }
     // ====================================================
-
-    // Availability Logic
-    const isAvailable = status === 'approved' || status === 'available';
-
     // Mess Type (Veg/Non-Veg) Styling Info
     const getMessTypeInfo = (type) => {
         switch (type) {

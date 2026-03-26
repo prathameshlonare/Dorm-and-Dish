@@ -19,15 +19,6 @@ export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
 
-    // 🔹 NEW: Helper to refresh user profile status without triggering loop
-    const refreshUserStatus = () => {
-        // We simply force a check by clearing user momentarily and re-checking
-        // But to be safe, we just rely on the event listener.
-        // If we want to force update, we can call checkUser directly, 
-        // but we must be careful not to cause loops.
-        checkUser(); 
-    }
-
     const checkUser = async () => {
         try {
             const { username, userId, signInDetails } = await getCurrentUser();

@@ -388,7 +388,7 @@ const MessDetailPage = () => {
                 startDate,
                 note: bookingNote
             };
-            const response = await createBooking(bookingData);
+            await createBooking(bookingData);
             toast.success("Booking confirmed! Your subscription starts on " + startDate);
             setShowModal(false);
             setBookingNote('');

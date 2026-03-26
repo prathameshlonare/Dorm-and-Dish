@@ -1,18 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { motion, useInView } from 'framer-motion';
+import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { getRooms, getMess } from '../api/listingService';
-import Spinner from '../components/common/Spinner';
 import { FaUtensils, FaBed, FaUsers, FaBuilding, FaSearch, FaFilter, FaMapMarkerAlt, FaStar, FaPhone, FaEnvelope } from 'react-icons/fa';
-import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
-import { Badge } from '../components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
-import { toast } from "sonner";
-import { Skeleton } from "../components/ui/skeleton";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '../components/ui/accordion';
-import RoomCard from '../components/listings/RoomCard';
 
 const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
 
@@ -57,7 +51,6 @@ const HomePage = () => {
         messType: '',
         mealFrequency: ''
     });
-    const { user } = useAuth();
     const navigate = useNavigate();
 
     // Fetch listings with caching
@@ -80,16 +73,6 @@ const HomePage = () => {
                 if (!cachedRooms || !cachedMess) {
                     setLoading(true);
                 }
-
-                const roomParams = {
-                    sortBy: 'newest_first',
-                    limit: 8
-                };
-
-                const messParams = {
-                    sortBy: 'newest_first',
-                    limit: 4
-                };
 
                 const results = await Promise.allSettled([
                     getRooms(),

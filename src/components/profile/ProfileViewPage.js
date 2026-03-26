@@ -64,7 +64,7 @@ const ProfileViewPage = () => {
         };
 
         fetchProfile();
-    }, [navigate]);
+    }, [navigate, updateProfileStatus]);
 
     // Loading state
     if (loading) {

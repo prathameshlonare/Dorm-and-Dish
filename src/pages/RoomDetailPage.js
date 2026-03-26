@@ -6,12 +6,11 @@ import Spinner from '../components/common/Spinner';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '../components/ui/card';
 import { Badge } from '../components/ui/badge';
-import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '../components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { Separator } from '../components/ui/separator';
-import { Star, MapPin, Calendar, IndianRupee, CheckCircle, XCircle, User, MessageSquare, Phone, Clock } from 'lucide-react';
+import { Star, MapPin, Calendar, IndianRupee, User, MessageSquare, Phone, Clock } from 'lucide-react';
 import { toast } from "sonner";
 import { useAuth } from '../context/AuthContext';
 import { DatePicker } from '../components/ui/date-picker';
@@ -50,7 +49,6 @@ const StarRating = ({ rating }) => {
 const RoomDetails = ({ item }) => {
     const rawStatus = (item.status || '').toLowerCase();
     const isAvailable = rawStatus === 'available' || rawStatus === 'approved';
-    const statusText = isAvailable ? 'Available' : (rawStatus === 'booked' ? 'Booked' : 'N/A');
 
     return (
         <div className="space-y-3 overflow-hidden">
@@ -282,7 +280,7 @@ const RoomDetailPage = () => {
                 startDate: formattedDate,
                 note: bookingNote 
             };
-            const response = await createBooking(bookingData);
+            await createBooking(bookingData);
             toast.success("Booking request sent! Owner will respond within 24 hours.");
             setBookingMessage('');
             setBookingNote('');

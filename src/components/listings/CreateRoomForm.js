@@ -79,8 +79,6 @@ const CreateRoomForm = () => {
     const [coverPhotoPreview, setCoverPhotoPreview] = useState(null);
     const [otherPhotosPreviews, setOtherPhotosPreviews] = useState([]);
     
-    // Existing room data (for edit mode)
-    const [existingRoom, setExistingRoom] = useState(null);
     const [existingCoverUrl, setExistingCoverUrl] = useState('');
     const [existingOtherUrls, setExistingOtherUrls] = useState([]);
 
@@ -92,7 +90,6 @@ const CreateRoomForm = () => {
                 try {
                     const room = await getItemById('room', editRoomId);
                     if (room) {
-                        setExistingRoom(room);
                         setTitle(room.title || '');
                         setRent(room.rent?.toString() || '');
                         setDescription(room.description || '');

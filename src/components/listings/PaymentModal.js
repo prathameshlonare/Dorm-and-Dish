@@ -27,7 +27,7 @@ const PaymentModal = ({ isOpen, onClose, booking, onSuccess }) => {
         setLoading(true);
         
         try {
-            const result = await confirmPayment(booking.booking_id, 'card');
+            await confirmPayment(booking.booking_id, 'card');
             toast.success("Payment successful! Your booking is confirmed.");
             onSuccess();
             handleClose();

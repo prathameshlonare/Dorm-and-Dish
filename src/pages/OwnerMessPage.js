@@ -7,15 +7,13 @@ import {
     Card,
     CardContent,
     CardHeader,
-    CardTitle,
-    CardFooter
+    CardTitle
 } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
 import { Badge } from "../components/ui/badge";
-import { Search, ChefHat, Leaf, Drumstick, Settings, Trash2, Eye, Edit3, Wrench, MapPin, IndianRupee, Plus, Users, Unlock, Check } from 'lucide-react';
-import { cn } from "../lib/utils";
+import { Search, ChefHat, Leaf, Drumstick, Trash2, Eye, Edit3, Wrench, MapPin, IndianRupee, Plus, Users, Unlock, Check } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../components/ui/dialog";
 import Pagination from '../components/ui/Pagination';
 
@@ -95,10 +93,6 @@ const OwnerMessPage = () => {
     // Handlers
     const handleDeleteMess = (messId) => {
         setDeleteDialog({ open: true, messId });
-    };
-
-    const handleDeactivateMess = (messId) => {
-        setDeactivateDialog({ open: true, messId });
     };
 
     const handleReactivateMess = async (messId) => {

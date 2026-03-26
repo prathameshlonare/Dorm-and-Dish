@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { FaBed, FaUtensils, FaUsers, FaBuilding, FaShieldAlt, FaGlobe, FaMobileAlt, FaChartLine, FaMapMarkerAlt, FaStar, FaLock, FaCloud, FaDatabase, FaGraduationCap, FaLaptopCode, FaUserFriends, FaProjectDiagram } from 'react-icons/fa';
+import { FaBed, FaUtensils, FaUsers, FaBuilding, FaShieldAlt, FaGlobe, FaMobileAlt, FaMapMarkerAlt, FaCloud, FaDatabase, FaGraduationCap, FaLaptopCode, FaUserFriends, FaProjectDiagram } from 'react-icons/fa';
 import { Button } from '../components/ui/button';
 
 const AboutPage = () => {
