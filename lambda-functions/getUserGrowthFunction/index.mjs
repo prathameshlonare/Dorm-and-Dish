@@ -16,7 +16,15 @@ export const handler = async (event) => {
     }
 
     try {
-        const userGroups = event.requestContext.authorizer.claims['cognito:groups'] || [];
+        const claims = event.requestContext?.authorizer?.claims;
+        if (!claims) {
+            return {
+                statusCode: 401,
+                headers: corsHeaders,
+                body: JSON.stringify({ message: "Unauthorized: Missing authorizer context" })
+            };
+        }
+        const userGroups = claims['cognito:groups'] || [];
         if (!userGroups.includes('admin')) {
             return {
                 statusCode: 403,
@@ -25,12 +33,17 @@ export const handler = async (event) => {
             };
         }
 
-        const scanParams = {
-            TableName: "UserProfiles",
-            ProjectionExpression: "created_at, custom_role"
-        };
+        const [usersScanResult, profilesScanResult] = await Promise.all([
+            docClient.send(new ScanCommand({ 
+                TableName: "Users", 
+                ProjectionExpression: "user_id, #r, created_at",
+                ExpressionAttributeNames: { "#r": "role" }
+            })),
+            docClient.send(new ScanCommand({ TableName: "UserProfiles", ProjectionExpression: "user_id, created_at" }))
+        ]);
 
-        const { Items: profiles } = await docClient.send(new ScanCommand(scanParams));
+        const users = usersScanResult.Items || [];
+        const profiles = profilesScanResult.Items || [];
 
         const now = new Date();
         const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
@@ -44,14 +57,22 @@ export const handler = async (event) => {
 
         const dailySignups = {};
 
+        const createdAtMap = {};
         profiles?.forEach(profile => {
+            if (profile.created_at) {
+                createdAtMap[profile.user_id] = profile.created_at;
+            }
+        });
+
+        users?.forEach(user => {
             totalUsers++;
             
-            if (profile.custom_role === 'student') students++;
-            else if (profile.custom_role === 'owner') owners++;
+            if (user.role === 'student') students++;
+            else if (user.role === 'owner') owners++;
             
-            if (profile.created_at) {
-                const signupDate = new Date(profile.created_at);
+            const createdAt = user.created_at || createdAtMap[user.user_id];
+            if (createdAt) {
+                const signupDate = new Date(createdAt);
                 if (signupDate >= thirtyDaysAgo) {
                     newUsersLast30Days++;
                     if (signupDate >= sevenDaysAgo) {

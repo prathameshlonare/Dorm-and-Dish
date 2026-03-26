@@ -891,7 +891,6 @@ const removeOtherPhoto = (indexToRemove) => {
                                     variant="destructive"
                                     onClick={() => {
                                         setName('');
-                                        setPricePerMonth('');
                                         setDescription('');
                                         setLocation(null);
                                         setAddress('');

@@ -10,9 +10,13 @@ const corsHeaders = {
 
 export const handler = async (event) => {
   try {
-    // ... (Security check jase ahe tase theva) ...
-    if (!event.requestContext.authorizer.claims['cognito:groups']?.includes('admin')) {
-        return { statusCode: 403, body: JSON.stringify({ message: "Forbidden..." }) };
+    const claims = event.requestContext?.authorizer?.claims;
+    if (!claims) {
+        return { statusCode: 401, body: JSON.stringify({ message: "Unauthorized: Missing authorizer context" }) };
+    }
+    const userGroups = claims['cognito:groups'] || [];
+    if (!userGroups.includes('admin')) {
+        return { statusCode: 403, body: JSON.stringify({ message: "Forbidden: Admin access required" }) };
     }
 
     const command = new ListUsersCommand({ UserPoolId: USER_POOL_ID });

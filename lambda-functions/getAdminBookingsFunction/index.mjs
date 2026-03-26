@@ -16,9 +16,13 @@ export const handler = async (event) => {
   }
 
   try {
-    const userGroups = event.requestContext.authorizer.claims['cognito:groups'] || [];
+    const claims = event.requestContext?.authorizer?.claims;
+    if (!claims) {
+      return { statusCode: 401, headers: corsHeaders, body: JSON.stringify({ message: "Unauthorized: Missing authorizer context" }) };
+    }
+    const userGroups = claims['cognito:groups'] || [];
     if (!userGroups.includes('admin')) {
-      return { statusCode: 403, headers: corsHeaders, body: JSON.stringify({ message: "Forbidden" }) };
+      return { statusCode: 403, headers: corsHeaders, body: JSON.stringify({ message: "Forbidden: Admin access required" }) };
     }
 
     // Get all bookings

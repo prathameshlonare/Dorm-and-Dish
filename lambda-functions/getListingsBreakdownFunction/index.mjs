@@ -16,7 +16,15 @@ export const handler = async (event) => {
     }
 
     try {
-        const userGroups = event.requestContext.authorizer.claims['cognito:groups'] || [];
+        const claims = event.requestContext?.authorizer?.claims;
+        if (!claims) {
+            return {
+                statusCode: 401,
+                headers: corsHeaders,
+                body: JSON.stringify({ message: "Unauthorized: Missing authorizer context" })
+            };
+        }
+        const userGroups = claims['cognito:groups'] || [];
         if (!userGroups.includes('admin')) {
             return {
                 statusCode: 403,
@@ -36,7 +44,7 @@ export const handler = async (event) => {
         const roomsBreakdown = {
             total: rooms.length,
             pending: rooms.filter(r => r.status === 'pending').length,
-            available: rooms.filter(r => r.status === 'available').length,
+            available: rooms.filter(r => (r.status === 'available' || r.status === 'approved') && r.availability !== false).length,
             occupied: rooms.filter(r => r.availability === false).length,
             maintenance: rooms.filter(r => r.status === 'maintenance').length,
             rejected: rooms.filter(r => r.status === 'rejected').length
@@ -45,7 +53,8 @@ export const handler = async (event) => {
         const messBreakdown = {
             total: mess.length,
             pending: mess.filter(m => m.status === 'pending').length,
-            available: mess.filter(m => m.status === 'available').length,
+            available: mess.filter(m => (m.status === 'available' || m.status === 'approved') && m.availability !== false).length,
+            occupied: mess.filter(m => m.availability === false).length,
             maintenance: mess.filter(m => m.status === 'maintenance').length,
             rejected: mess.filter(m => m.status === 'rejected').length
         };
