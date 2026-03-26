@@ -29,7 +29,7 @@ export const AuthProvider = ({ children }) => {
             const userRole = attributes?.['custom:role'] || 'student';
             const fullName = attributes?.given_name && attributes?.family_name
                 ? `${attributes.given_name} ${attributes.family_name}`
-                : (attributes?.given_name || attributes?.family_name || username);
+                : (attributes?.given_name || attributes?.family_name || (userRole === 'admin' ? attributes?.email : username));
 
 // 🔹 FIXED: Check local storage for profile completion status (persists better)
             // Also check sessionStorage as fallback

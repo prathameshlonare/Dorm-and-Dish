@@ -44,7 +44,7 @@ const Layout = () => {
     const familyName = user?.attributes?.family_name || '';
     const userName = (givenName && familyName)
         ? `${givenName} ${familyName}`
-        : (user?.attributes?.name || user?.username || "User");
+        : (user?.attributes?.name || (role === 'admin' ? user?.attributes?.email : user?.username) || "User");
 
     const userRole = role?.charAt(0).toUpperCase() + role?.slice(1) || "Guest";
 
