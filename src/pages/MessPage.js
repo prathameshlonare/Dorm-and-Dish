@@ -160,7 +160,6 @@ const MessPage = ({ headerContent }) => {
         const fetchMesses = async () => {
             try {
                 setLoading(true);
-                // Call API with debounced filters
                 const results = await getMess();
                 setMesses(results || []);
             } catch (err) {
@@ -172,7 +171,7 @@ const MessPage = ({ headerContent }) => {
         };
 
         fetchMesses();
-    }, [debouncedFilters]); // Trigger ONLY when debounced filters change
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
     return (
         <div className="min-h-screen bg-gray-50">

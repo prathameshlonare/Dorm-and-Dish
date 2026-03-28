@@ -1,46 +1,50 @@
 import React from "react";
 import { cn } from '../../lib/utils';
+import { FaCheck } from 'react-icons/fa';
 
-const StepProgress = ({ steps, currentStep }) => {
+const StepProgress = ({ steps, currentStep, labels }) => {
     return (
-        <div className="flex justify-between items-center w-full max-w-2xl relative">
-            {/* Lines between steps */}
-            <div className="absolute top-1/2 left-0 right-0 h-1 -translate-y-1/2 flex justify-between w-full px-1">
-                {[...Array(steps - 1)].map((_, i) => (
-                    <div
-                        key={i}
-                        className={cn(
-                            "h-1 w-full rounded-full",
-                            i < currentStep ? "bg-green-600" : "bg-gray-300"
-                        )}
-                    />
-                ))}
-            </div>
+        <div className="flex justify-center mb-8">
+            <div className="flex items-center w-full max-w-4xl">
+                {Array.from({ length: steps }).map((_, i) => {
+                    const isCompleted = i < currentStep;
+                    const isActive = i === currentStep;
+                    const label = labels?.[i] || `Step ${i + 1}`;
 
-            {/* Step circles */}
-            {[...Array(steps)].map((_, i) => {
-                const isCompleted = i < currentStep;
-                const isActive = i === currentStep;
-                return (
-                    <div
-                        key={i}
-                        className="relative z-10 flex flex-col items-center"
-                    >
-                        <div
-                            className={cn(
-                                "w-8 h-8 rounded-full flex items-center justify-center border-2 text-sm font-medium transition-colors",
-                                isCompleted
-                                    ? "bg-green-600 text-white border-green-600"
-                                    : isActive
-                                        ? "bg-white text-green-600 border-green-600"
-                                        : "bg-white text-gray-400 border-gray-300"
+                    return (
+                        <React.Fragment key={i}>
+                            <div className="flex flex-col items-center">
+                                <div
+                                    className={cn(
+                                        "w-12 h-12 rounded-full flex items-center justify-center border-2 text-sm font-medium transition-colors",
+                                        isCompleted || isActive
+                                            ? "bg-green-600 text-white border-green-600"
+                                            : "bg-white border-gray-300 text-gray-400"
+                                    )}
+                                >
+                                    {isCompleted ? <FaCheck className="h-4 w-4" /> : i + 1}
+                                </div>
+                                <span
+                                    className={cn(
+                                        "mt-2 text-sm font-medium",
+                                        isCompleted || isActive ? "text-green-600" : "text-gray-400"
+                                    )}
+                                >
+                                    {label}
+                                </span>
+                            </div>
+                            {i < steps - 1 && (
+                                <div
+                                    className={cn(
+                                        "flex-1 h-1 mx-4",
+                                        isCompleted ? "bg-green-600" : "bg-gray-300"
+                                    )}
+                                />
                             )}
-                        >
-                            {isCompleted ? "✓" : i + 1}
-                        </div>
-                    </div>
-                );
-            })}
+                        </React.Fragment>
+                    );
+                })}
+            </div>
         </div>
     );
 };

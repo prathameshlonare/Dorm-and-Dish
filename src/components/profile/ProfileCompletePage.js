@@ -19,13 +19,13 @@ import { Label } from "../ui/label";
 import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
 import { Card, CardContent } from "../ui/card";
+import { Slider } from "../ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { RadioGroup, RadioGroupItem } from "../ui/RadioGroup";
 
 const ProfileCompletePage = () => {
     const navigate = useNavigate();
-    const { updateProfileStatus } = useAuth();
-    const { user } = useAuth();
+    const { user, refreshProfileStatus } = useAuth();
 
     const isOwner = user?.role === 'owner';
 
@@ -58,7 +58,7 @@ const ProfileCompletePage = () => {
             amenities: []
         },
         mess: {
-            budget: 350,
+            budget: 3500,
             foodPref: "vegetarian",
             serviceType: "tiffin",
         },
@@ -158,8 +158,8 @@ const ProfileCompletePage = () => {
     };
 
     const validatePersonal = () => {
-        const { firstName, lastName, email, phone, college } = formData.personal;
-        if (!firstName || !lastName || !email || !phone || !college) {
+        const { firstName, lastName, email, phone, college, collegeAddress } = formData.personal;
+        if (!firstName || !lastName || !email || !phone || !college || !collegeAddress) {
             toast.error("Please fill all required fields");
             return false;
         }
@@ -190,26 +190,6 @@ const ProfileCompletePage = () => {
         }));
     };
 
-    const handleRoomChange = (e) => {
-        const { name, value, type, checked } = e.target;
-        if (type === "checkbox") {
-            setFormData((prev) => ({
-                ...prev,
-                room: {
-                    ...prev.room,
-                    amenities: checked
-                        ? [...prev.room.amenities, value]
-                        : prev.room.amenities.filter((item) => item !== value),
-                },
-            }));
-        } else {
-            setFormData((prev) => ({
-                ...prev,
-                room: { ...prev.room, [name]: value },
-            }));
-        }
-    };
-
     const handleBudgetChange = (e) => {
         setFormData((prev) => ({
             ...prev,
@@ -223,7 +203,6 @@ const ProfileCompletePage = () => {
             const payload = {
                 profileType: "completed",
                 personal: formData.personal,
-                business: isOwner ? formData.business : undefined,
                 room: formData.room,
                 mess: formData.mess,
             };
@@ -234,7 +213,7 @@ const ProfileCompletePage = () => {
                 throw new Error('Profile was not saved correctly. Please try again.');
             }
 
-            updateProfileStatus(true);
+            await refreshProfileStatus();
             toast.success("Profile completed successfully!");
             navigate("/profile/view");
         } catch (error) {
@@ -250,7 +229,6 @@ const ProfileCompletePage = () => {
             const payload = {
                 profileType: "draft",
                 personal: formData.personal,
-                business: isOwner ? formData.business : undefined,
                 room: formData.room,
                 mess: formData.mess,
             };
@@ -360,7 +338,7 @@ const ProfileCompletePage = () => {
                                 </div>
                                 <div>
                                     <Label htmlFor="budget" className="mb-1">Budget Range</Label>
-                                    <Input id="budget" name="budget" value={formData.room.budget} onChange={handleRoomChange} placeholder="e.g. 5000-8000" />
+                                    <Input id="budget" name="budget" value={formData.room.budget} onChange={(e) => setFormData((prev) => ({ ...prev, room: { ...prev.room, budget: e.target.value } }))} placeholder="e.g. 5000-8000" />
                                 </div>
                             </div>
                             <div className="mt-4">
@@ -439,7 +417,14 @@ const ProfileCompletePage = () => {
                                         <span className="font-bold text-blue-600">₹{formData.mess.budget}</span>
                                         <span>₹6000+</span>
                                     </div>
-                                    <input type="range" min="1500" max="6000" step="100" value={formData.mess.budget} onChange={(e) => handleBudgetChange(e)} className="w-full h-2 bg-blue-200 rounded-lg appearance-none cursor-pointer [&::-webkit-slider-thumb]:bg-blue-600 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:rounded-full" />
+                                    <Slider
+                                        value={[formData.mess.budget]}
+                                        onValueChange={(val) => handleBudgetChange({ target: { value: val[0] } })}
+                                        min={1500}
+                                        max={6000}
+                                        step={100}
+                                        className="w-full"
+                                    />
                                     <p className="text-xs text-muted-foreground mt-2 text-center">Slide or use buttons to adjust your monthly mess budget</p>
                                 </div>
                             </div>
@@ -518,11 +503,41 @@ const ProfileCompletePage = () => {
                                 </span>
                                 Personal Details
                             </h3>
-                            <div className="grid grid-cols-2 gap-4">
-                                <div className="bg-white p-3 rounded-lg border border-blue-100"><p className="text-sm text-muted-foreground">Full Name</p><p className="font-medium">{formData.personal.firstName} {formData.personal.lastName}</p></div>
-                                <div className="bg-white p-3 rounded-lg border border-blue-100"><p className="text-sm text-muted-foreground">Email Address</p><p className="font-medium">{formData.personal.email}</p></div>
-                                <div className="bg-white p-3 rounded-lg border border-blue-100"><p className="text-sm text-muted-foreground">Phone Number</p><p className="font-medium">{formData.personal.phone}</p></div>
-                                <div className="bg-white p-3 rounded-lg border border-blue-100"><p className="text-sm text-muted-foreground">College</p><p className="font-medium">{formData.personal.college}</p></div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="bg-white p-3 rounded-lg border border-blue-100">
+                                    <p className="text-sm text-muted-foreground">Full Name</p>
+                                    <p className="font-medium">{formData.personal.firstName} {formData.personal.lastName}</p>
+                                </div>
+                                <div className="bg-white p-3 rounded-lg border border-blue-100">
+                                    <p className="text-sm text-muted-foreground">Email Address</p>
+                                    <p className="font-medium">{formData.personal.email}</p>
+                                </div>
+                                <div className="bg-white p-3 rounded-lg border border-blue-100">
+                                    <p className="text-sm text-muted-foreground">Phone Number</p>
+                                    <p className="font-medium">{formData.personal.phone}</p>
+                                </div>
+                                {formData.personal.altPhone && (
+                                    <div className="bg-white p-3 rounded-lg border border-blue-100">
+                                        <p className="text-sm text-muted-foreground">Alternative Phone</p>
+                                        <p className="font-medium">{formData.personal.altPhone}</p>
+                                    </div>
+                                )}
+                                <div className="bg-white p-3 rounded-lg border border-blue-100">
+                                    <p className="text-sm text-muted-foreground">Gender</p>
+                                    <p className="font-medium capitalize">{formData.personal.gender}</p>
+                                </div>
+                                <div className="bg-white p-3 rounded-lg border border-blue-100">
+                                    <p className="text-sm text-muted-foreground">College Name</p>
+                                    <p className="font-medium">{formData.personal.college}</p>
+                                </div>
+                                <div className="bg-white p-3 rounded-lg border border-blue-100 col-span-2">
+                                    <p className="text-sm text-muted-foreground">Personal Address</p>
+                                    <p className="font-medium">{formData.personal.address}</p>
+                                </div>
+                                <div className="bg-white p-3 rounded-lg border border-blue-100 col-span-2">
+                                    <p className="text-sm text-muted-foreground">College Address</p>
+                                    <p className="font-medium">{formData.personal.collegeAddress}</p>
+                                </div>
                             </div>
                         </div>
                         <div className="bg-gradient-to-r from-green-50 to-emerald-50 p-6 rounded-2xl border border-green-100 shadow-sm">
@@ -532,10 +547,27 @@ const ProfileCompletePage = () => {
                                 </span>
                                 Room Preferences
                             </h3>
-                            <div className="grid grid-cols-2 gap-4">
-                                <div className="bg-white p-3 rounded-lg border border-green-100"><p className="text-sm text-muted-foreground">Room Type</p><p className="font-medium capitalize">{formData.room.roomType}</p></div>
-                                <div className="bg-white p-3 rounded-lg border border-green-100"><p className="text-sm text-muted-foreground">Budget</p><p className="font-medium">{formData.room.budget}</p></div>
-                                <div className="bg-white p-3 rounded-lg border border-green-100 col-span-2"><p className="text-sm text-muted-foreground">Amenities</p><p className="font-medium">{formData.room.amenities.length > 0 ? formData.room.amenities.join(", ") : "None"}</p></div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="bg-white p-3 rounded-lg border border-green-100">
+                                    <p className="text-sm text-muted-foreground">Room Type</p>
+                                    <p className="font-medium capitalize">{formData.room.roomType || 'N/A'}</p>
+                                </div>
+                                <div className="bg-white p-3 rounded-lg border border-green-100">
+                                    <p className="text-sm text-muted-foreground">Budget</p>
+                                    <p className="font-medium">{formData.room.budget || 'N/A'}</p>
+                                </div>
+                                <div className="bg-white p-3 rounded-lg border border-green-100 col-span-2">
+                                    <p className="text-sm text-muted-foreground">Amenities</p>
+                                    <div className="flex flex-wrap gap-2 mt-1">
+                                        {formData.room.amenities.length > 0 ? (
+                                            formData.room.amenities.map((item, i) => (
+                                                <span key={i} className="bg-green-50 text-green-700 px-3 py-1 rounded-full text-sm font-medium border border-green-100">{item}</span>
+                                            ))
+                                        ) : (
+                                            <span className="text-gray-400 italic">None selected</span>
+                                        )}
+                                    </div>
+                                </div>
                             </div>
                         </div>
                         <div className="bg-gradient-to-r from-purple-50 to-pink-50 p-6 rounded-2xl border border-purple-100 shadow-sm">
@@ -545,10 +577,19 @@ const ProfileCompletePage = () => {
                                 </span>
                                 Mess Preferences
                             </h3>
-                            <div className="grid grid-cols-3 gap-4">
-                                <div className="bg-white p-3 rounded-lg border border-purple-100"><p className="text-sm text-muted-foreground">Budget</p><p className="font-medium">₹{formData.mess.budget} / month</p></div>
-                                <div className="bg-white p-3 rounded-lg border border-purple-100"><p className="text-sm text-muted-foreground">Food Preference</p><p className="font-medium capitalize">{formData.mess.foodPref}</p></div>
-                                <div className="bg-white p-3 rounded-lg border border-purple-100"><p className="text-sm text-muted-foreground">Service Type</p><p className="font-medium capitalize">{formData.mess.serviceType}</p></div>
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div className="bg-white p-3 rounded-lg border border-purple-100">
+                                    <p className="text-sm text-muted-foreground">Budget</p>
+                                    <p className="font-medium">₹{formData.mess.budget} / month</p>
+                                </div>
+                                <div className="bg-white p-3 rounded-lg border border-purple-100">
+                                    <p className="text-sm text-muted-foreground">Food Preference</p>
+                                    <p className="font-medium capitalize">{formData.mess.foodPref}</p>
+                                </div>
+                                <div className="bg-white p-3 rounded-lg border border-purple-100">
+                                    <p className="text-sm text-muted-foreground">Service Type</p>
+                                    <p className="font-medium capitalize">{formData.mess.serviceType}</p>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -569,7 +610,7 @@ const ProfileCompletePage = () => {
                 </div>
 
                 <div className="w-full px-2 mb-8">
-                    <StepProgress steps={steps.length} currentStep={currentStep} />
+                    <StepProgress steps={steps.length} currentStep={currentStep} labels={steps.map(s => s.title)} />
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
@@ -607,12 +648,16 @@ const ProfileCompletePage = () => {
                                         {currentStep > 0 && (
                                             <Button variant="outline" onClick={handleBack}>← Back</Button>
                                         )}
-                                        <Button variant="outline" onClick={handleSaveDraft}>Save as Draft</Button>
+                                        <Button variant="outline" onClick={handleSaveDraft} disabled={loading}>
+                                            {loading ? "Saving..." : "Save as Draft"}
+                                        </Button>
                                     </div>
                                     {currentStep < steps.length - 1 ? (
                                         <Button onClick={handleNext}>Next: {steps[currentStep + 1]?.title} →</Button>
                                     ) : (
-                                        <Button onClick={handleSubmit}>✓ Submit Profile</Button>
+                                        <Button onClick={handleSubmit} disabled={loading}>
+                                            {loading ? "Submitting..." : "✓ Submit Profile"}
+                                        </Button>
                                     )}
                                 </div>
                             </CardContent>

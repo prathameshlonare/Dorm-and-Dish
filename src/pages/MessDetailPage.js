@@ -343,13 +343,20 @@ const MessDetailPage = () => {
             return;
         }
 
+        // Check if user has completed their profile
+        if (!user.profileComplete) {
+            toast.error('Please complete your profile before booking');
+            navigate('/profile/edit');
+            return;
+        }
+
         // Check if pricing option is selected
         if (!selectedOption) {
             toast.error('Please select a pricing option first');
             return;
         }
 
-        // If user is logged in and option is selected, open booking modal
+        // If user is logged in, profile is complete, and option is selected, open booking modal
         setShowModal(true);
     };
 

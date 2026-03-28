@@ -1,7 +1,8 @@
 // src/context/AuthContext.js
-import React, { createContext, useState, useEffect, useContext } from 'react';
+import React, { createContext, useState, useEffect, useContext, useCallback } from 'react';
 import { getCurrentUser, fetchUserAttributes } from '@aws-amplify/auth';
 import { Hub, fetchAuthSession } from '@aws-amplify/core';
+import { getProfile } from '../api/listingService';
 
 export const AuthContext = createContext();
 
@@ -12,8 +13,6 @@ export const useAuth = () => {
     }
     return context;
 };
-
-
 
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
@@ -31,15 +30,19 @@ export const AuthProvider = ({ children }) => {
                 ? `${attributes.given_name} ${attributes.family_name}`
                 : (attributes?.given_name || attributes?.family_name || (userRole === 'admin' ? attributes?.email : username));
 
-// 🔹 FIXED: Check local storage for profile completion status (persists better)
-            // Also check sessionStorage as fallback
-            const localComplete = localStorage.getItem('profileCompleted') === 'true';
-            const sessionComplete = sessionStorage.getItem('profileCompleted') === 'true';
-            const isComplete = localComplete || sessionComplete;
-            
-            // Sync both storages
-            if (localComplete) sessionStorage.setItem('profileCompleted', 'true');
-            if (sessionComplete) localStorage.setItem('profileCompleted', 'true');
+            // API-only profile completion check — no localStorage
+            let isProfileComplete = false;
+            if (userRole === 'admin') {
+                isProfileComplete = true; // Admins don't need profile completion
+            } else {
+                try {
+                    const profileData = await getProfile();
+                    isProfileComplete = profileData?.profileType === 'completed';
+                } catch (error) {
+                    // Profile doesn't exist or API error — treat as incomplete
+                    isProfileComplete = false;
+                }
+            }
 
             setUser({
                 username,
@@ -52,7 +55,7 @@ export const AuthProvider = ({ children }) => {
                 name: fullName,
                 email: attributes?.email,
                 role: userRole,
-                profileComplete: isComplete
+                profileComplete: isProfileComplete
             });
         } catch (error) {
             console.error("Error in checkUser:", error);
@@ -65,40 +68,33 @@ export const AuthProvider = ({ children }) => {
         checkUser();
 
         const unsubscribe = Hub.listen('auth', ({ payload: { event } }) => {
-            // On Sign Out, clear any session flags
             if (event === 'signedOut') {
-                sessionStorage.removeItem('profileCompleted');
-                checkUser(); // Re-check user state
+                setUser(null);
             } else if (event === 'signedIn') {
-                checkUser(); // Re-check user state
+                checkUser();
             }
         });
 
         return unsubscribe;
     }, []);
 
-// 🔹 NEW: Function to update profile completion status
-    const updateProfileStatus = (isComplete) => {
-        
-        // Set both localStorage and sessionStorage for persistence
-        if (isComplete) {
-            localStorage.setItem('profileCompleted', 'true');
-            sessionStorage.setItem('profileCompleted', 'true');
-        } else {
-            localStorage.removeItem('profileCompleted');
-            sessionStorage.removeItem('profileCompleted');
+    // Force re-check profile completion (called after profile form submission)
+    const refreshProfileStatus = useCallback(async () => {
+        try {
+            const profileData = await getProfile();
+            const isComplete = profileData?.profileType === 'completed';
+            setUser(prev => {
+                if (!prev) return prev;
+                return { ...prev, profileComplete: isComplete };
+            });
+            return isComplete;
+        } catch (error) {
+            return false;
         }
-        
-        // Then update the user state
-        setUser(prev => {
-            if (!prev) return prev;
-            const updatedUser = { ...prev, profileComplete: isComplete };
-            return updatedUser;
-        });
-    };
+    }, []);
 
     return (
-        <AuthContext.Provider value={{ user, setUser, loading, updateProfileStatus }}>
+        <AuthContext.Provider value={{ user, setUser, loading, refreshProfileStatus }}>
             {!loading && children}
         </AuthContext.Provider>
     );

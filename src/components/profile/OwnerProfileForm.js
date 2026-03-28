@@ -10,14 +10,13 @@ import { Progress } from '../ui/progress';
 import { useAuth } from "../../context/AuthContext";
 import { saveProfile, updateProfile, getProfile, getUploadUrl } from "../../api/listingService";
 import { toast } from "sonner";
-import { 
-    FaUser, FaHome, FaUsers, FaCamera, FaEnvelope, 
-    FaPhone, FaWhatsapp, FaUpload, FaImage, FaFileAlt, FaFile, 
-    FaCreditCard, FaLock, FaAddressCard 
+import {
+    FaUser, FaHome, FaUsers, FaCamera, FaEnvelope,
+    FaPhone, FaWhatsapp, FaUpload, FaImage, FaFileAlt, FaFile,
+    FaCreditCard, FaLock, FaAddressCard, FaShieldAlt, FaUtensils
 } from 'react-icons/fa';
 
 const OwnerProfileForm = ({ onComplete, user }) => {
-    const { updateProfileStatus } = useAuth();
     // Updated state initialization to include Payment Details fields
     const [formData, setFormData] = useState({
         firstName: '',
@@ -28,10 +27,18 @@ const OwnerProfileForm = ({ onComplete, user }) => {
         gender: 'male',
         address: '',
         bio: '',
+        // Service Selection
+        serviceType: '',
         // Identity Fields
         idProofType: 'aadhar',
         idNumber: '',
         uploadedFiles: [],
+        // Police Verification (for room/both)
+        policeVerificationStatus: '',
+        policeCertUploadedFiles: [],
+        // FSSAI (for mess/both)
+        fssaiLicenseNumber: '',
+        fssaiCertUploadedFiles: [],
         // Payment Details Fields
         accountHolderName: '',
         accountNumber: '',
@@ -43,7 +50,7 @@ const OwnerProfileForm = ({ onComplete, user }) => {
     const [hasExistingData, setHasExistingData] = useState(false);
 
     const [step, setStep] = useState(1);
-const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
     const [uploadingFiles, setUploadingFiles] = useState(false);
 
@@ -67,7 +74,7 @@ const [loading, setLoading] = useState(false);
             let savedProfile = null;
             try {
                 savedProfile = await getProfile();
-                
+
                 // 🔹 LOGIC: If profile exists, we are in EDIT mode
                 if (savedProfile && (savedProfile.profileExists || savedProfile.personal)) {
                     setHasExistingData(true);
@@ -86,10 +93,18 @@ const [loading, setLoading] = useState(false);
                 gender: savedProfile?.personal?.gender || "male",
                 address: savedProfile?.personal?.address || "",
                 bio: savedProfile?.personal?.bio || "",
-                // Identity Merge
-                idProofType: savedProfile?.identity?.idProofType || "aadhar",
-                idNumber: savedProfile?.identity?.idNumber || "",
-                uploadedFiles: savedProfile?.identity?.uploadedFiles || [],
+                // Service Selection Merge
+                serviceType: savedProfile?.serviceType || "",
+                // Identity Merge (check both new 'documents.identity' and legacy 'identity' paths)
+                idProofType: savedProfile?.documents?.identity?.idProofType || savedProfile?.identity?.idProofType || "aadhar",
+                idNumber: savedProfile?.documents?.identity?.idNumber || savedProfile?.identity?.idNumber || "",
+                uploadedFiles: savedProfile?.documents?.identity?.uploadedFiles || savedProfile?.identity?.uploadedFiles || [],
+                // Police Verification Merge
+                policeVerificationStatus: savedProfile?.documents?.policeVerification?.status || "",
+                policeCertUploadedFiles: savedProfile?.documents?.policeVerification?.certificateFiles || [],
+                // FSSAI Merge
+                fssaiLicenseNumber: savedProfile?.documents?.fssai?.licenseNumber || "",
+                fssaiCertUploadedFiles: savedProfile?.documents?.fssai?.certificateFiles || [],
                 // Payment Merge
                 accountHolderName: savedProfile?.payment?.accountHolderName || "",
                 accountNumber: savedProfile?.payment?.accountNumber || "",
@@ -119,35 +134,35 @@ const [loading, setLoading] = useState(false);
         setFormData(prev => ({ ...prev, [name]: value }));
     };
 
-// File Upload Handler - Upload to S3 and store URLs
-    const handleFileUpload = async (e) => {
+    // File Upload Handler - Upload to S3 and store URLs
+    const handleFileUpload = async (e, documentType = 'identity') => {
         const files = Array.from(e.target.files);
         const uploadedFileUrls = [];
-        
+
         if (files.length === 0) return;
-        
+
         // Filter out PDFs for now since Lambda doesn't support them
         const validFiles = files.filter(file => file.type.startsWith('image/'));
         const pdfFiles = files.filter(file => file.type === 'application/pdf');
-        
+
         if (pdfFiles.length > 0) {
-            toast.error("PDF uploads are temporarily disabled. Please use JPG or PNG images for ID proof.");
+            toast.error("PDF uploads are temporarily disabled. Please use JPG or PNG images.");
             return;
         }
-        
+
         if (validFiles.length === 0) {
             toast.error("Please select valid image files (JPG, PNG)");
             return;
         }
-        
+
         setUploadingFiles(true);
-        
+
         try {
             // Upload each file to S3
             for (const file of validFiles) {
                 try {
                     const uploadResponse = await getUploadUrl(file.type, 'profile');
-                    
+
                     if (uploadResponse && uploadResponse.uploadUrl) {
                         // Upload file to S3 using pre-signed URL
                         await fetch(uploadResponse.uploadUrl, {
@@ -157,7 +172,7 @@ const [loading, setLoading] = useState(false);
                             },
                             body: file,
                         });
-                        
+
                         // Store the file URL from response
                         uploadedFileUrls.push({
                             name: file.name,
@@ -171,12 +186,25 @@ const [loading, setLoading] = useState(false);
                     toast.error(`Failed to upload ${file.name}`);
                 }
             }
-            
+
             if (uploadedFileUrls.length > 0) {
-                setFormData(prev => ({
-                    ...prev,
-                    uploadedFiles: [...prev.uploadedFiles, ...uploadedFileUrls]
-                }));
+                // Push to the correct state array based on documentType
+                if (documentType === 'police') {
+                    setFormData(prev => ({
+                        ...prev,
+                        policeCertUploadedFiles: [...prev.policeCertUploadedFiles, ...uploadedFileUrls]
+                    }));
+                } else if (documentType === 'fssai') {
+                    setFormData(prev => ({
+                        ...prev,
+                        fssaiCertUploadedFiles: [...prev.fssaiCertUploadedFiles, ...uploadedFileUrls]
+                    }));
+                } else {
+                    setFormData(prev => ({
+                        ...prev,
+                        uploadedFiles: [...prev.uploadedFiles, ...uploadedFileUrls]
+                    }));
+                }
                 toast.success(`${uploadedFileUrls.length} file(s) uploaded successfully!`);
             }
         } catch (error) {
@@ -187,7 +215,7 @@ const [loading, setLoading] = useState(false);
         }
     };
 
-    // Remove File Handler
+    // Remove File Handler (legacy - identity files)
     const removeFile = (index) => {
         setFormData(prev => ({
             ...prev,
@@ -195,13 +223,30 @@ const [loading, setLoading] = useState(false);
         }));
     };
 
+    // Remove File by document type
+    const removeFileByType = (documentType, index) => {
+        if (documentType === 'police') {
+            setFormData(prev => ({
+                ...prev,
+                policeCertUploadedFiles: prev.policeCertUploadedFiles.filter((_, i) => i !== index)
+            }));
+        } else if (documentType === 'fssai') {
+            setFormData(prev => ({
+                ...prev,
+                fssaiCertUploadedFiles: prev.fssaiCertUploadedFiles.filter((_, i) => i !== index)
+            }));
+        } else {
+            removeFile(index);
+        }
+    };
+
     // -------------------
     // VALIDATION LOGIC
     // -------------------
     const validateCurrentStep = () => {
         if (step === 1) {
-            if (!formData.firstName.trim() || !formData.lastName.trim() || 
-                !formData.phone.trim() || !formData.whatsapp.trim() || 
+            if (!formData.firstName.trim() || !formData.lastName.trim() ||
+                !formData.phone.trim() || !formData.whatsapp.trim() ||
                 !formData.address.trim() || !formData.bio.trim()) {
                 toast.error("Please complete all fields in Personal Details.");
                 return false;
@@ -216,15 +261,46 @@ const [loading, setLoading] = useState(false);
                 return false;
             }
         } else if (step === 2) {
-            if (!formData.idNumber.trim() || 
-                !formData.uploadedFiles || formData.uploadedFiles.length === 0) {
-                toast.error("Please complete Identity Verification (ID Number and Document Upload).");
+            // Service type must be selected
+            if (!formData.serviceType) {
+                toast.error("Please select which service you will provide.");
                 return false;
             }
+            // Identity proof (always required)
+            if (!formData.idNumber.trim()) {
+                toast.error("Please enter your ID Number.");
+                return false;
+            }
+            if (!formData.uploadedFiles || formData.uploadedFiles.length === 0) {
+                toast.error("Please upload your Identity Proof document.");
+                return false;
+            }
+            // Police verification (if room or both)
+            if (['room', 'both'].includes(formData.serviceType)) {
+                if (!formData.policeVerificationStatus) {
+                    toast.error("Please select your Police Verification status.");
+                    return false;
+                }
+                if (formData.policeVerificationStatus !== 'not_applied' && formData.policeCertUploadedFiles.length === 0) {
+                    toast.error("Please upload your Police Verification Certificate.");
+                    return false;
+                }
+            }
+            // FSSAI (if mess or both)
+            if (['mess', 'both'].includes(formData.serviceType)) {
+                if (!formData.fssaiLicenseNumber.trim()) {
+                    toast.error("Please enter your FSSAI License Number.");
+                    return false;
+                }
+                if (formData.fssaiCertUploadedFiles.length === 0) {
+                    toast.error("Please upload your FSSAI Certificate.");
+                    return false;
+                }
+            }
         } else if (step === 3) {
-            if (!formData.accountHolderName.trim() || 
-                !formData.accountNumber.trim() || 
-                !formData.ifscCode.trim() || 
+            if (!formData.accountHolderName.trim() ||
+                !formData.accountNumber.trim() ||
+                !formData.ifscCode.trim() ||
                 !formData.upiId.trim()) {
                 toast.error("Please fill in all Payment Details.");
                 return false;
@@ -254,17 +330,41 @@ const [loading, setLoading] = useState(false);
                     address: formData.address,
                     bio: formData.bio,
                 },
-identity: {
-                    idProofType: formData.idProofType,
-                    idNumber: formData.idNumber,
-                    uploadedFiles: formData.uploadedFiles.map(file => ({
-                        name: file.name,
-                        type: file.type,
-                        size: file.size,
-                        url: file.url // Use the S3 URL from upload, not create new one
-                    }))
+                serviceType: formData.serviceType,
+                documents: {
+                    identity: {
+                        idProofType: formData.idProofType,
+                        idNumber: formData.idNumber,
+                        uploadedFiles: formData.uploadedFiles.map(file => ({
+                            name: file.name,
+                            type: file.type,
+                            size: file.size,
+                            url: file.url
+                        }))
+                    },
+                    ...(['room', 'both'].includes(formData.serviceType) && {
+                        policeVerification: {
+                            status: formData.policeVerificationStatus,
+                            certificateFiles: formData.policeCertUploadedFiles.map(file => ({
+                                name: file.name,
+                                type: file.type,
+                                size: file.size,
+                                url: file.url
+                            }))
+                        }
+                    }),
+                    ...(['mess', 'both'].includes(formData.serviceType) && {
+                        fssai: {
+                            licenseNumber: formData.fssaiLicenseNumber,
+                            certificateFiles: formData.fssaiCertUploadedFiles.map(file => ({
+                                name: file.name,
+                                type: file.type,
+                                size: file.size,
+                                url: file.url
+                            }))
+                        }
+                    }),
                 },
-                // Payment Section in Payload
                 payment: {
                     accountHolderName: formData.accountHolderName,
                     accountNumber: formData.accountNumber,
@@ -274,24 +374,17 @@ identity: {
             };
 
             // 🔹 CRITICAL FIX: Use updateProfile if editing, saveProfile if new
-            const response = hasExistingData ? 
-                await updateProfile(payload) : 
+            const response = hasExistingData ?
+                await updateProfile(payload) :
                 await saveProfile(payload);
-            
-            
+
+
             // ✅ FIXED: Verify response to ensure profile was saved correctly
             // Since backend saves successfully, just check if response exists
             if (!response) {
                 console.error("Owner profile validation failed - no response:", { response });
                 throw new Error('Profile was not saved correctly. Please try again.');
             }
-            
-            
-            // 🔹 FIX: Update Session Storage
-            sessionStorage.setItem('profileCompleted', 'true');
-
-            // ✅ FIXED: Use updateProfileStatus function from context
-            updateProfileStatus(true);
 
             toast.success("Owner profile completed successfully!");
             setTimeout(() => onComplete && onComplete(), 1500);
@@ -318,15 +411,40 @@ identity: {
                     address: formData.address,
                     bio: formData.bio,
                 },
-identity: {
-                    idProofType: formData.idProofType,
-                    idNumber: formData.idNumber,
-                    uploadedFiles: formData.uploadedFiles.map(file => ({
-                        name: file.name,
-                        type: file.type,
-                        size: file.size,
-                        url: file.url // S3 URL from upload
-                    }))
+                serviceType: formData.serviceType,
+                documents: {
+                    identity: {
+                        idProofType: formData.idProofType,
+                        idNumber: formData.idNumber,
+                        uploadedFiles: formData.uploadedFiles.map(file => ({
+                            name: file.name,
+                            type: file.type,
+                            size: file.size,
+                            url: file.url
+                        }))
+                    },
+                    ...(['room', 'both'].includes(formData.serviceType) && {
+                        policeVerification: {
+                            status: formData.policeVerificationStatus,
+                            certificateFiles: formData.policeCertUploadedFiles.map(file => ({
+                                name: file.name,
+                                type: file.type,
+                                size: file.size,
+                                url: file.url
+                            }))
+                        }
+                    }),
+                    ...(['mess', 'both'].includes(formData.serviceType) && {
+                        fssai: {
+                            licenseNumber: formData.fssaiLicenseNumber,
+                            certificateFiles: formData.fssaiCertUploadedFiles.map(file => ({
+                                name: file.name,
+                                type: file.type,
+                                size: file.size,
+                                url: file.url
+                            }))
+                        }
+                    }),
                 },
                 payment: {
                     accountHolderName: formData.accountHolderName,
@@ -335,13 +453,13 @@ identity: {
                     upiId: formData.upiId,
                 },
             };
-            
+
             if (hasExistingData) {
                 await updateProfile(payload);
             } else {
                 await saveProfile(payload);
             }
-            
+
             toast.success("Profile saved as draft!");
         } catch (error) {
             toast.error(error.message || "Failed to save draft");
@@ -385,12 +503,12 @@ identity: {
                     <div className="flex flex-col items-center">
                         <div className={`w-12 h-12 rounded-full flex items-center justify-center ${step >= 2 ? 'bg-[#5D8C68] text-white' : 'bg-white border-2 border-[#C4C4C4]'}`}>
                             {step >= 2 ? (
-                                <FaAddressCard  />
+                                <FaAddressCard />
                             ) : (
                                 <span className="text-sm">2</span>
                             )}
                         </div>
-                        <span className={`mt-2 text-sm font-medium ${step >= 2 ? 'text-[#5D8C68]' : 'text-[#C4C4C4]'}`}>Identity</span>
+                        <span className={`mt-2 text-sm font-medium ${step >= 2 ? 'text-[#5D8C68]' : 'text-[#C4C4C4]'}`}>Service & Docs</span>
                     </div>
 
                     {/* Line between steps */}
@@ -469,7 +587,7 @@ identity: {
                             <div className={`flex items-center p-3 rounded-lg ${step === 2 ? 'bg-[#5D8C68]/10 text-[#5D8C68]' : 'text-gray-600'}`}>
                                 <div className="w-2 h-2 rounded-full bg-current mr-2"></div>
                                 <div>
-                                    <span className="font-medium">Identity Verification</span>
+                                    <span className="font-medium">Service & Documents</span>
                                     <div className={`text-xs ${step === 2 ? 'text-[#5D8C68]' : 'text-gray-500'}`}>
                                         {step === 2 ? 'In Progress' : step > 2 ? 'Completed' : 'Next Step'}
                                     </div>
@@ -501,7 +619,7 @@ identity: {
                 <div className="lg:col-span-3">
                     <div className="bg-white rounded-xl shadow-lg p-8 max-w-20xl mx-auto">
                         {step === 1 && (
-                            <form onSubmit={handleSubmit} className="space-y-6">
+                            <div className="space-y-6">
                                 <div className="flex items-center mb-6">
                                     <div className="w-12 h-12 bg-[#E8E2DA] rounded-lg flex items-center justify-center mr-4">
                                         <FaUser color="#5D8C68" size={24} />
@@ -673,114 +791,285 @@ identity: {
                                         onClick={nextStep}
                                         className="bg-[#5D8C68] hover:bg-[#4A6F57] text-white"
                                     >
-                                        Next: Identity Verification
+                                        Next: Service & Documents
                                     </Button>
                                 </div>
-                            </form>
+                            </div>
                         )}
 
                         {step === 2 && (
                             <div className="space-y-6">
                                 <div className="flex items-center mb-6">
                                     <div className="w-12 h-12 bg-[#E8E2DA] rounded-lg flex items-center justify-center mr-4">
-                                        <FaAddressCard  color="#5D8C68" size={24} />
+                                        <FaAddressCard color="#5D8C68" size={24} />
                                     </div>
                                     <div>
-                                        <h2 className="text-2xl font-bold">Identity Verification</h2>
-                                        <p className="text-gray-600">Upload official documents to verify your identity</p>
+                                        <h2 className="text-2xl font-bold">Service & Documents</h2>
+                                        <p className="text-gray-600">Select your service type and upload required verification documents</p>
                                     </div>
                                 </div>
                                 <hr className="border-gray-200 mb-6" />
 
-                                {/* ID Proof Type */}
-                                <div className="grid grid-cols-1 gap-6">
-                                    <div>
-                                        <Label htmlFor="idProofType" className="text-gray-700 font-medium">ID Proof Type</Label>
-                                        <Select
-                                            value={formData.idProofType}
-                                            onValueChange={(value) => setFormData(prev => ({ ...prev, idProofType: value }))}
-                                        >
-                                            <SelectTrigger className="mt-1 border-gray-300 focus:border-[#5D8C68] focus:ring-[#5D8C68]">
-                                                <SelectValue placeholder="Select ID type" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="aadhar">Aadhar Card</SelectItem>
-                                                <SelectItem value="pan">PAN Card</SelectItem>
-                                                <SelectItem value="passport">Passport</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-
-                                    {/* ID Number */}
-                                    <div>
-                                        <Label htmlFor="idNumber" className="text-gray-700 font-medium">
-                                            {formData.idProofType === 'aadhar' ? 'Aadhar No.' : formData.idProofType === 'pan' ? 'PAN No.' : 'Passport No.'}
-                                        </Label>
-                                        <Input
-                                            id="idNumber"
-                                            name="idNumber"
-                                            value={formData.idNumber}
-                                            onChange={handleChange}
-                                            placeholder={`Enter your ${formData.idProofType === 'aadhar' ? '12-digit Aadhar number' : formData.idProofType === 'pan' ? '10-character PAN number' : 'Passport number'}`}
-                                            className="mt-1 border-gray-300 focus:border-[#5D8C68] focus:ring-[#5D8C68]"
-                                            required
-                                        />
-                                    </div>
-
-                                    {/* Document Upload */}
-                                    <div>
-                                        <Label className="text-gray-700 font-medium">Document Upload (Front & Back)</Label>
-                                        <div className="mt-2 border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
-                                            <FaUpload color="#9CA3AF" size={32} className="mx-auto mb-4" />
-<p className="text-sm text-gray-600 mb-2">Upload a file or drag and drop</p>
-                                            <p className="text-xs text-gray-500">PNG, JPG up to 10MB</p>
-<input
-                                                type="file"
-                                                multiple
-                                                accept=".png,.jpg,.jpeg"
-                                                onChange={handleFileUpload}
-                                                className="hidden"
-                                                id="documentUpload"
-                                                required
-                                                disabled={uploadingFiles}
-                                            />
-<Button asChild className="mt-4">
-                                                <label htmlFor="documentUpload" className="cursor-pointer">
-                                                    {uploadingFiles ? 'Uploading...' : 'Upload a file'}
-                                                </label>
-                                            </Button>
-                                        </div>
-
-                                        {/* Uploaded Files List */}
-                                        {formData.uploadedFiles && formData.uploadedFiles.length > 0 && (
-                                            <div className="mt-4 space-y-2">
-                                                {formData.uploadedFiles.map((file, index) => (
-                                                    <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                                                        <div className="flex items-center">
-                                                            {file.type.startsWith('image') ? (
-                                                                <FaImage color="#6B7280" size={20} />
-                                                            ) : file.type === 'application/pdf' ? (
-                                                                <FaFileAlt color="#6B7280" size={20} />
-                                                            ) : (
-                                                                <FaFile color="#6B7280" size={20} />
-                                                            )}
-                                                            <span className="ml-2 text-sm">{file.name}</span>
-                                                        </div>
-                                                        <Button
-                                                            type="button"
-                                                            variant="ghost"
-                                                            size="sm"
-                                                            onClick={() => removeFile(index)}
-                                                            className="text-red-600 hover:text-red-800 h-auto p-1"
-                                                        >
-                                                            ×
-                                                        </Button>
-                                                    </div>
-                                                ))}
+                                {/* ─── Service Type Selection ─── */}
+                                <div>
+                                    <Label className="text-gray-700 font-medium text-base">Which service are you going to provide? *</Label>
+                                    <div className="grid grid-cols-3 gap-4 mt-3">
+                                        {[
+                                            { id: 'room', label: 'Room Provider', desc: 'List rooms & PGs', icon: FaHome, color: 'blue' },
+                                            { id: 'mess', label: 'Mess Provider', desc: 'List meal services', icon: FaUtensils, color: 'orange' },
+                                            { id: 'both', label: 'Both', desc: 'Rooms & Mess', icon: FaUsers, color: 'purple' },
+                                        ].map((service) => (
+                                            <div
+                                                key={service.id}
+                                                onClick={() => setFormData(prev => ({ ...prev, serviceType: service.id }))}
+                                                className={`cursor-pointer rounded-xl border-2 p-4 text-center transition-all duration-200 ${formData.serviceType === service.id
+                                                        ? `border-[#5D8C68] bg-[#5D8C68]/5 shadow-md`
+                                                        : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                                                    }`}
+                                            >
+                                                <service.icon className={`mx-auto h-8 w-8 mb-2 ${formData.serviceType === service.id ? 'text-[#5D8C68]' : 'text-gray-400'}`} />
+                                                <p className="font-semibold text-sm">{service.label}</p>
+                                                <p className="text-xs text-gray-500 mt-1">{service.desc}</p>
                                             </div>
-                                        )}
+                                        ))}
                                     </div>
                                 </div>
+
+                                {/* ─── Conditional Documents (only show after service type selected) ─── */}
+                                {formData.serviceType && (
+                                    <>
+                                        {/* ─── Identity Proof (always shown) ─── */}
+                                        <div className="bg-[#F8F5ED] rounded-lg p-6 mt-6">
+                                            <h3 className="font-bold text-lg mb-4 flex items-center">
+                                                <FaAddressCard className="mr-2 text-[#5D8C68]" />
+                                                Identity Proof
+                                            </h3>
+
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                                <div>
+                                                    <Label htmlFor="idProofType" className="text-gray-700 font-medium">ID Proof Type *</Label>
+                                                    <Select
+                                                        value={formData.idProofType}
+                                                        onValueChange={(value) => setFormData(prev => ({ ...prev, idProofType: value }))}
+                                                    >
+                                                        <SelectTrigger className="mt-1 border-gray-300 focus:border-[#5D8C68] focus:ring-[#5D8C68]">
+                                                            <SelectValue placeholder="Select ID type" />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            <SelectItem value="aadhar">Aadhar Card</SelectItem>
+                                                            <SelectItem value="pan">PAN Card</SelectItem>
+                                                        </SelectContent>
+                                                    </Select>
+                                                </div>
+                                                <div>
+                                                    <Label htmlFor="idNumber" className="text-gray-700 font-medium">
+                                                        {formData.idProofType === 'aadhar' ? 'Aadhar No.' : 'PAN No.'} *
+                                                    </Label>
+                                                    <Input
+                                                        id="idNumber"
+                                                        name="idNumber"
+                                                        value={formData.idNumber}
+                                                        onChange={handleChange}
+                                                        placeholder={formData.idProofType === 'aadhar' ? '12-digit Aadhar number' : '10-character PAN number'}
+                                                        className="mt-1 border-gray-300 focus:border-[#5D8C68] focus:ring-[#5D8C68]"
+                                                        required
+                                                    />
+                                                </div>
+                                            </div>
+
+                                            <div className="mt-4">
+                                                <Label className="text-gray-700 font-medium">Upload ID Document (Front & Back) *</Label>
+                                                <div className="mt-2 border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+                                                    <FaUpload color="#9CA3AF" size={24} className="mx-auto mb-3" />
+                                                    <p className="text-sm text-gray-600 mb-2">Upload a file or drag and drop</p>
+                                                    <p className="text-xs text-gray-500">PNG, JPG up to 10MB</p>
+                                                    <input
+                                                        type="file"
+                                                        multiple
+                                                        accept=".png,.jpg,.jpeg"
+                                                        onChange={(e) => handleFileUpload(e, 'identity')}
+                                                        className="hidden"
+                                                        id="identityUpload"
+                                                        disabled={uploadingFiles}
+                                                    />
+                                                    <Button asChild className="mt-3">
+                                                        <label htmlFor="identityUpload" className="cursor-pointer">
+                                                            {uploadingFiles ? 'Uploading...' : 'Upload a file'}
+                                                        </label>
+                                                    </Button>
+                                                </div>
+                                                {formData.uploadedFiles.length > 0 && (
+                                                    <div className="mt-3 space-y-2">
+                                                        {formData.uploadedFiles.map((file, index) => (
+                                                            <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                                                                <div className="flex items-center">
+                                                                    <FaImage color="#6B7280" size={18} />
+                                                                    <span className="ml-2 text-sm">{file.name}</span>
+                                                                </div>
+                                                                <Button
+                                                                    type="button"
+                                                                    variant="ghost"
+                                                                    size="sm"
+                                                                    onClick={() => removeFileByType('identity', index)}
+                                                                    className="text-red-600 hover:text-red-800 h-auto p-1"
+                                                                >
+                                                                    ×
+                                                                </Button>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        {/* ─── Police Verification (room or both) ─── */}
+                                        {['room', 'both'].includes(formData.serviceType) && (
+                                            <div className="bg-blue-50 rounded-lg p-6 border border-blue-100">
+                                                <h3 className="font-bold text-lg mb-4 flex items-center">
+                                                    <FaShieldAlt className="mr-2 text-blue-600" />
+                                                    Police Verification
+                                                </h3>
+
+                                                <div>
+                                                    <Label className="text-gray-700 font-medium">Police Verification Status *</Label>
+                                                    <Select
+                                                        value={formData.policeVerificationStatus}
+                                                        onValueChange={(value) => setFormData(prev => ({ ...prev, policeVerificationStatus: value }))}
+                                                    >
+                                                        <SelectTrigger className="mt-1 border-gray-300 focus:border-blue-500 focus:ring-blue-500">
+                                                            <SelectValue placeholder="Select status" />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            <SelectItem value="verified">Verified</SelectItem>
+                                                            <SelectItem value="pending">Pending</SelectItem>
+                                                            <SelectItem value="not_applied">Not Applied Yet</SelectItem>
+                                                        </SelectContent>
+                                                    </Select>
+                                                </div>
+
+                                                {formData.policeVerificationStatus === 'not_applied' && (
+                                                    <div className="mt-3 p-3 bg-amber-50 border border-amber-200 rounded-lg">
+                                                        <p className="text-sm text-amber-800">
+                                                            You must apply for and obtain a Police Verification Certificate before you can list rooms on the platform.
+                                                        </p>
+                                                    </div>
+                                                )}
+
+                                                {formData.policeVerificationStatus && formData.policeVerificationStatus !== 'not_applied' && (
+                                                    <div className="mt-4">
+                                                        <Label className="text-gray-700 font-medium">Upload Police Verification Certificate *</Label>
+                                                        <div className="mt-2 border-2 border-dashed border-blue-200 rounded-lg p-6 text-center bg-white">
+                                                            <FaShieldAlt color="#93C5FD" size={24} className="mx-auto mb-3" />
+                                                            <p className="text-sm text-gray-600 mb-2">Upload your police verification certificate</p>
+                                                            <p className="text-xs text-gray-500">PNG, JPG up to 10MB</p>
+                                                            <input
+                                                                type="file"
+                                                                multiple
+                                                                accept=".png,.jpg,.jpeg"
+                                                                onChange={(e) => handleFileUpload(e, 'police')}
+                                                                className="hidden"
+                                                                id="policeCertUpload"
+                                                                disabled={uploadingFiles}
+                                                            />
+                                                            <Button asChild className="mt-3 bg-blue-600 hover:bg-blue-700">
+                                                                <label htmlFor="policeCertUpload" className="cursor-pointer">
+                                                                    {uploadingFiles ? 'Uploading...' : 'Upload Certificate'}
+                                                                </label>
+                                                            </Button>
+                                                        </div>
+                                                        {formData.policeCertUploadedFiles.length > 0 && (
+                                                            <div className="mt-3 space-y-2">
+                                                                {formData.policeCertUploadedFiles.map((file, index) => (
+                                                                    <div key={index} className="flex items-center justify-between p-3 bg-white rounded-lg border border-blue-100">
+                                                                        <div className="flex items-center">
+                                                                            <FaImage color="#6B7280" size={18} />
+                                                                            <span className="ml-2 text-sm">{file.name}</span>
+                                                                        </div>
+                                                                        <Button
+                                                                            type="button"
+                                                                            variant="ghost"
+                                                                            size="sm"
+                                                                            onClick={() => removeFileByType('police', index)}
+                                                                            className="text-red-600 hover:text-red-800 h-auto p-1"
+                                                                        >
+                                                                            ×
+                                                                        </Button>
+                                                                    </div>
+                                                                ))}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
+
+                                        {/* ─── FSSAI Details (mess or both) ─── */}
+                                        {['mess', 'both'].includes(formData.serviceType) && (
+                                            <div className="bg-orange-50 rounded-lg p-6 border border-orange-100">
+                                                <h3 className="font-bold text-lg mb-4 flex items-center">
+                                                    <FaUtensils className="mr-2 text-orange-600" />
+                                                    FSSAI Details
+                                                </h3>
+
+                                                <div>
+                                                    <Label htmlFor="fssaiLicenseNumber" className="text-gray-700 font-medium">FSSAI License Number *</Label>
+                                                    <Input
+                                                        id="fssaiLicenseNumber"
+                                                        value={formData.fssaiLicenseNumber}
+                                                        onChange={(e) => setFormData(prev => ({ ...prev, fssaiLicenseNumber: e.target.value }))}
+                                                        placeholder="Enter your 14-digit FSSAI license number"
+                                                        className="mt-1 border-gray-300 focus:border-orange-500 focus:ring-orange-500"
+                                                        required
+                                                    />
+                                                </div>
+
+                                                <div className="mt-4">
+                                                    <Label className="text-gray-700 font-medium">Upload FSSAI Certificate *</Label>
+                                                    <div className="mt-2 border-2 border-dashed border-orange-200 rounded-lg p-6 text-center bg-white">
+                                                        <FaUtensils color="#FDBA74" size={24} className="mx-auto mb-3" />
+                                                        <p className="text-sm text-gray-600 mb-2">Upload your FSSAI certificate</p>
+                                                        <p className="text-xs text-gray-500">PNG, JPG up to 10MB</p>
+                                                        <input
+                                                            type="file"
+                                                            multiple
+                                                            accept=".png,.jpg,.jpeg"
+                                                            onChange={(e) => handleFileUpload(e, 'fssai')}
+                                                            className="hidden"
+                                                            id="fssaiCertUpload"
+                                                            disabled={uploadingFiles}
+                                                        />
+                                                        <Button asChild className="mt-3 bg-orange-600 hover:bg-orange-700">
+                                                            <label htmlFor="fssaiCertUpload" className="cursor-pointer">
+                                                                {uploadingFiles ? 'Uploading...' : 'Upload Certificate'}
+                                                            </label>
+                                                        </Button>
+                                                    </div>
+                                                    {formData.fssaiCertUploadedFiles.length > 0 && (
+                                                        <div className="mt-3 space-y-2">
+                                                            {formData.fssaiCertUploadedFiles.map((file, index) => (
+                                                                <div key={index} className="flex items-center justify-between p-3 bg-white rounded-lg border border-orange-100">
+                                                                    <div className="flex items-center">
+                                                                        <FaImage color="#6B7280" size={18} />
+                                                                        <span className="ml-2 text-sm">{file.name}</span>
+                                                                    </div>
+                                                                    <Button
+                                                                        type="button"
+                                                                        variant="ghost"
+                                                                        size="sm"
+                                                                        onClick={() => removeFileByType('fssai', index)}
+                                                                        className="text-red-600 hover:text-red-800 h-auto p-1"
+                                                                    >
+                                                                        ×
+                                                                    </Button>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        )}
+                                    </>
+                                )}
 
                                 {error && <p className="text-red-500 text-sm">{error}</p>}
 
@@ -888,7 +1177,7 @@ identity: {
 
                                 <div className="flex justify-end space-x-4 pt-6">
                                     <Button variant="outline" type="button" onClick={prevStep}>
-                                        Back: Identity
+                                        Back: Service & Documents
                                     </Button>
                                     <Button variant="outline" type="button" onClick={handleSaveDraft}>
                                         Save as Draft
@@ -953,8 +1242,12 @@ identity: {
                                 </div>
 
                                 <div className="bg-[#F8F5ED] rounded-lg p-6 mt-6">
-                                    <h3 className="font-bold text-lg mb-4">Identity Verification</h3>
+                                    <h3 className="font-bold text-lg mb-4">Service & Documents</h3>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div>
+                                            <span className="text-sm text-gray-500">Service Type:</span>
+                                            <p className="font-medium capitalize">{formData.serviceType === 'both' ? 'Room & Mess' : formData.serviceType}</p>
+                                        </div>
                                         <div>
                                             <span className="text-sm text-gray-500">ID Type:</span>
                                             <p className="font-medium capitalize">{formData.idProofType}</p>
@@ -963,11 +1256,43 @@ identity: {
                                             <span className="text-sm text-gray-500">ID Number:</span>
                                             <p className="font-medium">{formData.idNumber}</p>
                                         </div>
-                                        <div className="col-span-2">
-                                            <span className="text-sm text-gray-500">Uploaded Files:</span>
+                                        <div>
+                                            <span className="text-sm text-gray-500">ID Document:</span>
                                             <p className="font-medium mt-1">{formData.uploadedFiles.length} file(s) uploaded</p>
                                         </div>
                                     </div>
+                                    {['room', 'both'].includes(formData.serviceType) && (
+                                        <div className="mt-4 pt-4 border-t border-gray-200">
+                                            <h4 className="font-semibold text-sm text-gray-700 mb-2">Police Verification</h4>
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                <div>
+                                                    <span className="text-sm text-gray-500">Status:</span>
+                                                    <p className="font-medium capitalize">{formData.policeVerificationStatus?.replace('_', ' ')}</p>
+                                                </div>
+                                                {formData.policeVerificationStatus !== 'not_applied' && (
+                                                    <div>
+                                                        <span className="text-sm text-gray-500">Certificate:</span>
+                                                        <p className="font-medium">{formData.policeCertUploadedFiles.length} file(s) uploaded</p>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
+                                    {['mess', 'both'].includes(formData.serviceType) && (
+                                        <div className="mt-4 pt-4 border-t border-gray-200">
+                                            <h4 className="font-semibold text-sm text-gray-700 mb-2">FSSAI Details</h4>
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                <div>
+                                                    <span className="text-sm text-gray-500">License Number:</span>
+                                                    <p className="font-medium">{formData.fssaiLicenseNumber}</p>
+                                                </div>
+                                                <div>
+                                                    <span className="text-sm text-gray-500">Certificate:</span>
+                                                    <p className="font-medium">{formData.fssaiCertUploadedFiles.length} file(s) uploaded</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
 
                                 <div className="bg-[#F8F5ED] rounded-lg p-6 mt-6">

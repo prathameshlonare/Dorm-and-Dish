@@ -246,7 +246,13 @@ const RoomDetailPage = () => {
             navigate('/login');
             return;
         }
-        // If user is logged in, open booking dialog
+        // Check if user has completed their profile
+        if (!user.profileComplete) {
+            toast.error('Please complete your profile before booking');
+            navigate('/profile/edit');
+            return;
+        }
+        // If user is logged in and profile is complete, open booking dialog
         setIsBookingDialogOpen(true);
     };
 

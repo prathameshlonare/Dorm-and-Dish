@@ -294,12 +294,11 @@ const RoomsPage = ({ headerContent }) => {
         filters.maxDistance
     ]);
 
-    // Fetch rooms effect - depends on memoizedFilters
+    // Fetch rooms effect - runs once on mount
     useEffect(() => {
         const fetchRooms = async () => {
             setLoading(true);
             try {
-                // Pass all filters including location to the API
                 const results = await getRooms();
                 setRooms(results || []);
             } catch (err) {
@@ -311,7 +310,7 @@ const RoomsPage = ({ headerContent }) => {
         };
 
         fetchRooms();
-    }, [memoizedFilters]); // Dependency: only runs when memoizedFilters changes
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
     return (
         <div className="min-h-screen bg-gray-50">

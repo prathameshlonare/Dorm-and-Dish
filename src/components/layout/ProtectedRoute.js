@@ -16,19 +16,17 @@ const ProtectedRoute = ({ children, roles, mandatoryCheck }) => {
         return <Navigate to="/login" state={{ from: location }} replace />;
     }
 
-    // Check mandatory profile completion if required
-    if (mandatoryCheck) {
-        // 🔹 SIMPLIFIED: Trust the flag from AuthContext directly
-        if (!user?.profileComplete) {
+    // Check profile completion — trust user.profileComplete from AuthContext (API-verified on login)
+    if (mandatoryCheck && !user.profileComplete) {
+        const isAdmin = user.role === 'admin' || user.groups?.includes('admin');
+        if (!isAdmin) {
             return <Navigate to="/profile/edit" state={{ from: location }} replace />;
         }
     }
 
-    // If roles are required, check if user has at least one of them.
-    // Check both cognito:groups and custom:role attribute
+    // Role check — check both cognito:groups and custom:role attribute
     if (roles && roles.length > 0) {
         const userGroups = user?.groups || [];
-        // Default to 'student' if no role is set (similar to Layout.js)
         const userRole = user?.role || user?.attributes?.['custom:role'] || 'student';
         
         const userHasRequiredRole = roles.some(role => 
@@ -36,7 +34,6 @@ const ProtectedRoute = ({ children, roles, mandatoryCheck }) => {
         );
 
         if (!userHasRequiredRole) {
-            // Redirect to a 'Not Found' or 'Unauthorized' page
             return <Navigate to="/404" replace />;
         }
     }

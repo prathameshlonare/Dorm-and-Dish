@@ -42,7 +42,7 @@ export const handler = async (event) => {
         bodyData = {}; 
     }
 
-    const { profileType, status, personal, room, mess, identity, payment, ...otherData } = bodyData;
+    const { profileType, status, personal, room, mess, identity, payment, documents, serviceType, ...otherData } = bodyData;
     const finalProfileType = profileType || status || 'draft';
 
     // 2. Save to UserProfiles table
@@ -57,7 +57,9 @@ export const handler = async (event) => {
     if (room) profileItem.room = room;
     if (mess) profileItem.mess = mess;
     if (identity) profileItem.identity = identity;
+    if (documents) profileItem.documents = documents;
     if (payment) profileItem.payment = payment;
+    if (serviceType) profileItem.serviceType = serviceType;
     profileItem.personal = { ...profileItem.personal, ...otherData.personal };
 
     const profileParams = {
