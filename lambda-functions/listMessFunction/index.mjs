@@ -9,13 +9,27 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token"
 };
 
+// Haversine distance in km
+function haversineDistance(lat1, lng1, lat2, lng2) {
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+    Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
 export const handler = async (event) => {
   console.log("EVENT RECEIVED:", JSON.stringify(event));
 
   try {
     const queryParams = event.queryStringParameters || {};
     const {
-        searchQuery, minPrice, maxPrice, messType, sortBy
+        searchQuery, minPrice, maxPrice, messType, sortBy,
+        lat, lng, maxDistance
     } = queryParams;
     
     // 1. DynamoDB Scan: Get ALL Approved & Available Messes
@@ -67,16 +81,42 @@ export const handler = async (event) => {
 
     console.log(`AFTER FILTERING: ${items.length} mess services remaining.`);
 
-    // 3. Sorting
+    // 3. Location-based distance filtering
+    const hasLocation = lat && lng;
+    const userLat = hasLocation ? parseFloat(lat) : null;
+    const userLng = hasLocation ? parseFloat(lng) : null;
+    const maxDistKm = maxDistance ? parseFloat(maxDistance) : null;
+
+    if (hasLocation) {
+        items = items
+            .map(item => {
+                const itemLat = item.location?.lat;
+                const itemLng = item.location?.lng ?? item.location?.long;
+                if (itemLat == null || itemLng == null) return null;
+                const distance = haversineDistance(userLat, userLng, itemLat, itemLng);
+                return { ...item, distance: Math.round(distance * 10) / 10 };
+            })
+            .filter(item => {
+                if (item === null) return false;
+                if (maxDistKm && item.distance > maxDistKm) return false;
+                return true;
+            });
+    }
+
+    console.log(`AFTER DISTANCE FILTER: ${items.length} mess services remaining.`);
+
+    // 4. Sorting
     if (sortBy === 'price_low_high') {
         items.sort((a, b) => (Number(a.pricing?.monthlyTwoTime) || 0) - (Number(b.pricing?.monthlyTwoTime) || 0));
     } else if (sortBy === 'price_high_low') {
         items.sort((a, b) => (Number(b.pricing?.monthlyTwoTime) || 0) - (Number(a.pricing?.monthlyTwoTime) || 0));
     } else if (sortBy === 'newest_first') {
         items.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    } else if (sortBy === 'distance_closest' && hasLocation) {
+        items.sort((a, b) => (a.distance ?? Infinity) - (b.distance ?? Infinity));
     }
 
-    // 4. Data Transformation (Frontend Compatibility)
+    // 5. Data Transformation (Frontend Compatibility)
     // Frontend 'MessCard' la 'price_per_month' ani 'menu' structure lagte
     const transformedItems = items.map(item => {
         let finalPrice = 0;

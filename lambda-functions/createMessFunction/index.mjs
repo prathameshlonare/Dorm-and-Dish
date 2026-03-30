@@ -54,7 +54,7 @@ export const handler = async (event) => {
         name,
         description: description || null,
         address,
-        location,
+        location: { lat: location.lat, lng: location.lng },
         cover_photo_url: cover_photo_url,
         other_photos_urls: other_photos_urls || [],
         

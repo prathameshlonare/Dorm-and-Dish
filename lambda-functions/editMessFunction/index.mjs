@@ -102,9 +102,18 @@ export const handler = async (event) => {
 
         allowedFields.forEach(field => {
             if (updateData[field] !== undefined) {
-                updateExpressions.push(`#${field} = :${field}`);
-                expressionAttributeNames[`#${field}`] = field;
-                expressionAttributeValues[`:${field}`] = updateData[field];
+                if (field === 'location' && updateData.location) {
+                    updateExpressions.push(`#${field} = :${field}`);
+                    expressionAttributeNames[`#${field}`] = 'location';
+                    expressionAttributeValues[`:${field}`] = {
+                        lat: updateData.location.lat,
+                        lng: updateData.location.lng
+                    };
+                } else {
+                    updateExpressions.push(`#${field} = :${field}`);
+                    expressionAttributeNames[`#${field}`] = field;
+                    expressionAttributeValues[`:${field}`] = updateData[field];
+                }
             }
         });
 

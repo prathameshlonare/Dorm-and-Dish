@@ -5,10 +5,10 @@ import { Input } from '../components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Button } from '../components/ui/button';
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '../components/ui/sheet';
-import { FaFilter, FaBed, FaRupeeSign, FaSearch, FaMapMarkerAlt, FaBars } from 'react-icons/fa';
+import { FaFilter, FaBed, FaRupeeSign, FaSearch, FaMapMarkerAlt, FaBars, FaCrosshairs } from 'react-icons/fa';
 import RoomCard from '../components/listings/RoomCard';
-import { useAuth } from '../context/AuthContext';
 import Pagination from '../components/ui/Pagination';
+import { getUserLocation } from '../utils/distance';
 
 // Debounce Hook (specifically for search)
 const useDebounce = (value, delay) => {
@@ -29,12 +29,10 @@ const useDebounce = (value, delay) => {
 };
 
 // Filter Controls Component (Mobile & Desktop)
-const FilterControls = ({ filters, setFilters, userLocation }) => {
+const FilterControls = ({ filters, setFilters, nearMeActive, onNearMe, onClearNearMe }) => {
     const handleFilterChange = (key, value) => {
         setFilters(prev => ({ ...prev, [key]: value }));
     };
-
-    
 
     return (
         <div className="mb-6">
@@ -49,6 +47,34 @@ const FilterControls = ({ filters, setFilters, userLocation }) => {
                         className="w-full"
                     />
                 </div>
+
+                {/* Near Me Button */}
+                <Button
+                    variant={nearMeActive ? "default" : "outline"}
+                    size="sm"
+                    onClick={nearMeActive ? onClearNearMe : onNearMe}
+                    className={`whitespace-nowrap ${nearMeActive ? 'bg-green-700 hover:bg-green-800' : 'text-green-700 border-green-700 hover:bg-green-50'}`}
+                >
+                    <FaCrosshairs className="mr-1" /> {nearMeActive ? 'Clear' : 'Near Me'}
+                </Button>
+
+                {/* Distance Slider (visible when Near Me is active) */}
+                {nearMeActive && (
+                    <div className="flex items-center gap-2">
+                        <span className="text-sm text-gray-500 whitespace-nowrap">
+                            Within <strong>{filters.maxDistance}</strong> km
+                        </span>
+                        <input
+                            type="range"
+                            min="1"
+                            max="20"
+                            step="1"
+                            value={filters.maxDistance}
+                            onChange={(e) => handleFilterChange('maxDistance', Number(e.target.value))}
+                            className="w-24 accent-green-700"
+                        />
+                    </div>
+                )}
 
                 <div className="flex items-center gap-2">
                     <FaRupeeSign className="text-gray-400" />
@@ -91,10 +117,9 @@ const FilterControls = ({ filters, setFilters, userLocation }) => {
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="newest_first">Newest First</SelectItem>
-                            <SelectItem value="oldest_first">Oldest First</SelectItem>
                             <SelectItem value="price_low_high">Price: Low to High</SelectItem>
                             <SelectItem value="price_high_low">Price: High to Low</SelectItem>
-                            {userLocation && <SelectItem value="distance_closest">Distance: Closest First</SelectItem>}
+                            {nearMeActive && <SelectItem value="distance_closest">Distance: Closest First</SelectItem>}
                         </SelectContent>
                     </Select>
                 </div>
@@ -124,9 +149,19 @@ const FilterControls = ({ filters, setFilters, userLocation }) => {
             {/* Mobile Filters */}
             <div className="md:hidden">
                 <div className="flex items-center justify-between mb-4">
+                    {/* Near Me button (mobile) */}
+                    <Button
+                        variant={nearMeActive ? "default" : "outline"}
+                        size="sm"
+                        onClick={nearMeActive ? onClearNearMe : onNearMe}
+                        className={nearMeActive ? 'bg-green-700 hover:bg-green-800' : 'text-green-700 border-green-700'}
+                    >
+                        <FaCrosshairs className="mr-1" /> {nearMeActive ? 'Clear' : 'Near Me'}
+                    </Button>
+
                     <Sheet>
                         <SheetTrigger asChild>
-                            <Button variant="outline" className="w-full">
+                            <Button variant="outline" className="ml-2">
                                 <FaFilter className="mr-2" /> Filters
                             </Button>
                         </SheetTrigger>
@@ -142,6 +177,24 @@ const FilterControls = ({ filters, setFilters, userLocation }) => {
                                         onChange={(e) => handleFilterChange('searchQuery', e.target.value)}
                                     />
                                 </div>
+
+                                {/* Distance Slider (mobile) */}
+                                {nearMeActive && (
+                                    <div>
+                                        <label className="block text-sm font-medium mb-1">
+                                            Distance: Within {filters.maxDistance} km
+                                        </label>
+                                        <input
+                                            type="range"
+                                            min="1"
+                                            max="20"
+                                            step="1"
+                                            value={filters.maxDistance}
+                                            onChange={(e) => handleFilterChange('maxDistance', Number(e.target.value))}
+                                            className="w-full accent-green-700"
+                                        />
+                                    </div>
+                                )}
 
                                 <div className="grid grid-cols-2 gap-4">
                                     <div>
@@ -187,10 +240,9 @@ const FilterControls = ({ filters, setFilters, userLocation }) => {
                                         </SelectTrigger>
                                         <SelectContent>
                                             <SelectItem value="newest_first">Newest First</SelectItem>
-                                            <SelectItem value="oldest_first">Oldest First</SelectItem>
                                             <SelectItem value="price_low_high">Price: Low to High</SelectItem>
                                             <SelectItem value="price_high_low">Price: High to Low</SelectItem>
-                                            {userLocation && <SelectItem value="distance_closest">Distance: Closest First</SelectItem>}
+                                            {nearMeActive && <SelectItem value="distance_closest">Distance: Closest First</SelectItem>}
                                         </SelectContent>
                                     </Select>
                                 </div>
@@ -211,25 +263,42 @@ const RoomsPage = ({ headerContent }) => {
     const [rooms, setRooms] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [nearMeActive, setNearMeActive] = useState(false);
 
     const [filters, setFilters] = useState({
-        searchQuery: '', // This will be debounced
+        searchQuery: '',
         minPrice: '',
         maxPrice: '',
         gender: 'any',
         roomType: 'all',
         sortBy: 'newest_first',
         availableOnly: false,
-        // Location-based search filters
         userLat: null,
         userLng: null,
-        maxDistance: 5, // Default 5km
+        maxDistance: 5,
     });
 
-    const { user } = useAuth(); // Get user context
-    const [userLocation, setUserLocation] = useState(null);
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 12;
+
+    // Near Me handler — get browser location
+    const handleNearMe = async () => {
+        try {
+            const loc = await getUserLocation();
+            setFilters(prev => ({ ...prev, userLat: loc.lat, userLng: loc.lng }));
+            setNearMeActive(true);
+        } catch (err) {
+            alert(err.message || 'Could not get your location. Please try again.');
+        }
+    };
+
+    const handleClearNearMe = () => {
+        setFilters(prev => ({ ...prev, userLat: null, userLng: null }));
+        setNearMeActive(false);
+        if (filters.sortBy === 'distance_closest') {
+            setFilters(prev => ({ ...prev, sortBy: 'newest_first' }));
+        }
+    };
 
     // Filter rooms based on availability
     const displayedRooms = filters.availableOnly 
@@ -251,39 +320,24 @@ const RoomsPage = ({ headerContent }) => {
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
-    // Get user's location from their profile (assuming it's stored)
-    useEffect(() => {
-        if (user?.profile?.college_location) {
-            setUserLocation({
-                lat: user.profile.college_location.lat,
-                lng: user.profile.college_location.lng
-            });
-        } else if (user?.profile?.current_location) {
-            setUserLocation({
-                lat: user.profile.current_location.lat,
-                lng: user.profile.current_location.lng
-            });
-        }
-    }, [user]);
+    // Debounced searchQuery
+    const debouncedSearchQuery = useDebounce(filters.searchQuery, 500);
 
-    // Debounced searchQuery (only this value is debounced)
-    const debouncedSearchQuery = useDebounce(filters.searchQuery, 500); // 500ms delay
-
-    // Memoized filters object (excluding searchQuery which is debounced)
+    // Memoized filters for fetch dependency
     const memoizedFilters = useMemo(() => {
         return {
-            searchQuery: debouncedSearchQuery, // Use debounced value
+            search: debouncedSearchQuery,
             minPrice: filters.minPrice,
             maxPrice: filters.maxPrice,
             gender: filters.gender,
             roomType: filters.roomType,
             sortBy: filters.sortBy,
-            userLat: filters.userLat,
-            userLng: filters.userLng,
-            maxDistance: filters.maxDistance,
+            lat: filters.userLat,
+            lng: filters.userLng,
+            maxDistance: filters.userLat ? filters.maxDistance : null,
         };
     }, [
-        debouncedSearchQuery, // Dependency: when this changes, memoizedFilters recalculates
+        debouncedSearchQuery,
         filters.minPrice,
         filters.maxPrice,
         filters.gender,
@@ -294,12 +348,12 @@ const RoomsPage = ({ headerContent }) => {
         filters.maxDistance
     ]);
 
-    // Fetch rooms effect - runs once on mount
+    // Fetch rooms — passes filters to backend API
     useEffect(() => {
         const fetchRooms = async () => {
             setLoading(true);
             try {
-                const results = await getRooms();
+                const results = await getRooms(memoizedFilters);
                 setRooms(results || []);
             } catch (err) {
                 setError('Failed to fetch rooms. Please try again later.');
@@ -310,7 +364,7 @@ const RoomsPage = ({ headerContent }) => {
         };
 
         fetchRooms();
-    }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [memoizedFilters]);
 
     return (
         <div className="min-h-screen bg-gray-50">
@@ -329,13 +383,16 @@ const RoomsPage = ({ headerContent }) => {
             </div>
             
             <div className="container mx-auto px-4 py-8">
-                <FilterControls filters={filters} setFilters={setFilters} userLocation={userLocation} />
+                <FilterControls filters={filters} setFilters={setFilters} nearMeActive={nearMeActive} onNearMe={handleNearMe} onClearNearMe={handleClearNearMe} />
 
                 {/* Results count */}
                 {displayedRooms.length > 0 && !loading && (
                     <div className="mb-4 flex justify-between items-center">
                         <p className="text-gray-600">
                             Showing <span className="font-semibold">{displayedRooms.length}</span> properties
+                            {nearMeActive && (
+                                <span className="text-green-700 ml-1">within {filters.maxDistance} km</span>
+                            )}
                         </p>
                         <Button variant="outline" className="text-green-700 hover:text-green-800 border-green-700">
                             <FaFilter className="mr-2" /> Advanced Filters
@@ -403,18 +460,21 @@ const RoomsPage = ({ headerContent }) => {
                         <p className="text-gray-600 mb-4">
                             Try adjusting your filters to find what you're looking for.
                         </p>
-                        <Button onClick={() => setFilters({
-                            searchQuery: '',
-                            minPrice: '',
-                            maxPrice: '',
-                            gender: 'any',
-                            roomType: 'all',
-                            sortBy: 'newest_first',
-                            availableOnly: false,
-                            userLat: null,
-                            userLng: null,
-                            maxDistance: 5,
-                        })}>
+                        <Button onClick={() => {
+                            setFilters({
+                                searchQuery: '',
+                                minPrice: '',
+                                maxPrice: '',
+                                gender: 'any',
+                                roomType: 'all',
+                                sortBy: 'newest_first',
+                                availableOnly: false,
+                                userLat: null,
+                                userLng: null,
+                                maxDistance: 5,
+                            });
+                            setNearMeActive(false);
+                        }}>
                             Reset Filters
                         </Button>
                     </div>

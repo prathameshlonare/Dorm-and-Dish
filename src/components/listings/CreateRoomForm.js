@@ -257,7 +257,7 @@ const removeOtherPhoto = (indexToRemove) => {
                 description,
                 address,
                 facilities: selectedFacilities,
-                location: { lat: location.lat, long: location.lng },
+                location: { lat: location.lat, lng: location.lng },
                 cover_photo_url: finalCoverUrl,
                 other_photos_urls: finalOtherUrls,
                 gender,

@@ -110,6 +110,11 @@ const RoomCard = ({ room, showAvailability = false }) => {
                                 ? location
                                 : "Near University Campus"}
                     </span>
+                    {room.distance !== undefined && room.distance !== null && (
+                        <Badge variant="outline" className="ml-1 py-0.5 px-1.5 text-xs whitespace-nowrap flex-shrink-0 text-green-700 border-green-300">
+                            {room.distance} km
+                        </Badge>
+                    )}
                 </div>
 
                 {/* Room Type and Key Feature */}

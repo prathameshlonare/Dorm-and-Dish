@@ -1,7 +1,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import { Link } from 'react-router-dom';
-import { FaLeaf, FaDrumstickBite, FaUtensils } from 'react-icons/fa';
+import { FaLeaf, FaDrumstickBite, FaUtensils, FaMapMarkerAlt } from 'react-icons/fa';
 
 // Shadcn components
 import { Card, CardContent } from "../../components/ui/card";
@@ -102,6 +102,14 @@ const MessCard = ({ mess }) => {
                 <p className="text-sm text-gray-600 line-clamp-2 h-[40px]">
                     {description || "No description available."}
                 </p>
+
+                {/* Distance badge */}
+                {mess.distance !== undefined && mess.distance !== null && (
+                    <div className="flex items-center gap-1 text-sm text-green-700">
+                        <FaMapMarkerAlt className="w-3.5 h-3.5" />
+                        <span>{mess.distance} km away</span>
+                    </div>
+                )}
 
                 {/* Mess Type (Icon sobat) */}
                 <div className={cn("flex items-center gap-2 text-sm font-semibold px-3 py-1.5 rounded-md w-fit", messTypeInfo.bg, messTypeInfo.color)}>

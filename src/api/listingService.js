@@ -80,12 +80,30 @@ async function apiRequest(httpMethod, path, body = null, requireAuth = true) {
 }
 
 // ===== PUBLIC GET REQUESTS (no auth required) =====
-export const getRooms = () => {
-    return apiRequest('GET', '/rooms', null, false);
+export const getRooms = (filters = {}) => {
+    const params = new URLSearchParams();
+    const skipDefaults = { roomType: 'all', gender: 'any', messType: 'all' };
+    Object.entries(filters).forEach(([key, value]) => {
+        if (value !== null && value !== undefined && value !== '' && value !== skipDefaults[key]) {
+            params.append(key, value);
+        }
+    });
+    const queryString = params.toString();
+    const path = queryString ? `/rooms?${queryString}` : '/rooms';
+    return apiRequest('GET', path, null, false);
 };
 
-export const getMess = () => {
-    return apiRequest('GET', '/mess', null, false);
+export const getMess = (filters = {}) => {
+    const params = new URLSearchParams();
+    const skipDefaults = { roomType: 'all', gender: 'any', messType: 'all' };
+    Object.entries(filters).forEach(([key, value]) => {
+        if (value !== null && value !== undefined && value !== '' && value !== skipDefaults[key]) {
+            params.append(key, value);
+        }
+    });
+    const queryString = params.toString();
+    const path = queryString ? `/mess?${queryString}` : '/mess';
+    return apiRequest('GET', path, null, false);
 };
 
 export const getItemById = (itemType, itemId) => {

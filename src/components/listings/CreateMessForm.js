@@ -561,7 +561,7 @@ const removeOtherPhoto = (indexToRemove) => {
                 price_per_month: Number(fullTiffin2TimePrice),
                 description,
                 address,
-                location: { lat: location.lat, long: location.lng },
+                location: { lat: location.lat, lng: location.lng },
                 menu: menuData,
                 pricing: pricingData,
                 cover_photo_url: finalCoverUrl,

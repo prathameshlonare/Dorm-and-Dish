@@ -52,7 +52,7 @@ export const handler = async (event) => {
                 rent: Number(rent),
                 description: description || null,
                 address,
-                location: { lat: location.lat, lng: location.long },
+                location: { lat: location.lat, lng: location.lng },
                 cover_photo_url: cover_photo_url,
                 other_photos_urls: other_photos_urls || [],
                 
