@@ -29,7 +29,7 @@ const useDebounce = (value, delay) => {
 };
 
 // Filter Controls Component (Mobile & Desktop)
-const FilterControls = ({ filters, setFilters, nearMeActive, onNearMe, onClearNearMe }) => {
+const FilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNearMe, onClearNearMe }) => {
     const handleFilterChange = (key, value) => {
         setFilters(prev => ({ ...prev, [key]: value }));
     };
@@ -53,9 +53,15 @@ const FilterControls = ({ filters, setFilters, nearMeActive, onNearMe, onClearNe
                     variant={nearMeActive ? "default" : "outline"}
                     size="sm"
                     onClick={nearMeActive ? onClearNearMe : onNearMe}
+                    disabled={nearMeLoading}
                     className={`whitespace-nowrap ${nearMeActive ? 'bg-green-700 hover:bg-green-800' : 'text-green-700 border-green-700 hover:bg-green-50'}`}
                 >
-                    <FaCrosshairs className="mr-1" /> {nearMeActive ? 'Clear' : 'Near Me'}
+                    {nearMeLoading ? (
+                        <span className="mr-1 inline-block h-4 w-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                    ) : (
+                        <FaCrosshairs className="mr-1" />
+                    )}
+                    {nearMeLoading ? 'Locating...' : nearMeActive ? 'Clear' : 'Near Me'}
                 </Button>
 
                 {/* Distance Slider (visible when Near Me is active) */}
@@ -154,9 +160,15 @@ const FilterControls = ({ filters, setFilters, nearMeActive, onNearMe, onClearNe
                         variant={nearMeActive ? "default" : "outline"}
                         size="sm"
                         onClick={nearMeActive ? onClearNearMe : onNearMe}
+                        disabled={nearMeLoading}
                         className={nearMeActive ? 'bg-green-700 hover:bg-green-800' : 'text-green-700 border-green-700'}
                     >
-                        <FaCrosshairs className="mr-1" /> {nearMeActive ? 'Clear' : 'Near Me'}
+                        {nearMeLoading ? (
+                            <span className="mr-1 inline-block h-4 w-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                        ) : (
+                            <FaCrosshairs className="mr-1" />
+                        )}
+                        {nearMeLoading ? 'Locating...' : nearMeActive ? 'Clear' : 'Near Me'}
                     </Button>
 
                     <Sheet>
@@ -264,6 +276,7 @@ const RoomsPage = ({ headerContent }) => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [nearMeActive, setNearMeActive] = useState(false);
+    const [nearMeLoading, setNearMeLoading] = useState(false);
 
     const [filters, setFilters] = useState({
         searchQuery: '',
@@ -283,29 +296,28 @@ const RoomsPage = ({ headerContent }) => {
 
     // Near Me handler — get browser location
     const handleNearMe = async () => {
+        setNearMeLoading(true);
         try {
             const loc = await getUserLocation();
             setFilters(prev => ({ ...prev, userLat: loc.lat, userLng: loc.lng }));
             setNearMeActive(true);
         } catch (err) {
             alert(err.message || 'Could not get your location. Please try again.');
+        } finally {
+            setNearMeLoading(false);
         }
     };
 
     const handleClearNearMe = () => {
-        setFilters(prev => ({ ...prev, userLat: null, userLng: null }));
+        setFilters(prev => ({ ...prev, userLat: null, userLng: null, maxDistance: 5, sortBy: 'newest_first' }));
         setNearMeActive(false);
-        if (filters.sortBy === 'distance_closest') {
-            setFilters(prev => ({ ...prev, sortBy: 'newest_first' }));
-        }
     };
 
     // Filter rooms based on availability
     const displayedRooms = filters.availableOnly 
         ? rooms.filter(room => {
-            const isBooked = room.is_available === false || room.is_available === 'false' || 
-                            room.availability === false || room.availability === 'false';
-            return !isBooked;
+            const isAvailable = room.availability !== false && room.availability !== 'false';
+            return isAvailable;
         })
         : rooms;
 
@@ -322,6 +334,7 @@ const RoomsPage = ({ headerContent }) => {
 
     // Debounced searchQuery
     const debouncedSearchQuery = useDebounce(filters.searchQuery, 500);
+    const debouncedMaxDistance = useDebounce(filters.maxDistance, 300);
 
     // Memoized filters for fetch dependency
     const memoizedFilters = useMemo(() => {
@@ -334,7 +347,7 @@ const RoomsPage = ({ headerContent }) => {
             sortBy: filters.sortBy,
             lat: filters.userLat,
             lng: filters.userLng,
-            maxDistance: filters.userLat ? filters.maxDistance : null,
+            maxDistance: filters.userLat ? debouncedMaxDistance : null,
         };
     }, [
         debouncedSearchQuery,
@@ -345,7 +358,7 @@ const RoomsPage = ({ headerContent }) => {
         filters.sortBy,
         filters.userLat,
         filters.userLng,
-        filters.maxDistance
+        debouncedMaxDistance
     ]);
 
     // Fetch rooms — passes filters to backend API
@@ -383,7 +396,7 @@ const RoomsPage = ({ headerContent }) => {
             </div>
             
             <div className="container mx-auto px-4 py-8">
-                <FilterControls filters={filters} setFilters={setFilters} nearMeActive={nearMeActive} onNearMe={handleNearMe} onClearNearMe={handleClearNearMe} />
+                <FilterControls filters={filters} setFilters={setFilters} nearMeActive={nearMeActive} nearMeLoading={nearMeLoading} onNearMe={handleNearMe} onClearNearMe={handleClearNearMe} />
 
                 {/* Results count */}
                 {displayedRooms.length > 0 && !loading && (

@@ -82,7 +82,7 @@ async function apiRequest(httpMethod, path, body = null, requireAuth = true) {
 // ===== PUBLIC GET REQUESTS (no auth required) =====
 export const getRooms = (filters = {}) => {
     const params = new URLSearchParams();
-    const skipDefaults = { roomType: 'all', gender: 'any', messType: 'all' };
+    const skipDefaults = { roomType: 'all', gender: 'any', messType: 'all', sortBy: 'newest_first' };
     Object.entries(filters).forEach(([key, value]) => {
         if (value !== null && value !== undefined && value !== '' && value !== skipDefaults[key]) {
             params.append(key, value);
@@ -95,7 +95,7 @@ export const getRooms = (filters = {}) => {
 
 export const getMess = (filters = {}) => {
     const params = new URLSearchParams();
-    const skipDefaults = { roomType: 'all', gender: 'any', messType: 'all' };
+    const skipDefaults = { roomType: 'all', gender: 'any', messType: 'all', sortBy: 'newest_first' };
     Object.entries(filters).forEach(([key, value]) => {
         if (value !== null && value !== undefined && value !== '' && value !== skipDefaults[key]) {
             params.append(key, value);

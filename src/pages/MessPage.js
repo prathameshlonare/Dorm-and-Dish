@@ -29,7 +29,7 @@ const useDebounce = (value, delay) => {
 };
 
 // Filter Controls Component
-const MessFilterControls = ({ filters, setFilters, nearMeActive, onNearMe, onClearNearMe }) => {
+const MessFilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNearMe, onClearNearMe }) => {
     const handleFilterChange = (key, value) => {
         setFilters(prev => ({ ...prev, [key]: value }));
     };
@@ -53,9 +53,15 @@ const MessFilterControls = ({ filters, setFilters, nearMeActive, onNearMe, onCle
                     variant={nearMeActive ? "default" : "outline"}
                     size="sm"
                     onClick={nearMeActive ? onClearNearMe : onNearMe}
+                    disabled={nearMeLoading}
                     className={`whitespace-nowrap ${nearMeActive ? 'bg-green-700 hover:bg-green-800' : 'text-green-700 border-green-700 hover:bg-green-50'}`}
                 >
-                    <FaCrosshairs className="mr-1" /> {nearMeActive ? 'Clear' : 'Near Me'}
+                    {nearMeLoading ? (
+                        <span className="mr-1 inline-block h-4 w-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                    ) : (
+                        <FaCrosshairs className="mr-1" />
+                    )}
+                    {nearMeLoading ? 'Locating...' : nearMeActive ? 'Clear' : 'Near Me'}
                 </Button>
 
                 {/* Distance Slider */}
@@ -127,9 +133,15 @@ const MessFilterControls = ({ filters, setFilters, nearMeActive, onNearMe, onCle
                         variant={nearMeActive ? "default" : "outline"}
                         size="sm"
                         onClick={nearMeActive ? onClearNearMe : onNearMe}
+                        disabled={nearMeLoading}
                         className={nearMeActive ? 'bg-green-700 hover:bg-green-800' : 'text-green-700 border-green-700'}
                     >
-                        <FaCrosshairs className="mr-1" /> {nearMeActive ? 'Clear' : 'Near Me'}
+                        {nearMeLoading ? (
+                            <span className="mr-1 inline-block h-4 w-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                        ) : (
+                            <FaCrosshairs className="mr-1" />
+                        )}
+                        {nearMeLoading ? 'Locating...' : nearMeActive ? 'Clear' : 'Near Me'}
                     </Button>
 
                     <Sheet>
@@ -204,6 +216,7 @@ const MessPage = ({ headerContent }) => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [nearMeActive, setNearMeActive] = useState(false);
+    const [nearMeLoading, setNearMeLoading] = useState(false);
 
     const [filters, setFilters] = useState({
         searchQuery: '',
@@ -221,12 +234,15 @@ const MessPage = ({ headerContent }) => {
 
     // Near Me handler
     const handleNearMe = async () => {
+        setNearMeLoading(true);
         try {
             const loc = await getUserLocation();
             setFilters(prev => ({ ...prev, userLat: loc.lat, userLng: loc.lng }));
             setNearMeActive(true);
         } catch (err) {
             alert(err.message || 'Could not get your location. Please try again.');
+        } finally {
+            setNearMeLoading(false);
         }
     };
 
@@ -248,6 +264,7 @@ const MessPage = ({ headerContent }) => {
 
     // Debounced search query
     const debouncedSearchQuery = useDebounce(filters.searchQuery, 500);
+    const debouncedMaxDistance = useDebounce(filters.maxDistance, 300);
 
     // Memoized filters for fetch dependency
     const memoizedFilters = useMemo(() => ({
@@ -258,7 +275,7 @@ const MessPage = ({ headerContent }) => {
         sortBy: filters.sortBy,
         lat: filters.userLat,
         lng: filters.userLng,
-        maxDistance: filters.userLat ? filters.maxDistance : null,
+        maxDistance: filters.userLat ? debouncedMaxDistance : null,
     }), [
         debouncedSearchQuery,
         filters.minPrice,
@@ -267,7 +284,7 @@ const MessPage = ({ headerContent }) => {
         filters.sortBy,
         filters.userLat,
         filters.userLng,
-        filters.maxDistance
+        debouncedMaxDistance
     ]);
 
     // Fetch messes — passes filters to backend API
@@ -307,7 +324,7 @@ const MessPage = ({ headerContent }) => {
             </div>
 
             <div className="container mx-auto px-4 py-8">
-                <MessFilterControls filters={filters} setFilters={setFilters} nearMeActive={nearMeActive} onNearMe={handleNearMe} onClearNearMe={handleClearNearMe} />
+                <MessFilterControls filters={filters} setFilters={setFilters} nearMeActive={nearMeActive} nearMeLoading={nearMeLoading} onNearMe={handleNearMe} onClearNearMe={handleClearNearMe} />
 
                 <div className="flex justify-between items-center mb-4">
                     <p className="text-gray-600">

@@ -6,6 +6,7 @@ A comprehensive cloud-based web application designed to help students find safe,
 
 ### For Students
 - **Search & Discovery**: Find rooms and mess services with advanced filtering by location, price, facilities, and availability
+- **Location-Based Search**: "Near Me" button with browser geolocation and IP-based fallback; filter listings within 1-20 km radius, sort by closest distance
 - **Interactive Maps**: Google Maps integration for visual location search and neighborhood exploration
 - **Booking System**: Secure reservation system for rooms and mess plans
 - **Owner Contact**: Connect with service providers after booking confirmation
@@ -216,6 +217,8 @@ student-accommodation-finder/
 │   │   └── AuthContext.js           # Authentication context
 │   ├── lib/                         # Utility libraries
 │   │   └── utils.js                 # Helper functions
+│   ├── utils/                       # Utility functions
+│   │   └── distance.js              # Haversine distance + geolocation helpers
 │   ├── pages/                       # Page components
 │   │   ├── HomePage.js               # Landing page
 │   │   ├── LoginPage.js             # Authentication
@@ -262,7 +265,35 @@ Frontend (React) → API Gateway → Lambda Functions → DynamoDB
                  Amazon S3 (File Storage)
 ```
 
+### Location-Based Search Architecture
+```
+User clicks "Near Me" → Browser Geolocation API
+                            ↓ (if denied/unavailable)
+                        IP-based Fallback (ip-api.com)
+                            ↓
+                    { lat, lng } → Frontend State
+                            ↓
+                    GET /rooms?lat=19.96&lng=79.30&maxDistance=5
+                            ↓
+                    Lambda: Haversine distance calculation for each item
+                            ↓
+                    Filter + Sort by distance → Return with `distance` field
+                            ↓
+                    Frontend: Show distance badge on cards ("0.3 km away")
+```
+
+**Geolocation Flow:**
+1. **Primary**: Browser `navigator.geolocation` API (street-level accuracy)
+2. **Fallback**: IP-based geolocation via `ip-api.com` (city-level accuracy, no permission needed)
+3. **Distance Calculation**: Haversine formula, computed in Lambda alongside existing JS filters
+
 ### Key Components
+
+#### distance.js (src/utils/)
+Geolocation and distance utility:
+- **haversineDistance(lat1, lng1, lat2, lng2)**: Calculates distance in km between two coordinates
+- **getUserLocation()**: Gets user's current location via browser geolocation with IP-based fallback
+- **getLocationByIP()**: IP-based geolocation fallback using ip-api.com (city-level accuracy)
 
 #### AuthContext.js
 Centralized authentication state management handling:
@@ -349,10 +380,17 @@ npm run eject    # Eject from Create React App (irreversible)
 | title | String | Room listing title |
 | description | String | Detailed description |
 | rent | Number | Monthly rent amount |
-| location | String | Address/area |
-| facilities | String | Available facilities |
+| address | String | Full text address |
+| location | Map `{lat, lng}` | Geocoordinates for location-based search |
+| cover_photo_url | String | Cover image S3 URL |
+| other_photos_urls | String Array | Additional image S3 URLs |
+| facilities | String Array | Available facilities (e.g. wifi, electricity) |
+| gender | String | boys/girls/any |
+| roomType | String | single/double/triple |
+| bathroom | String | attached/shared |
+| lightBillIncluded | Boolean | Whether electricity bill is in rent |
 | availability | Boolean | Current availability |
-| images | String Array | Image URLs |
+| status | String | pending/approved/rejected |
 | created_at | Timestamp | Listing creation date |
 
 ### Mess Table
@@ -361,10 +399,16 @@ npm run eject    # Eject from Create React App (irreversible)
 | mess_id | String (PK) | Unique mess identifier |
 | owner_id | String (FK) | Owner's user ID |
 | name | String | Mess service name |
-| menu | String | Menu details |
-| price_per_month | Number | Monthly cost |
-| location | String | Service location |
+| description | String | Detailed description |
+| address | String | Full text address |
+| location | Map `{lat, lng}` | Geocoordinates for location-based search |
+| cover_photo_url | String | Cover image S3 URL |
+| other_photos_urls | String Array | Additional image S3 URLs |
+| messType | String | veg/both |
+| menu | Map | Menu details `{type, vegItems[], nonVegItems[], nonVegDays[]}` |
+| pricing | Map | Monthly pricing `{monthlyTwoTime, monthlyOneTime}` |
 | availability | Boolean | Current availability |
+| status | String | pending/approved/rejected |
 | created_at | Timestamp | Listing creation date |
 
 ### Bookings Table
@@ -625,22 +669,48 @@ POST /auth/logout
 
 ### Room Management
 ```
-GET /rooms                    # List all rooms
-GET /rooms/:id               # Get room details
-POST /rooms                  # Create room listing
-PUT /rooms/:id               # Update room
-DELETE /rooms/:id            # Delete room
-GET /rooms/search            # Search rooms with filters
+GET /rooms                    # List all rooms (with optional filters)
+GET /rooms/:id                # Get room details
+POST /rooms                   # Create room listing
+PUT /rooms/edit               # Update room
+DELETE /rooms/:id             # Delete room
 ```
+
+**GET /rooms Query Parameters:**
+| Param | Type | Description |
+|-------|------|-------------|
+| search | String | Search by title or address |
+| minPrice | Number | Minimum rent filter |
+| maxPrice | Number | Maximum rent filter |
+| gender | String | boys/girls/any |
+| roomType | String | single/double/triple (comma-separated) |
+| bathroom | String | attached/shared |
+| lightBillIncluded | Boolean | true/false |
+| sortBy | String | newest_first/price_low_high/price_high_low/distance_closest |
+| lat | Number | User latitude (for distance filtering) |
+| lng | Number | User longitude (for distance filtering) |
+| maxDistance | Number | Max distance in km (requires lat & lng) |
 
 ### Mess Management
 ```
-GET /mess                    # List all mess services
-GET /mess/:id               # Get mess details
-POST /mess                  # Create mess listing
-PUT /mess/:id               # Update mess
-DELETE /mess/:id            # Delete mess
+GET /mess                     # List all mess services (with optional filters)
+GET /mess/:id                 # Get mess details
+POST /mess                    # Create mess listing
+PUT /mess/edit                # Update mess
+DELETE /mess/:id              # Delete mess
 ```
+
+**GET /mess Query Parameters:**
+| Param | Type | Description |
+|-------|------|-------------|
+| searchQuery | String | Search by name or address |
+| minPrice | Number | Minimum price filter |
+| maxPrice | Number | Maximum price filter |
+| messType | String | veg/both |
+| sortBy | String | newest_first/price_low_high/price_high_low/distance_closest |
+| lat | Number | User latitude (for distance filtering) |
+| lng | Number | User longitude (for distance filtering) |
+| maxDistance | Number | Max distance in km (requires lat & lng) |
 
 ### Booking Management
 ```
@@ -701,6 +771,13 @@ For support and queries:
 - **Issues**: [GitHub Issues](https://github.com/your-repo/issues)
 
 ## 🗺️ Roadmap
+
+### Version 1.5 (Completed)
+- [x] Location-based search with "Near Me" feature
+- [x] Distance-based filtering (1-20 km radius)
+- [x] Haversine distance calculation for proximity sorting
+- [x] IP-based geolocation fallback for unsupported browsers
+- [x] Distance badge on room and mess listing cards
 
 ### Version 2.0 (Planned)
 - [ ] Payment gateway integration (Razorpay/AWS Pay)
