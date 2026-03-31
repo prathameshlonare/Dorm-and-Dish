@@ -60,7 +60,7 @@ const ForgotPassword = () => {
         >
             <div className="absolute inset-0 pointer-events-none bg-gradient-to-br from-white/[0.05] to-white/[0.01]" />
 
-            <Card className="w-full max-w-4xl overflow-hidden rounded-2xl shadow-xl border border-gray-200 bg-white flex flex-col md:flex-row min-h-[520px]">
+            <Card className="w-full max-w-4xl overflow-hidden rounded-2xl shadow-xl border border-gray-200 bg-white flex flex-col md:flex-row min-h-[520px] py-0">
                 <div
                     className="md:w-1/2 p-8 md:p-12 rounded-l-2xl flex flex-col justify-center text-white relative bg-cover bg-center bg-no-repeat"
                     style={{ backgroundImage: `url(${backgroundImageUrl})` }}
@@ -110,7 +110,7 @@ const ForgotPassword = () => {
                                         onChange={(e) => setEmail(e.target.value)}
                                         required
                                         placeholder="Enter your registered email"
-                                        className="h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 rounded-lg"
+                                        className="h-10 px-4 py-0 text-sm bg-gray-100 border-gray-300 text-gray-800 rounded-lg"
                                     />
                                 </div>
 
@@ -142,7 +142,7 @@ const ForgotPassword = () => {
                                         onChange={(e) => setVerificationCode(e.target.value)}
                                         required
                                         placeholder="Enter code from your email"
-                                        className="h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 rounded-lg"
+                                        className="h-10 px-4 py-0 text-sm bg-gray-100 border-gray-300 text-gray-800 rounded-lg"
                                     />
                                 </div>
 
@@ -157,7 +157,7 @@ const ForgotPassword = () => {
                                         onChange={(e) => setNewPassword(e.target.value)}
                                         required
                                         placeholder="Enter new password"
-                                        className="h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 rounded-lg"
+                                        className="h-10 px-4 py-0 text-sm bg-gray-100 border-gray-300 text-gray-800 rounded-lg"
                                     />
                                 </div>
 

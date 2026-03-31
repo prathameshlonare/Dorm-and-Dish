@@ -81,7 +81,7 @@ const SignUpPage = () => {
         >
             <div className="absolute inset-0 pointer-events-none bg-gradient-to-br from-white/[0.05] to-white/[0.01]" />
 
-            <Card className="w-full max-w-5xl overflow-hidden rounded-2xl shadow-xl border border-gray-200 bg-white flex flex-col md:flex-row min-h-[520px]">
+            <Card className="w-full max-w-5xl overflow-hidden rounded-2xl shadow-xl border border-gray-200 bg-white flex flex-col md:flex-row min-h-[520px] py-0">
                 <div
                     className="md:w-1/2 p-8 md:p-12 rounded-l-2xl flex flex-col justify-center text-white relative bg-cover bg-center bg-no-repeat"
                     style={{ backgroundImage: `url(${backgroundImageUrl})` }}
@@ -132,7 +132,7 @@ const SignUpPage = () => {
                                             type="text"
                                             value={firstName}
                                             onChange={(e) => setFirstName(e.target.value)}
-                                            className={`h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 rounded-lg ${
+                                            className={`h-10 px-4 py-0 text-sm bg-gray-100 border-gray-300 text-gray-800 rounded-lg ${
                                                 firstName && !validateName(firstName) ? 'border-red-500' : ''
                                             }`}
                                         />
@@ -146,7 +146,7 @@ const SignUpPage = () => {
                                             type="text"
                                             value={lastName}
                                             onChange={(e) => setLastName(e.target.value)}
-                                            className={`h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 rounded-lg ${
+                                            className={`h-10 px-4 py-0 text-sm bg-gray-100 border-gray-300 text-gray-800 rounded-lg ${
                                                 lastName && !validateName(lastName) ? 'border-red-500' : ''
                                             }`}
                                         />
@@ -162,7 +162,7 @@ const SignUpPage = () => {
                                         type="email"
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
-                                        className={`h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 rounded-lg ${
+                                        className={`h-10 px-4 py-0 text-sm bg-gray-100 border-gray-300 text-gray-800 rounded-lg ${
                                             email && !validateEmail(email) ? 'border-red-500' : ''
                                         }`}
                                     />
@@ -178,7 +178,7 @@ const SignUpPage = () => {
                                             type="password"
                                             value={password}
                                             onChange={(e) => setPassword(e.target.value)}
-                                            className="h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 rounded-lg"
+                                            className="h-10 px-4 py-0 text-sm bg-gray-100 border-gray-300 text-gray-800 rounded-lg"
                                         />
                                     </div>
                                     <div>
@@ -190,7 +190,7 @@ const SignUpPage = () => {
                                             type="password"
                                             value={confirmPassword}
                                             onChange={(e) => setConfirmPassword(e.target.value)}
-                                            className={`h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 rounded-lg ${
+                                            className={`h-10 px-4 py-0 text-sm bg-gray-100 border-gray-300 text-gray-800 rounded-lg ${
                                                 confirmPassword && password !== confirmPassword ? 'border-red-500' : ''
                                             }`}
                                         />
@@ -238,7 +238,7 @@ const SignUpPage = () => {
                                         type="text"
                                         value={confirmationCode}
                                         onChange={(e) => setConfirmationCode(e.target.value)}
-                                        className="h-10 px-4 text-sm bg-gray-100 border-gray-300 text-gray-800 rounded-lg"
+                                        className="h-10 px-4 py-0 text-sm bg-gray-100 border-gray-300 text-gray-800 rounded-lg"
                                     />
                                 </div>
 

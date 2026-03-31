@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { getMess } from '../api/listingService';
 import MessCard from '../components/listings/MessCard';
@@ -10,6 +10,7 @@ import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '../components/ui/
 import { FaFilter, FaRupeeSign, FaSearch, FaUtensils, FaCrosshairs } from 'react-icons/fa';
 import Pagination from '../components/ui/Pagination';
 import { getUserLocation } from '../utils/distance';
+import { useLoadScript, Autocomplete } from '@react-google-maps/api';
 
 // ===== 1. Debounce Hook (Navin Add Kela) =====
 const useDebounce = (value, delay) => {
@@ -29,7 +30,7 @@ const useDebounce = (value, delay) => {
 };
 
 // Filter Controls Component
-const MessFilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNearMe, onClearNearMe }) => {
+const MessFilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNearMe, onClearNearMe, onPlaceSelected, onClearSearch, isMapLoaded, autocompleteRef, selectedPlace, setSelectedPlace }) => {
     const handleFilterChange = (key, value) => {
         setFilters(prev => ({ ...prev, [key]: value }));
     };
@@ -38,14 +39,39 @@ const MessFilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, 
         <div className="mb-6">
             {/* Desktop Filters */}
             <div className="hidden md:flex flex-wrap items-center gap-4 p-4 bg-white rounded-xl border border-gray-200 shadow-lg">
-                <div className="flex items-center gap-2 flex-1 min-w-[200px]">
-                    <FaSearch className="text-gray-400" />
-                    <Input
-                        placeholder="Search by name or location..."
-                        value={filters.searchQuery}
-                        onChange={(e) => handleFilterChange('searchQuery', e.target.value)}
-                        className="w-full"
-                    />
+                <div className="flex items-center gap-2 flex-[2] min-w-[320px]">
+                    <FaSearch className="text-gray-400 flex-shrink-0" />
+                    {isMapLoaded ? (
+                        <Autocomplete
+                            onLoad={(ref) => (autocompleteRef.current = ref)}
+                            onPlaceChanged={onPlaceSelected}
+                        >
+                            <Input
+                                placeholder="Search by college, area, or mess name..."
+                                value={selectedPlace || filters.searchQuery}
+                                onChange={(e) => {
+                                    if (selectedPlace) setSelectedPlace('');
+                                    handleFilterChange('searchQuery', e.target.value);
+                                }}
+                                className="w-full"
+                            />
+                        </Autocomplete>
+                    ) : (
+                        <Input
+                            placeholder="Search by name or location..."
+                            value={filters.searchQuery}
+                            onChange={(e) => handleFilterChange('searchQuery', e.target.value)}
+                            className="w-full"
+                        />
+                    )}
+                    {(selectedPlace || filters.searchQuery) && (
+                        <button
+                            onClick={onClearSearch}
+                            className="text-gray-400 hover:text-gray-600 flex-shrink-0"
+                        >
+                            ✕
+                        </button>
+                    )}
                 </div>
 
                 {/* Near Me Button */}
@@ -152,8 +178,24 @@ const MessFilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, 
                             <SheetTitle className="mb-4">Filter Mess Services</SheetTitle>
                             <div className="space-y-4">
                                 <div>
-                                    <label className="block text-sm font-medium mb-1">Search</label>
-                                    <Input placeholder="Name or Location" value={filters.searchQuery} onChange={(e) => handleFilterChange('searchQuery', e.target.value)} />
+                                    <label className="block text-sm font-medium mb-1">Search College/Area/Name</label>
+                                    {isMapLoaded ? (
+                                        <Autocomplete
+                                            onLoad={(ref) => (autocompleteRef.current = ref)}
+                                            onPlaceChanged={onPlaceSelected}
+                                        >
+                                            <Input
+                                                placeholder="Search by college, area, or name..."
+                                                value={selectedPlace || filters.searchQuery}
+                                                onChange={(e) => {
+                                                    if (selectedPlace) setSelectedPlace('');
+                                                    handleFilterChange('searchQuery', e.target.value);
+                                                }}
+                                            />
+                                        </Autocomplete>
+                                    ) : (
+                                        <Input placeholder="Name or Location" value={filters.searchQuery} onChange={(e) => handleFilterChange('searchQuery', e.target.value)} />
+                                    )}
                                 </div>
 
                                 {/* Distance Slider (mobile) */}
@@ -211,12 +253,21 @@ const MessFilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, 
     );
 };
 
+const libraries = ['places'];
+
 const MessPage = ({ headerContent }) => {
     const [messes, setMesses] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [nearMeActive, setNearMeActive] = useState(false);
     const [nearMeLoading, setNearMeLoading] = useState(false);
+    const [selectedPlace, setSelectedPlace] = useState('');
+    const autocompleteRef = useRef(null);
+
+    const { isLoaded: isMapLoaded } = useLoadScript({
+        googleMapsApiKey: process.env.REACT_APP_GOOGLE_MAPS_API_KEY,
+        libraries,
+    });
 
     const [filters, setFilters] = useState({
         searchQuery: '',
@@ -247,8 +298,36 @@ const MessPage = ({ headerContent }) => {
     };
 
     const handleClearNearMe = () => {
-        setFilters(prev => ({ ...prev, userLat: null, userLng: null, sortBy: 'newest_first' }));
+        setSelectedPlace('');
+        setFilters(prev => ({ ...prev, userLat: null, userLng: null, sortBy: 'newest_first', maxDistance: 5 }));
         setNearMeActive(false);
+    };
+
+    // Google Places Autocomplete — location-based search by place name
+    const handlePlaceSelected = () => {
+        const place = autocompleteRef.current?.getPlace();
+        if (place && place.geometry) {
+            const placeName = place.formatted_address || place.name || '';
+            setSelectedPlace(placeName);
+            setFilters(prev => ({
+                ...prev,
+                searchQuery: '',
+                userLat: place.geometry.location.lat(),
+                userLng: place.geometry.location.lng(),
+            }));
+            setNearMeActive(true);
+        }
+    };
+
+    // Clear search input (both text and place-based)
+    const handleClearSearch = () => {
+        setSelectedPlace('');
+        if (nearMeActive) {
+            setFilters(prev => ({ ...prev, searchQuery: '', userLat: null, userLng: null, maxDistance: 5, sortBy: 'newest_first' }));
+            setNearMeActive(false);
+        } else {
+            setFilters(prev => ({ ...prev, searchQuery: '' }));
+        }
     };
 
     // Paginate messes
@@ -268,7 +347,7 @@ const MessPage = ({ headerContent }) => {
 
     // Memoized filters for fetch dependency
     const memoizedFilters = useMemo(() => ({
-        searchQuery: debouncedSearchQuery,
+        searchQuery: (nearMeActive && selectedPlace) ? '' : debouncedSearchQuery,
         minPrice: filters.minPrice,
         maxPrice: filters.maxPrice,
         messType: filters.messType,
@@ -284,7 +363,9 @@ const MessPage = ({ headerContent }) => {
         filters.sortBy,
         filters.userLat,
         filters.userLng,
-        debouncedMaxDistance
+        debouncedMaxDistance,
+        nearMeActive,
+        selectedPlace
     ]);
 
     // Fetch messes — passes filters to backend API
@@ -324,7 +405,7 @@ const MessPage = ({ headerContent }) => {
             </div>
 
             <div className="container mx-auto px-4 py-8">
-                <MessFilterControls filters={filters} setFilters={setFilters} nearMeActive={nearMeActive} nearMeLoading={nearMeLoading} onNearMe={handleNearMe} onClearNearMe={handleClearNearMe} />
+                <MessFilterControls filters={filters} setFilters={setFilters} nearMeActive={nearMeActive} nearMeLoading={nearMeLoading} onNearMe={handleNearMe} onClearNearMe={handleClearNearMe} onPlaceSelected={handlePlaceSelected} onClearSearch={handleClearSearch} isMapLoaded={isMapLoaded} autocompleteRef={autocompleteRef} selectedPlace={selectedPlace} setSelectedPlace={setSelectedPlace} />
 
                 <div className="flex justify-between items-center mb-4">
                     <p className="text-gray-600">
@@ -387,6 +468,7 @@ const MessPage = ({ headerContent }) => {
                         <Button onClick={() => {
                             setFilters({ searchQuery: '', minPrice: '', maxPrice: '', messType: 'all', sortBy: 'newest_first', userLat: null, userLng: null, maxDistance: 5 });
                             setNearMeActive(false);
+                            setSelectedPlace('');
                         }}>Reset Filters</Button>
                     </div>
                 )}

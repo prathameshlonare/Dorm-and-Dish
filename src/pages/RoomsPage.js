@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { getRooms } from '../api/listingService';
 import { Input } from '../components/ui/input';
@@ -9,6 +9,7 @@ import { FaFilter, FaBed, FaRupeeSign, FaSearch, FaMapMarkerAlt, FaBars, FaCross
 import RoomCard from '../components/listings/RoomCard';
 import Pagination from '../components/ui/Pagination';
 import { getUserLocation } from '../utils/distance';
+import { useLoadScript, Autocomplete } from '@react-google-maps/api';
 
 // Debounce Hook (specifically for search)
 const useDebounce = (value, delay) => {
@@ -29,7 +30,7 @@ const useDebounce = (value, delay) => {
 };
 
 // Filter Controls Component (Mobile & Desktop)
-const FilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNearMe, onClearNearMe }) => {
+const FilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNearMe, onClearNearMe, onPlaceSelected, onClearSearch, isMapLoaded, autocompleteRef, selectedPlace, setSelectedPlace }) => {
     const handleFilterChange = (key, value) => {
         setFilters(prev => ({ ...prev, [key]: value }));
     };
@@ -38,14 +39,39 @@ const FilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNe
         <div className="mb-6">
             {/* Desktop Filters */}
             <div className="hidden md:flex flex-wrap items-center gap-4 p-4 bg-white rounded-xl border border-gray-200 shadow-sm">
-                <div className="flex items-center gap-2 flex-1 min-w-[250px]">
-                    <FaSearch className="text-gray-400" />
-                    <Input
-                        placeholder="Search by location or room title..."
-                        value={filters.searchQuery}
-                        onChange={(e) => handleFilterChange('searchQuery', e.target.value)}
-                        className="w-full"
-                    />
+                <div className="flex items-center gap-2 flex-[2] min-w-[320px]">
+                    <FaSearch className="text-gray-400 flex-shrink-0" />
+                    {isMapLoaded ? (
+                        <Autocomplete
+                            onLoad={(ref) => (autocompleteRef.current = ref)}
+                            onPlaceChanged={onPlaceSelected}
+                        >
+                            <Input
+                                placeholder="Search by college, area, or room title..."
+                                value={selectedPlace || filters.searchQuery}
+                                onChange={(e) => {
+                                    if (selectedPlace) setSelectedPlace('');
+                                    handleFilterChange('searchQuery', e.target.value);
+                                }}
+                                className="w-full"
+                            />
+                        </Autocomplete>
+                    ) : (
+                        <Input
+                            placeholder="Search by location or room title..."
+                            value={filters.searchQuery}
+                            onChange={(e) => handleFilterChange('searchQuery', e.target.value)}
+                            className="w-full"
+                        />
+                    )}
+                    {(selectedPlace || filters.searchQuery) && (
+                        <button
+                            onClick={onClearSearch}
+                            className="text-gray-400 hover:text-gray-600 flex-shrink-0"
+                        >
+                            ✕
+                        </button>
+                    )}
                 </div>
 
                 {/* Near Me Button */}
@@ -182,12 +208,28 @@ const FilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNe
 
                             <div className="space-y-4">
                                 <div>
-                                    <label className="block text-sm font-medium mb-1">Search Location/Title</label>
-                                    <Input
-                                        placeholder="Search by location or title..."
-                                        value={filters.searchQuery}
-                                        onChange={(e) => handleFilterChange('searchQuery', e.target.value)}
-                                    />
+                                    <label className="block text-sm font-medium mb-1">Search College/Area/Title</label>
+                                    {isMapLoaded ? (
+                                        <Autocomplete
+                                            onLoad={(ref) => (autocompleteRef.current = ref)}
+                                            onPlaceChanged={onPlaceSelected}
+                                        >
+                                            <Input
+                                                placeholder="Search by college, area, or title..."
+                                                value={selectedPlace || filters.searchQuery}
+                                                onChange={(e) => {
+                                                    if (selectedPlace) setSelectedPlace('');
+                                                    handleFilterChange('searchQuery', e.target.value);
+                                                }}
+                                            />
+                                        </Autocomplete>
+                                    ) : (
+                                        <Input
+                                            placeholder="Search by location or title..."
+                                            value={filters.searchQuery}
+                                            onChange={(e) => handleFilterChange('searchQuery', e.target.value)}
+                                        />
+                                    )}
                                 </div>
 
                                 {/* Distance Slider (mobile) */}
@@ -271,12 +313,21 @@ const FilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNe
     );
 };
 
+const libraries = ['places'];
+
 const RoomsPage = ({ headerContent }) => {
     const [rooms, setRooms] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [nearMeActive, setNearMeActive] = useState(false);
     const [nearMeLoading, setNearMeLoading] = useState(false);
+    const [selectedPlace, setSelectedPlace] = useState('');
+    const autocompleteRef = useRef(null);
+
+    const { isLoaded: isMapLoaded } = useLoadScript({
+        googleMapsApiKey: process.env.REACT_APP_GOOGLE_MAPS_API_KEY,
+        libraries,
+    });
 
     const [filters, setFilters] = useState({
         searchQuery: '',
@@ -309,8 +360,36 @@ const RoomsPage = ({ headerContent }) => {
     };
 
     const handleClearNearMe = () => {
+        setSelectedPlace('');
         setFilters(prev => ({ ...prev, userLat: null, userLng: null, maxDistance: 5, sortBy: 'newest_first' }));
         setNearMeActive(false);
+    };
+
+    // Google Places Autocomplete — location-based search by place name
+    const handlePlaceSelected = () => {
+        const place = autocompleteRef.current?.getPlace();
+        if (place && place.geometry) {
+            const placeName = place.formatted_address || place.name || '';
+            setSelectedPlace(placeName);
+            setFilters(prev => ({
+                ...prev,
+                searchQuery: '',
+                userLat: place.geometry.location.lat(),
+                userLng: place.geometry.location.lng(),
+            }));
+            setNearMeActive(true);
+        }
+    };
+
+    // Clear search input (both text and place-based)
+    const handleClearSearch = () => {
+        setSelectedPlace('');
+        if (nearMeActive) {
+            setFilters(prev => ({ ...prev, searchQuery: '', userLat: null, userLng: null, maxDistance: 5, sortBy: 'newest_first' }));
+            setNearMeActive(false);
+        } else {
+            setFilters(prev => ({ ...prev, searchQuery: '' }));
+        }
     };
 
     // Filter rooms based on availability
@@ -339,7 +418,7 @@ const RoomsPage = ({ headerContent }) => {
     // Memoized filters for fetch dependency
     const memoizedFilters = useMemo(() => {
         return {
-            search: debouncedSearchQuery,
+            search: (nearMeActive && selectedPlace) ? '' : debouncedSearchQuery,
             minPrice: filters.minPrice,
             maxPrice: filters.maxPrice,
             gender: filters.gender,
@@ -358,7 +437,9 @@ const RoomsPage = ({ headerContent }) => {
         filters.sortBy,
         filters.userLat,
         filters.userLng,
-        debouncedMaxDistance
+        debouncedMaxDistance,
+        nearMeActive,
+        selectedPlace
     ]);
 
     // Fetch rooms — passes filters to backend API
@@ -396,7 +477,7 @@ const RoomsPage = ({ headerContent }) => {
             </div>
             
             <div className="container mx-auto px-4 py-8">
-                <FilterControls filters={filters} setFilters={setFilters} nearMeActive={nearMeActive} nearMeLoading={nearMeLoading} onNearMe={handleNearMe} onClearNearMe={handleClearNearMe} />
+                <FilterControls filters={filters} setFilters={setFilters} nearMeActive={nearMeActive} nearMeLoading={nearMeLoading} onNearMe={handleNearMe} onClearNearMe={handleClearNearMe} onPlaceSelected={handlePlaceSelected} onClearSearch={handleClearSearch} isMapLoaded={isMapLoaded} autocompleteRef={autocompleteRef} selectedPlace={selectedPlace} setSelectedPlace={setSelectedPlace} />
 
                 {/* Results count */}
                 {displayedRooms.length > 0 && !loading && (
@@ -487,6 +568,7 @@ const RoomsPage = ({ headerContent }) => {
                                 maxDistance: 5,
                             });
                             setNearMeActive(false);
+                            setSelectedPlace('');
                         }}>
                             Reset Filters
                         </Button>

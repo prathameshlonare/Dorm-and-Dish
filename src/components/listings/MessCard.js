@@ -1,53 +1,39 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import { Link } from 'react-router-dom';
-import { FaLeaf, FaDrumstickBite, FaUtensils, FaMapMarkerAlt } from 'react-icons/fa';
-
-// Shadcn components
+import { FaLeaf, FaDrumstickBite, FaUtensils, FaMapMarkerAlt, FaStar } from 'react-icons/fa';
 import { Card, CardContent } from "../../components/ui/card";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import { cn } from "../../lib/utils";
 
 const MessCard = ({ mess }) => {
-    // Safety check: Jar mess data nasel tar kahihi render karu naka
     if (!mess) return null;
 
-    // Destructuring with default values to prevent errors
-    const { 
-        mess_id, 
-        cover_photo_url, 
-        name, 
-        description, 
-        status, 
-        menu = {} 
+    const {
+        mess_id,
+        cover_photo_url,
+        name,
+        description,
+        address,
+        menu = {},
+        rating = 4.5,
     } = mess;
 
-    // ===== PRICE HANDLING LOGIC (Fixed for NaN issue) =====
+    // Price handling
     let displayPrice = 0;
-
-    // Step 1: Check priority sources for price
-    let rawPrice = mess.price_per_month; // Default old field
-    
+    let rawPrice = mess.price_per_month;
     if (mess.pricing && mess.pricing.monthlyTwoTime) {
-        // New structure priority
         rawPrice = mess.pricing.monthlyTwoTime;
     }
-
-    // Step 2: Handle if price is still an object (Legacy data issue)
     if (typeof rawPrice === 'object' && rawPrice !== null) {
-        // Extract the first available number
         displayPrice = Number(rawPrice.monthlyTwoTime || rawPrice.fullTiffin || 0);
     } else {
         displayPrice = Number(rawPrice);
     }
+    if (isNaN(displayPrice)) displayPrice = 0;
 
-    // Step 3: Final fallback if conversion fails
-    if (isNaN(displayPrice)) {
-        displayPrice = 0;
-    }
-    // ====================================================
-    // Mess Type (Veg/Non-Veg) Styling Info
+    // Mess type styling
     const getMessTypeInfo = (type) => {
         switch (type) {
             case 'veg': return { icon: FaLeaf, text: 'Pure Veg', color: 'text-green-600', bg: 'bg-green-50' };
@@ -59,19 +45,18 @@ const MessCard = ({ mess }) => {
 
     const messTypeInfo = getMessTypeInfo(menu.type);
 
-    // Menu Highlights Logic
+    // Menu items
     const menuItems = [...(menu.vegItems || []), ...(menu.nonVegItems || [])];
-    const highlightItems = menuItems.slice(0, 3); // Show top 3 items
+    const highlightItems = menuItems.slice(0, 3);
     const remainingCount = menuItems.length > 3 ? menuItems.length - 3 : 0;
 
     return (
-        <Card className="overflow-hidden shadow-md hover:shadow-lg transition-shadow duration-300 group border border-gray-200 bg-white">
-            <div className="relative">
-                {/* Image */}
-                <Link to={`/mess/${mess_id}`} className="block">
+        <Card className="overflow-hidden shadow-md hover:shadow-lg transition-shadow duration-300 group border border-gray-200 bg-white h-full flex flex-col">
+            <div className="relative h-52 overflow-hidden">
+                <Link to={`/mess/${mess_id}`} className="block h-full">
                     {cover_photo_url ? (
-                        <img 
-                            src={cover_photo_url} 
+                        <img
+                            src={cover_photo_url}
                             alt={name || 'Mess Image'}
                             className="w-full h-52 object-cover"
                             loading="lazy"
@@ -82,60 +67,74 @@ const MessCard = ({ mess }) => {
                         </div>
                     )}
                 </Link>
-                
-                {/* Rent Badge (Image chya var) */}
-                <Badge 
-                    variant="secondary" 
+
+                {/* Price badge (top right) */}
+                <Badge
+                    variant="secondary"
                     className="absolute top-3 right-3 bg-green-900/80 text-white font-bold border-none text-sm py-1 px-3"
                 >
-                    ₹{displayPrice.toLocaleString('en-IN')}
+                    ₹{displayPrice.toLocaleString('en-IN')} /mo
                 </Badge>
             </div>
-            
-            <CardContent className="p-4 space-y-3">
-                {/* Title */}
-                <h3 className="text-lg font-bold text-gray-800 truncate group-hover:text-primary transition-colors">
-                    <Link to={`/mess/${mess_id}`}>{name || "Unnamed Mess"}</Link>
-                </h3>
 
-                {/* Description */}
-                <p className="text-sm text-gray-600 line-clamp-2 h-[40px]">
-                    {description || "No description available."}
-                </p>
-
-                {/* Distance badge */}
-                {mess.distance !== undefined && mess.distance !== null && (
-                    <div className="flex items-center gap-1 text-sm text-green-700">
-                        <FaMapMarkerAlt className="w-3.5 h-3.5" />
-                        <span>{mess.distance} km away</span>
+            <CardContent className="p-4 space-y-2 flex-grow">
+                {/* Title + Rating */}
+                <div className="flex justify-between items-start gap-2">
+                    <h3 className="text-lg font-bold text-gray-800 truncate group-hover:text-primary transition-colors flex-1">
+                        <Link to={`/mess/${mess_id}`}>{name || "Unnamed Mess"}</Link>
+                    </h3>
+                    <div className="flex items-center gap-1 bg-green-900/80 text-white font-bold text-sm py-1 px-2 rounded flex-shrink-0">
+                        <FaStar className="w-3 h-3" />
+                        {rating ? Number(rating).toFixed(1) : '4.5'}
                     </div>
-                )}
-
-                {/* Mess Type (Icon sobat) */}
-                <div className={cn("flex items-center gap-2 text-sm font-semibold px-3 py-1.5 rounded-md w-fit", messTypeInfo.bg, messTypeInfo.color)}>
-                    <messTypeInfo.icon className="w-4 h-4" />
-                    <span>{messTypeInfo.text}</span>
                 </div>
 
-                {/* Menu Highlights (Tags) */}
-                <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500 border-t pt-3 mt-3">
+                {/* Description */}
+                {description && (
+                    <p className="text-sm text-gray-600 line-clamp-2">{description}</p>
+                )}
+
+                {/* Location */}
+                <div className="flex items-start gap-1 text-gray-600 text-sm">
+                    <FaMapMarkerAlt className="w-4 h-4 text-green-700 flex-shrink-0 mt-0.5" />
+                    <span className="break-words line-clamp-2 flex-1">
+                        {address || "Near Campus"}
+                    </span>
+                    {mess.distance !== undefined && mess.distance !== null && (
+                        <Badge variant="outline" className="ml-1 py-0.5 px-1.5 text-xs whitespace-nowrap flex-shrink-0 text-green-700 border-green-300 mt-0.5">
+                            {mess.distance} km
+                        </Badge>
+                    )}
+                </div>
+
+                {/* Mess Type + Menu Items */}
+                <div className="flex flex-wrap items-center gap-1">
+                    <div className={cn("flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded", messTypeInfo.bg, messTypeInfo.color)}>
+                        <messTypeInfo.icon className="w-3 h-3" />
+                        <span>{messTypeInfo.text}</span>
+                    </div>
                     {highlightItems.map((item, index) => (
-                        <Badge key={index} variant="outline" className="py-1 px-2 font-normal">
+                        <Badge key={index} variant="outline" className="py-0.5 px-1.5 font-normal text-xs">
                             {item}
                         </Badge>
                     ))}
                     {remainingCount > 0 && (
-                        <span className="font-semibold text-gray-400">+{remainingCount} more</span>
+                        <Badge variant="outline" className="py-0.5 px-1.5 font-normal text-xs">
+                            +{remainingCount}
+                        </Badge>
                     )}
                 </div>
-                
+
                 {/* View Details Button */}
-                <Link to={`/mess/${mess_id}`} className="block w-full pt-2">
-                    <Button 
-                        variant="default" 
-                        className="w-full bg-green-700 hover:bg-green-800 text-white font-semibold rounded-lg"
+                <Link to={`/mess/${mess_id}`} className="block w-full mt-auto pt-2">
+                    <Button
+                        variant="default"
+                        className="w-full bg-green-700 hover:bg-green-800 text-white font-semibold rounded-lg py-2 flex items-center justify-center gap-2"
                     >
                         View Details
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                        </svg>
                     </Button>
                 </Link>
             </CardContent>
@@ -143,7 +142,6 @@ const MessCard = ({ mess }) => {
     );
 };
 
-// PropTypes checks
 MessCard.propTypes = {
     mess: PropTypes.object,
 };
