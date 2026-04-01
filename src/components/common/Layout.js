@@ -22,8 +22,8 @@ const Layout = () => {
     // User Role Olakha
     let role = null;
     if (user) {
-        if (user.groups?.includes('admin')) role = 'admin';
-        else if (user.groups?.includes('owner')) role = 'owner';
+        if (user.role === 'admin' || user.groups?.includes('admin')) role = 'admin';
+        else if (user.role === 'owner' || user.groups?.includes('owner')) role = 'owner';
         else role = 'student';
     }
 

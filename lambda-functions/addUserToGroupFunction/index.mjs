@@ -25,6 +25,7 @@ export const handler = async (event) => {
                 console.log(`Successfully added user ${userName} to group ${role}.`);
             } catch (error) {
                 console.error(`Error adding user to group:`, error);
+                throw error;
             }
         }
     }

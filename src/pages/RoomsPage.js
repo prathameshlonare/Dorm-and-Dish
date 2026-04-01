@@ -6,7 +6,7 @@ import { Slider } from '../components/ui/slider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Button } from '../components/ui/button';
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '../components/ui/sheet';
-import { FaFilter, FaBed, FaRupeeSign, FaSearch, FaBars, FaCrosshairs } from 'react-icons/fa';
+import { FaFilter, FaRupeeSign, FaSearch, FaBars, FaCrosshairs } from 'react-icons/fa';
 import RoomCard from '../components/listings/RoomCard';
 import Pagination from '../components/ui/Pagination';
 import { getUserLocation } from '../utils/distance';
