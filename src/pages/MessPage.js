@@ -4,6 +4,7 @@ import { getMess } from '../api/listingService';
 import MessCard from '../components/listings/MessCard';
 import SkeletonCard from '../components/listings/SkeletonCard';
 import { Input } from '../components/ui/input';
+import { Slider } from '../components/ui/slider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Button } from '../components/ui/button';
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '../components/ui/sheet';
@@ -37,33 +38,39 @@ const MessFilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, 
 
     return (
         <div className="mb-6">
-            {/* Desktop Filters */}
-            <div className="hidden md:flex flex-wrap items-center gap-4 p-4 bg-white rounded-xl border border-gray-200 shadow-lg">
-                <div className="flex items-center gap-2 flex-[2] min-w-[320px]">
-                    <FaSearch className="text-gray-400 flex-shrink-0" />
-                    {isMapLoaded ? (
-                        <Autocomplete
-                            onLoad={(ref) => (autocompleteRef.current = ref)}
-                            onPlaceChanged={onPlaceSelected}
-                        >
-                            <Input
-                                placeholder="Search by college, area, or mess name..."
-                                value={selectedPlace || filters.searchQuery}
-                                onChange={(e) => {
-                                    if (selectedPlace) setSelectedPlace('');
-                                    handleFilterChange('searchQuery', e.target.value);
-                                }}
-                                className="w-full"
+            {/* Desktop Filters - Single Line Layout */}
+            <div className="hidden md:flex items-center gap-3 p-4 bg-white rounded-xl border border-gray-200 shadow-sm">
+                {/* Search Bar — bigger and wider */}
+                <div className="flex-1 flex items-center gap-2 bg-gray-50 rounded-lg px-4 py-3 border border-gray-200 min-w-[400px]">
+                    <FaSearch className="text-gray-400 flex-shrink-0 text-xl" />
+                    <div className="flex-1">
+                        {isMapLoaded ? (
+                            <Autocomplete
+                                onLoad={(ref) => (autocompleteRef.current = ref)}
+                                onPlaceChanged={onPlaceSelected}
+                            >
+                                <input
+                                    type="text"
+                                    placeholder="Search by college, area, or mess name..."
+                                    value={selectedPlace || filters.searchQuery}
+                                    onChange={(e) => {
+                                        if (selectedPlace) setSelectedPlace('');
+                                        handleFilterChange('searchQuery', e.target.value);
+                                    }}
+                                    className="w-full outline-none bg-transparent text-base placeholder-gray-400"
+                                    style={{ minWidth: '100%' }}
+                                />
+                            </Autocomplete>
+                        ) : (
+                            <input
+                                type="text"
+                                placeholder="Search by name or location..."
+                                value={filters.searchQuery}
+                                onChange={(e) => handleFilterChange('searchQuery', e.target.value)}
+                                className="w-full outline-none bg-transparent text-base placeholder-gray-400"
                             />
-                        </Autocomplete>
-                    ) : (
-                        <Input
-                            placeholder="Search by name or location..."
-                            value={filters.searchQuery}
-                            onChange={(e) => handleFilterChange('searchQuery', e.target.value)}
-                            className="w-full"
-                        />
-                    )}
+                        )}
+                    </div>
                     {(selectedPlace || filters.searchQuery) && (
                         <button
                             onClick={onClearSearch}
@@ -80,7 +87,7 @@ const MessFilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, 
                     size="sm"
                     onClick={nearMeActive ? onClearNearMe : onNearMe}
                     disabled={nearMeLoading}
-                    className={`whitespace-nowrap ${nearMeActive ? 'bg-green-700 hover:bg-green-800' : 'text-green-700 border-green-700 hover:bg-green-50'}`}
+                    className={`whitespace-nowrap h-10 px-4 ${nearMeActive ? 'bg-green-700 hover:bg-green-800' : 'text-green-700 border-green-700 hover:bg-green-50'}`}
                 >
                     {nearMeLoading ? (
                         <span className="mr-1 inline-block h-4 w-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
@@ -92,9 +99,9 @@ const MessFilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, 
 
                 {/* Distance Slider */}
                 {nearMeActive && (
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 bg-gray-50 px-3 py-1 rounded-lg">
                         <span className="text-sm text-gray-500 whitespace-nowrap">
-                            Within <strong>{filters.maxDistance}</strong> km
+                            <strong>{filters.maxDistance}</strong> km
                         </span>
                         <input
                             type="range"
@@ -103,52 +110,48 @@ const MessFilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, 
                             step="1"
                             value={filters.maxDistance}
                             onChange={(e) => handleFilterChange('maxDistance', Number(e.target.value))}
-                            className="w-24 accent-green-700"
+                            className="w-20 accent-green-700"
                         />
                     </div>
                 )}
 
-                <div className="flex items-center gap-2">
-                    <FaRupeeSign className="text-gray-400" />
-                    <Input
-                        type="number"
-                        placeholder="Min"
-                        value={filters.minPrice}
-                        onChange={(e) => handleFilterChange('minPrice', e.target.value)}
-                        className="max-w-[80px]"
-                    />
-                    <span className="text-gray-400">-</span>
-                    <Input
-                        type="number"
-                        placeholder="Max"
-                        value={filters.maxPrice}
-                        onChange={(e) => handleFilterChange('maxPrice', e.target.value)}
-                        className="max-w-[80px]"
-                    />
+                {/* Max Price Slider */}
+                <div className="flex items-center gap-2 bg-gray-50 px-3 py-2 rounded-lg">
+                    <FaRupeeSign className="text-gray-400 flex-shrink-0" />
+                    <div className="w-[160px]">
+                        <div className="flex items-center gap-1 mb-1">
+                            <span className="text-xs text-gray-500">Up to</span>
+                            <Input
+                                type="number"
+                                placeholder="10000"
+                                value={filters.maxPrice}
+                                onChange={(e) => handleFilterChange('maxPrice', e.target.value)}
+                                className="h-7 w-[100px] text-xs px-2 py-0 text-center border-gray-200"
+                            />
+                        </div>
+                        <Slider
+                            min={0}
+                            max={10000}
+                            step={100}
+                            value={[Number(filters.maxPrice) || 10000]}
+                            onValueChange={([val]) => handleFilterChange('maxPrice', val === 0 ? '' : String(val))}
+                            className="w-full"
+                        />
+                    </div>
                 </div>
-                <div className="flex items-center gap-2">
-                    <FaUtensils className="text-gray-400" />
-                    <Select value={filters.messType} onValueChange={(value) => handleFilterChange('messType', value)}>
-                        <SelectTrigger className="w-[140px]"><SelectValue placeholder="All Types" /></SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">All Types</SelectItem>
-                            <SelectItem value="veg">Pure Veg</SelectItem>
-                            <SelectItem value="non-veg">Non-Veg Only</SelectItem>
-                            <SelectItem value="both">Veg & Non-Veg</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </div>
-                <div className="flex items-center gap-2 ml-auto">
-                    <Select value={filters.sortBy} onValueChange={(value) => handleFilterChange('sortBy', value)}>
-                        <SelectTrigger className="w-[180px]"><SelectValue placeholder="Newest First" /></SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="newest_first">Newest First</SelectItem>
-                            <SelectItem value="price_low_high">Price: Low to High</SelectItem>
-                            <SelectItem value="price_high_low">Price: High to Low</SelectItem>
-                            {nearMeActive && <SelectItem value="distance_closest">Distance: Closest First</SelectItem>}
-                        </SelectContent>
-                    </Select>
-                </div>
+
+                {/* Mess Type */}
+                <Select value={filters.messType} onValueChange={(value) => handleFilterChange('messType', value)}>
+                    <SelectTrigger className="w-[140px] h-10">
+                        <SelectValue placeholder="All Types" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">All Types</SelectItem>
+                        <SelectItem value="veg">Pure Veg</SelectItem>
+                        <SelectItem value="non-veg">Non-Veg Only</SelectItem>
+                        <SelectItem value="both">Veg & Non-Veg</SelectItem>
+                    </SelectContent>
+                </Select>
             </div>
 
             {/* Mobile Filters (Sheet) */}
@@ -216,9 +219,20 @@ const MessFilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, 
                                     </div>
                                 )}
 
-                                <div className="grid grid-cols-2 gap-4">
-                                    <Input type="number" placeholder="Min Price" value={filters.minPrice} onChange={(e) => handleFilterChange('minPrice', e.target.value)} />
-                                    <Input type="number" placeholder="Max Price" value={filters.maxPrice} onChange={(e) => handleFilterChange('maxPrice', e.target.value)} />
+                                <div>
+                                    <label className="block text-sm font-medium mb-1">Max Price</label>
+                                    <div className="flex items-center gap-1 mb-2">
+                                        <span className="text-sm text-gray-500">Up to</span>
+                                        <Input type="number" placeholder="10000" value={filters.maxPrice} onChange={(e) => handleFilterChange('maxPrice', e.target.value)} className="h-8 text-sm py-0" />
+                                    </div>
+                                    <Slider
+                                        min={0}
+                                        max={10000}
+                                        step={100}
+                                        value={[Number(filters.maxPrice) || 10000]}
+                                        onValueChange={([val]) => handleFilterChange('maxPrice', String(val))}
+                                        className="w-full"
+                                    />
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium mb-1">Mess Type</label>
@@ -229,18 +243,6 @@ const MessFilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, 
                                             <SelectItem value="veg">Pure Veg</SelectItem>
                                             <SelectItem value="non-veg">Non-Veg</SelectItem>
                                             <SelectItem value="both">Both</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium mb-1">Sort By</label>
-                                    <Select value={filters.sortBy} onValueChange={(value) => handleFilterChange('sortBy', value)}>
-                                        <SelectTrigger><SelectValue placeholder="Sort Order" /></SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="newest_first">Newest First</SelectItem>
-                                            <SelectItem value="price_low_high">Price: Low to High</SelectItem>
-                                            <SelectItem value="price_high_low">Price: High to Low</SelectItem>
-                                            {nearMeActive && <SelectItem value="distance_closest">Distance: Closest First</SelectItem>}
                                         </SelectContent>
                                     </Select>
                                 </div>
@@ -271,10 +273,8 @@ const MessPage = ({ headerContent }) => {
 
     const [filters, setFilters] = useState({
         searchQuery: '',
-        minPrice: '',
         maxPrice: '',
         messType: 'all',
-        sortBy: 'newest_first',
         userLat: null,
         userLng: null,
         maxDistance: 5,
@@ -299,7 +299,7 @@ const MessPage = ({ headerContent }) => {
 
     const handleClearNearMe = () => {
         setSelectedPlace('');
-        setFilters(prev => ({ ...prev, userLat: null, userLng: null, sortBy: 'newest_first', maxDistance: 5 }));
+        setFilters(prev => ({ ...prev, userLat: null, userLng: null, maxDistance: 5 }));
         setNearMeActive(false);
     };
 
@@ -323,7 +323,7 @@ const MessPage = ({ headerContent }) => {
     const handleClearSearch = () => {
         setSelectedPlace('');
         if (nearMeActive) {
-            setFilters(prev => ({ ...prev, searchQuery: '', userLat: null, userLng: null, maxDistance: 5, sortBy: 'newest_first' }));
+            setFilters(prev => ({ ...prev, searchQuery: '', userLat: null, userLng: null, maxDistance: 5 }));
             setNearMeActive(false);
         } else {
             setFilters(prev => ({ ...prev, searchQuery: '' }));
@@ -348,7 +348,6 @@ const MessPage = ({ headerContent }) => {
     // Memoized filters for fetch dependency
     const memoizedFilters = useMemo(() => ({
         searchQuery: (nearMeActive && selectedPlace) ? '' : debouncedSearchQuery,
-        minPrice: filters.minPrice,
         maxPrice: filters.maxPrice,
         messType: filters.messType,
         sortBy: filters.sortBy,
@@ -357,7 +356,6 @@ const MessPage = ({ headerContent }) => {
         maxDistance: filters.userLat ? debouncedMaxDistance : null,
     }), [
         debouncedSearchQuery,
-        filters.minPrice,
         filters.maxPrice,
         filters.messType,
         filters.sortBy,
@@ -407,16 +405,13 @@ const MessPage = ({ headerContent }) => {
             <div className="container mx-auto px-4 py-8">
                 <MessFilterControls filters={filters} setFilters={setFilters} nearMeActive={nearMeActive} nearMeLoading={nearMeLoading} onNearMe={handleNearMe} onClearNearMe={handleClearNearMe} onPlaceSelected={handlePlaceSelected} onClearSearch={handleClearSearch} isMapLoaded={isMapLoaded} autocompleteRef={autocompleteRef} selectedPlace={selectedPlace} setSelectedPlace={setSelectedPlace} />
 
-                <div className="flex justify-between items-center mb-4">
+                <div className="mb-4">
                     <p className="text-gray-600">
                         Showing <span className="font-semibold">{messes.length}</span> mess services
                         {nearMeActive && (
                             <span className="text-green-700 ml-1">within {filters.maxDistance} km</span>
                         )}
                     </p>
-                    <Button variant="ghost" className="text-green-600 hover:text-green-700">
-                        <FaFilter className="mr-2" /> Advanced Filters
-                    </Button>
                 </div>
 
                 {loading ? (
@@ -466,7 +461,7 @@ const MessPage = ({ headerContent }) => {
                         <h3 className="text-xl font-semibold text-gray-800 mb-2">No mess services found</h3>
                         <p className="text-gray-600 mb-4">Try adjusting your filters.</p>
                         <Button onClick={() => {
-                            setFilters({ searchQuery: '', minPrice: '', maxPrice: '', messType: 'all', sortBy: 'newest_first', userLat: null, userLng: null, maxDistance: 5 });
+                            setFilters({ searchQuery: '', maxPrice: '', messType: 'all', userLat: null, userLng: null, maxDistance: 5 });
                             setNearMeActive(false);
                             setSelectedPlace('');
                         }}>Reset Filters</Button>

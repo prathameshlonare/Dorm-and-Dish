@@ -2,10 +2,11 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { getRooms } from '../api/listingService';
 import { Input } from '../components/ui/input';
+import { Slider } from '../components/ui/slider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Button } from '../components/ui/button';
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '../components/ui/sheet';
-import { FaFilter, FaBed, FaRupeeSign, FaSearch, FaMapMarkerAlt, FaBars, FaCrosshairs } from 'react-icons/fa';
+import { FaFilter, FaBed, FaRupeeSign, FaSearch, FaBars, FaCrosshairs } from 'react-icons/fa';
 import RoomCard from '../components/listings/RoomCard';
 import Pagination from '../components/ui/Pagination';
 import { getUserLocation } from '../utils/distance';
@@ -37,33 +38,39 @@ const FilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNe
 
     return (
         <div className="mb-6">
-            {/* Desktop Filters */}
-            <div className="hidden md:flex flex-wrap items-center gap-4 p-4 bg-white rounded-xl border border-gray-200 shadow-sm">
-                <div className="flex items-center gap-2 flex-[2] min-w-[320px]">
-                    <FaSearch className="text-gray-400 flex-shrink-0" />
-                    {isMapLoaded ? (
-                        <Autocomplete
-                            onLoad={(ref) => (autocompleteRef.current = ref)}
-                            onPlaceChanged={onPlaceSelected}
-                        >
-                            <Input
-                                placeholder="Search by college, area, or room title..."
-                                value={selectedPlace || filters.searchQuery}
-                                onChange={(e) => {
-                                    if (selectedPlace) setSelectedPlace('');
-                                    handleFilterChange('searchQuery', e.target.value);
-                                }}
-                                className="w-full"
+            {/* Desktop Filters - Single Line Layout */}
+            <div className="hidden md:flex items-center gap-3 p-4 bg-white rounded-xl border border-gray-200 shadow-sm">
+                {/* Search Bar — bigger and wider */}
+                <div className="flex-1 flex items-center gap-2 bg-gray-50 rounded-lg px-4 py-3 border border-gray-200 min-w-[400px]">
+                    <FaSearch className="text-gray-400 flex-shrink-0 text-xl" />
+                    <div className="flex-1">
+                        {isMapLoaded ? (
+                            <Autocomplete
+                                onLoad={(ref) => (autocompleteRef.current = ref)}
+                                onPlaceChanged={onPlaceSelected}
+                            >
+                                <input
+                                    type="text"
+                                    placeholder="Search by college, area, or room title..."
+                                    value={selectedPlace || filters.searchQuery}
+                                    onChange={(e) => {
+                                        if (selectedPlace) setSelectedPlace('');
+                                        handleFilterChange('searchQuery', e.target.value);
+                                    }}
+                                    className="w-full outline-none bg-transparent text-base placeholder-gray-400"
+                                    style={{ minWidth: '100%' }}
+                                />
+                            </Autocomplete>
+                        ) : (
+                            <input
+                                type="text"
+                                placeholder="Search by location or room title..."
+                                value={filters.searchQuery}
+                                onChange={(e) => handleFilterChange('searchQuery', e.target.value)}
+                                className="w-full outline-none bg-transparent text-base placeholder-gray-400"
                             />
-                        </Autocomplete>
-                    ) : (
-                        <Input
-                            placeholder="Search by location or room title..."
-                            value={filters.searchQuery}
-                            onChange={(e) => handleFilterChange('searchQuery', e.target.value)}
-                            className="w-full"
-                        />
-                    )}
+                        )}
+                    </div>
                     {(selectedPlace || filters.searchQuery) && (
                         <button
                             onClick={onClearSearch}
@@ -80,7 +87,7 @@ const FilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNe
                     size="sm"
                     onClick={nearMeActive ? onClearNearMe : onNearMe}
                     disabled={nearMeLoading}
-                    className={`whitespace-nowrap ${nearMeActive ? 'bg-green-700 hover:bg-green-800' : 'text-green-700 border-green-700 hover:bg-green-50'}`}
+                    className={`whitespace-nowrap h-10 px-4 ${nearMeActive ? 'bg-green-700 hover:bg-green-800' : 'text-green-700 border-green-700 hover:bg-green-50'}`}
                 >
                     {nearMeLoading ? (
                         <span className="mr-1 inline-block h-4 w-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
@@ -92,9 +99,9 @@ const FilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNe
 
                 {/* Distance Slider (visible when Near Me is active) */}
                 {nearMeActive && (
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 bg-gray-50 px-3 py-1 rounded-lg">
                         <span className="text-sm text-gray-500 whitespace-nowrap">
-                            Within <strong>{filters.maxDistance}</strong> km
+                            <strong>{filters.maxDistance}</strong> km
                         </span>
                         <input
                             type="range"
@@ -103,79 +110,48 @@ const FilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNe
                             step="1"
                             value={filters.maxDistance}
                             onChange={(e) => handleFilterChange('maxDistance', Number(e.target.value))}
-                            className="w-24 accent-green-700"
+                            className="w-20 accent-green-700"
                         />
                     </div>
                 )}
 
-                <div className="flex items-center gap-2">
-                    <FaRupeeSign className="text-gray-400" />
-                    <Input
-                        type="number"
-                        placeholder="Min"
-                        value={filters.minPrice}
-                        onChange={(e) => handleFilterChange('minPrice', e.target.value)}
-                        className="max-w-[100px]"
-                    />
-                    <span className="text-gray-400">-</span>
-                    <Input
-                        type="number"
-                        placeholder="Max"
-                        value={filters.maxPrice}
-                        onChange={(e) => handleFilterChange('maxPrice', e.target.value)}
-                        className="max-w-[100px]"
-                    />
-                </div>
-
-                <div className="flex items-center gap-2">
-                    <FaBed className="text-gray-400" />
-                    <Select value={filters.roomType} onValueChange={(value) => handleFilterChange('roomType', value)}>
-                        <SelectTrigger className="w-[150px]">
-                            <SelectValue placeholder="All Types" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">All Types</SelectItem>
-                            <SelectItem value="single">Single</SelectItem>
-                            <SelectItem value="double">Double</SelectItem>
-                            <SelectItem value="triple">Triple</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </div>
-
-                <div className="flex items-center gap-2">
-                    <Select value={filters.sortBy} onValueChange={(value) => handleFilterChange('sortBy', value)}>
-                        <SelectTrigger className="w-[180px]">
-                            <SelectValue placeholder="Recommended" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="newest_first">Newest First</SelectItem>
-                            <SelectItem value="price_low_high">Price: Low to High</SelectItem>
-                            <SelectItem value="price_high_low">Price: High to Low</SelectItem>
-                            {nearMeActive && <SelectItem value="distance_closest">Distance: Closest First</SelectItem>}
-                        </SelectContent>
-                    </Select>
-                </div>
-
-                {/* Available Only Toggle */}
-                <div className="flex items-center gap-2">
-                    <label className="flex items-center gap-2 cursor-pointer">
-                        <input
-                            type="checkbox"
-                            checked={filters.availableOnly || false}
-                            onChange={(e) => handleFilterChange('availableOnly', e.target.checked)}
-                            className="w-4 h-4 text-green-600 rounded focus:ring-green-500"
+                {/* Max Price Slider */}
+                <div className="flex items-center gap-2 bg-gray-50 px-3 py-2 rounded-lg">
+                    <FaRupeeSign className="text-gray-400 flex-shrink-0" />
+                    <div className="w-[160px]">
+                        <div className="flex items-center gap-1 mb-1">
+                            <span className="text-xs text-gray-500">Up to</span>
+                            <Input
+                                type="number"
+                                placeholder="50000"
+                                value={filters.maxPrice}
+                                onChange={(e) => handleFilterChange('maxPrice', e.target.value)}
+                                className="h-7 w-[100px] text-xs px-2 py-0 text-center border-gray-200"
+                            />
+                        </div>
+                        <Slider
+                            min={0}
+                            max={50000}
+                            step={500}
+                            value={[Number(filters.maxPrice) || 50000]}
+                            onValueChange={([val]) => handleFilterChange('maxPrice', val === 0 ? '' : String(val))}
+                            className="w-full"
                         />
-                        <span className="text-sm text-gray-600 whitespace-nowrap">Available Only</span>
-                    </label>
+                    </div>
                 </div>
 
-                {/* Map View Toggle */}
-                <div className="ml-auto flex items-center gap-2">
-                    <span className="text-sm text-gray-500">Map View</span>
-                    <Button variant="outline" size="sm" className="w-10 h-6 p-0">
-                        <FaMapMarkerAlt className="text-green-700" />
-                    </Button>
-                </div>
+                {/* Room Type */}
+                <Select value={filters.roomType} onValueChange={(value) => handleFilterChange('roomType', value)}>
+                    <SelectTrigger className="w-[130px] h-10">
+                        <SelectValue placeholder="All Types" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">All Types</SelectItem>
+                        <SelectItem value="single">Single</SelectItem>
+                        <SelectItem value="double">Double</SelectItem>
+                        <SelectItem value="triple">Triple</SelectItem>
+                    </SelectContent>
+                </Select>
             </div>
 
             {/* Mobile Filters */}
@@ -250,25 +226,26 @@ const FilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNe
                                     </div>
                                 )}
 
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div>
-                                        <label className="block text-sm font-medium mb-1">Min Rent</label>
+                                <div>
+                                    <label className="block text-sm font-medium mb-1">Max Rent</label>
+                                    <div className="flex items-center gap-1 mb-2">
+                                        <span className="text-sm text-gray-500">Up to</span>
                                         <Input
                                             type="number"
-                                            placeholder="Min"
-                                            value={filters.minPrice}
-                                            onChange={(e) => handleFilterChange('minPrice', e.target.value)}
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="block text-sm font-medium mb-1">Max Rent</label>
-                                        <Input
-                                            type="number"
-                                            placeholder="Max"
+                                            placeholder="50000"
                                             value={filters.maxPrice}
                                             onChange={(e) => handleFilterChange('maxPrice', e.target.value)}
+                                            className="h-8 text-sm py-0"
                                         />
                                     </div>
+                                    <Slider
+                                        min={0}
+                                        max={50000}
+                                        step={500}
+                                        value={[Number(filters.maxPrice) || 50000]}
+                                        onValueChange={([val]) => handleFilterChange('maxPrice', String(val))}
+                                        className="w-full"
+                                    />
                                 </div>
 
                                 <div>
@@ -282,21 +259,6 @@ const FilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNe
                                             <SelectItem value="single">Single</SelectItem>
                                             <SelectItem value="double">Double</SelectItem>
                                             <SelectItem value="triple">Triple</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-
-                                <div>
-                                    <label className="block text-sm font-medium mb-1">Sort By</label>
-                                    <Select value={filters.sortBy} onValueChange={(value) => handleFilterChange('sortBy', value)}>
-                                        <SelectTrigger>
-                                            <SelectValue placeholder="Sort Order" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="newest_first">Newest First</SelectItem>
-                                            <SelectItem value="price_low_high">Price: Low to High</SelectItem>
-                                            <SelectItem value="price_high_low">Price: High to Low</SelectItem>
-                                            {nearMeActive && <SelectItem value="distance_closest">Distance: Closest First</SelectItem>}
                                         </SelectContent>
                                     </Select>
                                 </div>
@@ -331,12 +293,9 @@ const RoomsPage = ({ headerContent }) => {
 
     const [filters, setFilters] = useState({
         searchQuery: '',
-        minPrice: '',
         maxPrice: '',
         gender: 'any',
         roomType: 'all',
-        sortBy: 'newest_first',
-        availableOnly: false,
         userLat: null,
         userLng: null,
         maxDistance: 5,
@@ -361,7 +320,7 @@ const RoomsPage = ({ headerContent }) => {
 
     const handleClearNearMe = () => {
         setSelectedPlace('');
-        setFilters(prev => ({ ...prev, userLat: null, userLng: null, maxDistance: 5, sortBy: 'newest_first' }));
+        setFilters(prev => ({ ...prev, userLat: null, userLng: null, maxDistance: 5 }));
         setNearMeActive(false);
     };
 
@@ -385,26 +344,18 @@ const RoomsPage = ({ headerContent }) => {
     const handleClearSearch = () => {
         setSelectedPlace('');
         if (nearMeActive) {
-            setFilters(prev => ({ ...prev, searchQuery: '', userLat: null, userLng: null, maxDistance: 5, sortBy: 'newest_first' }));
+            setFilters(prev => ({ ...prev, searchQuery: '', userLat: null, userLng: null, maxDistance: 5 }));
             setNearMeActive(false);
         } else {
             setFilters(prev => ({ ...prev, searchQuery: '' }));
         }
     };
 
-    // Filter rooms based on availability
-    const displayedRooms = filters.availableOnly 
-        ? rooms.filter(room => {
-            const isAvailable = room.availability !== false && room.availability !== 'false';
-            return isAvailable;
-        })
-        : rooms;
-
     // Paginate rooms
     const paginatedRooms = useMemo(() => {
         const startIndex = (currentPage - 1) * itemsPerPage;
-        return displayedRooms.slice(startIndex, startIndex + itemsPerPage);
-    }, [displayedRooms, currentPage]);
+        return rooms.slice(startIndex, startIndex + itemsPerPage);
+    }, [rooms, currentPage]);
 
     const handlePageChange = (page) => {
         setCurrentPage(page);
@@ -419,7 +370,6 @@ const RoomsPage = ({ headerContent }) => {
     const memoizedFilters = useMemo(() => {
         return {
             search: (nearMeActive && selectedPlace) ? '' : debouncedSearchQuery,
-            minPrice: filters.minPrice,
             maxPrice: filters.maxPrice,
             gender: filters.gender,
             roomType: filters.roomType,
@@ -430,7 +380,6 @@ const RoomsPage = ({ headerContent }) => {
         };
     }, [
         debouncedSearchQuery,
-        filters.minPrice,
         filters.maxPrice,
         filters.gender,
         filters.roomType,
@@ -480,17 +429,14 @@ const RoomsPage = ({ headerContent }) => {
                 <FilterControls filters={filters} setFilters={setFilters} nearMeActive={nearMeActive} nearMeLoading={nearMeLoading} onNearMe={handleNearMe} onClearNearMe={handleClearNearMe} onPlaceSelected={handlePlaceSelected} onClearSearch={handleClearSearch} isMapLoaded={isMapLoaded} autocompleteRef={autocompleteRef} selectedPlace={selectedPlace} setSelectedPlace={setSelectedPlace} />
 
                 {/* Results count */}
-                {displayedRooms.length > 0 && !loading && (
-                    <div className="mb-4 flex justify-between items-center">
+                {rooms.length > 0 && !loading && (
+                    <div className="mb-4">
                         <p className="text-gray-600">
-                            Showing <span className="font-semibold">{displayedRooms.length}</span> properties
+                            Showing <span className="font-semibold">{rooms.length}</span> properties
                             {nearMeActive && (
                                 <span className="text-green-700 ml-1">within {filters.maxDistance} km</span>
                             )}
                         </p>
-                        <Button variant="outline" className="text-green-700 hover:text-green-800 border-green-700">
-                            <FaFilter className="mr-2" /> Advanced Filters
-                        </Button>
                     </div>
                 )}
 
@@ -512,7 +458,7 @@ const RoomsPage = ({ headerContent }) => {
                             Retry
                         </Button>
                     </div>
-                ) : displayedRooms.length > 0 ? (
+                ) : rooms.length > 0 ? (
                     <>
                         <motion.div
                             initial="hidden"
@@ -542,7 +488,7 @@ const RoomsPage = ({ headerContent }) => {
                         </motion.div>
                         <Pagination
                             currentPage={currentPage}
-                            totalItems={displayedRooms.length}
+                            totalItems={rooms.length}
                             itemsPerPage={itemsPerPage}
                             onPageChange={handlePageChange}
                         />
@@ -557,11 +503,9 @@ const RoomsPage = ({ headerContent }) => {
                         <Button onClick={() => {
                             setFilters({
                                 searchQuery: '',
-                                minPrice: '',
                                 maxPrice: '',
                                 gender: 'any',
                                 roomType: 'all',
-                                sortBy: 'newest_first',
                                 availableOnly: false,
                                 userLat: null,
                                 userLng: null,

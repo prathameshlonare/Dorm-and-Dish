@@ -51,7 +51,7 @@ const MessCard = ({ mess }) => {
     const remainingCount = menuItems.length > 3 ? menuItems.length - 3 : 0;
 
     return (
-        <Card className="overflow-hidden shadow-md hover:shadow-lg transition-shadow duration-300 group border border-gray-200 bg-white h-full flex flex-col">
+        <Card className="overflow-hidden shadow-md hover:shadow-lg transition-shadow duration-300 group border border-gray-200 bg-white h-full flex flex-col py-0">
             <div className="relative h-52 overflow-hidden">
                 <Link to={`/mess/${mess_id}`} className="block h-full">
                     {cover_photo_url ? (
@@ -77,7 +77,7 @@ const MessCard = ({ mess }) => {
                 </Badge>
             </div>
 
-            <CardContent className="p-4 space-y-2 flex-grow">
+            <CardContent className="p-4 py-2 space-y-2 flex-grow">
                 {/* Title + Rating */}
                 <div className="flex justify-between items-start gap-2">
                     <h3 className="text-lg font-bold text-gray-800 truncate group-hover:text-primary transition-colors flex-1">
