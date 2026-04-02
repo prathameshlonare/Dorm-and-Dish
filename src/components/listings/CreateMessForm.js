@@ -507,31 +507,39 @@ const removeOtherPhoto = (indexToRemove) => {
 
             // Upload new cover photo if changed
             if (coverPhoto) {
-                toast.loading('Uploading cover photo...');
-                const { uploadUrl: coverUploadUrl, imageUrl: newCoverUrl } = await getUploadUrl(coverPhoto.type, 'mess');
-                await fetch(coverUploadUrl, {
-                    method: 'PUT',
-                    body: coverPhoto,
-                    headers: { 'Content-Type': coverPhoto.type }
-                });
-                finalCoverUrl = newCoverUrl;
+                const coverToast = toast.loading('Uploading cover photo...');
+                try {
+                    const { uploadUrl: coverUploadUrl, imageUrl: newCoverUrl } = await getUploadUrl(coverPhoto.type, 'mess');
+                    await fetch(coverUploadUrl, {
+                        method: 'PUT',
+                        body: coverPhoto,
+                        headers: { 'Content-Type': coverPhoto.type }
+                    });
+                    finalCoverUrl = newCoverUrl;
+                } finally {
+                    toast.dismiss(coverToast);
+                }
             }
 
             // Upload new other photos
             if (otherPhotos.length > 0) {
-                toast.loading(`Uploading ${otherPhotos.length} additional photos...`);
-                const newPhotoUrls = await Promise.all(
-                    otherPhotos.map(async (photo) => {
-                        const { uploadUrl, imageUrl } = await getUploadUrl(photo.type, 'mess');
-                        await fetch(uploadUrl, {
-                            method: 'PUT',
-                            body: photo,
-                            headers: { 'Content-Type': photo.type }
-                        });
-                        return imageUrl;
-                    })
-                );
-                finalOtherUrls = [...existingOtherUrls, ...newPhotoUrls];
+                const otherToast = toast.loading(`Uploading ${otherPhotos.length} additional photos...`);
+                try {
+                    const newPhotoUrls = await Promise.all(
+                        otherPhotos.map(async (photo) => {
+                            const { uploadUrl, imageUrl } = await getUploadUrl(photo.type, 'mess');
+                            await fetch(uploadUrl, {
+                                method: 'PUT',
+                                body: photo,
+                                headers: { 'Content-Type': photo.type }
+                            });
+                            return imageUrl;
+                        })
+                    );
+                    finalOtherUrls = [...existingOtherUrls, ...newPhotoUrls];
+                } finally {
+                    toast.dismiss(otherToast);
+                }
             }
 
             // Prepare menu data
@@ -570,17 +578,20 @@ const removeOtherPhoto = (indexToRemove) => {
             };
 
             // Submit to backend
-            toast.loading('Saving mess details...');
-            
+            const saveToast = toast.loading('Saving mess details...');
+
             if (isEditMode) {
                 await editMess(messData);
+                toast.dismiss(saveToast);
                 toast.success('Mess updated successfully!');
             } else {
                 await createMess(messData);
+                toast.dismiss(saveToast);
                 toast.success('Your mess listing has been submitted for approval!');
             }
             navigate('/owner/mess');
         } catch (error) {
+            toast.dismiss();
             toast.error(error.message || `Failed to ${isEditMode ? 'update' : 'create'} mess listing. Please try again.`);
             console.error("Mess Error:", error);
         } finally {

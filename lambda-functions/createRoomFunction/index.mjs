@@ -3,7 +3,11 @@ import { DynamoDBDocumentClient, PutCommand } from "@aws-sdk/lib-dynamodb";
 import { randomUUID } from "crypto";
 
 const dynamoClient = new DynamoDBClient({ region: "eu-north-1" });
-const docClient = DynamoDBDocumentClient.from(dynamoClient);
+const docClient = DynamoDBDocumentClient.from(dynamoClient, {
+    marshallOptions: {
+        removeUndefinedValues: true
+    }
+});
 
 const corsHeaders = {
     "Access-Control-Allow-Origin": "*",
