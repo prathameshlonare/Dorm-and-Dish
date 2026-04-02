@@ -4,7 +4,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import Spinner from '../common/Spinner';
 
-const ProtectedRoute = ({ children, roles, mandatoryCheck }) => {
+const ProtectedRoute = ({ children, roles }) => {
     const { user, loading } = useAuth();
     const location = useLocation();
 
@@ -14,14 +14,6 @@ const ProtectedRoute = ({ children, roles, mandatoryCheck }) => {
 
     if (!user) {
         return <Navigate to="/login" state={{ from: location }} replace />;
-    }
-
-    // Check profile completion — trust user.profileComplete from AuthContext (API-verified on login)
-    if (mandatoryCheck && !user.profileComplete) {
-        const isAdmin = user.role === 'admin' || user.groups?.includes('admin');
-        if (!isAdmin) {
-            return <Navigate to="/profile/edit" state={{ from: location }} replace />;
-        }
     }
 
     // Role check — check both cognito:groups and custom:role attribute

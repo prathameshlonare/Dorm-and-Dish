@@ -1,6 +1,7 @@
 // src/components/profile/ProfileCompletionCheck.js
 import React from "react";
 import { useLocation } from "react-router-dom";
+import { AnimatePresence } from "framer-motion";
 import ProfileCompletionNotification from "./ProfileCompletionNotification";
 import { useAuth } from "../../context/AuthContext";
 
@@ -18,7 +19,20 @@ const ProfileCompletionCheck = ({ children }) => {
 
     // Trust user.profileComplete from AuthContext (API-verified on login)
     if (!user?.profileComplete) {
-        return <ProfileCompletionNotification />;
+        return (
+            <>
+                {/* Background page content — blurred and non-interactive */}
+                <div className="blur-sm pointer-events-none select-none brightness-75">
+                    {children}
+                </div>
+                {/* Modal overlay — fixed, blocks interaction */}
+                <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
+                    <AnimatePresence>
+                        <ProfileCompletionNotification />
+                    </AnimatePresence>
+                </div>
+            </>
+        );
     }
 
     return children;

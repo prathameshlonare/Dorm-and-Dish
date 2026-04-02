@@ -86,7 +86,7 @@ function App() {
               <Route
                 path="/profile/view"
                 element={
-                  <ProtectedRoute roles={['student', 'owner']} mandatoryCheck>
+                  <ProtectedRoute roles={['student', 'owner']}>
                     <ProfileCompletionCheck>
                       <ProfileViewPage />
                     </ProfileCompletionCheck>
@@ -98,7 +98,7 @@ function App() {
               <Route
                 path="/settings"
                 element={
-                  <ProtectedRoute roles={['student', 'owner']} mandatoryCheck>
+                  <ProtectedRoute roles={['student', 'owner']}>
                     <ProfileCompletionCheck>
                       <SettingsPage />
                     </ProfileCompletionCheck>
@@ -109,7 +109,7 @@ function App() {
               <Route
                 path="/dashboard/bookings"
                 element={
-                  <ProtectedRoute roles={['owner']} mandatoryCheck>
+                  <ProtectedRoute roles={['owner']}>
                     <ProfileCompletionCheck>
                       <OwnerBookings />
                     </ProfileCompletionCheck>
@@ -119,7 +119,7 @@ function App() {
               <Route
                 path="/owner/rooms"
                 element={
-                  <ProtectedRoute roles={['owner']} mandatoryCheck>
+                  <ProtectedRoute roles={['owner']}>
                     <ProfileCompletionCheck>
                       <OwnerRoomsPage />
                     </ProfileCompletionCheck>
@@ -129,7 +129,7 @@ function App() {
               <Route
                 path="/owner/mess"
                 element={
-                  <ProtectedRoute roles={['owner']} mandatoryCheck>
+                  <ProtectedRoute roles={['owner']}>
                     <ProfileCompletionCheck>
                       <OwnerMessPage />
                     </ProfileCompletionCheck>
@@ -139,7 +139,7 @@ function App() {
               <Route
                 path="/dashboard/create-room"
                 element={
-                  <ProtectedRoute roles={['owner']} mandatoryCheck>
+                  <ProtectedRoute roles={['owner']}>
                     <ProfileCompletionCheck>
                       <CreateRoomForm />
                     </ProfileCompletionCheck>
@@ -149,7 +149,7 @@ function App() {
               <Route
                 path="/dashboard/create-mess"
                 element={
-                  <ProtectedRoute roles={['owner']} mandatoryCheck>
+                  <ProtectedRoute roles={['owner']}>
                     <ProfileCompletionCheck>
                       <CreateMessForm />
                     </ProfileCompletionCheck>
@@ -161,7 +161,7 @@ function App() {
               <Route
                 path="/student/bookings"
                 element={
-                  <ProtectedRoute roles={['student']} mandatoryCheck>
+                  <ProtectedRoute roles={['student']}>
                     <ProfileCompletionCheck>
                       <StudentBookings />
                     </ProfileCompletionCheck>

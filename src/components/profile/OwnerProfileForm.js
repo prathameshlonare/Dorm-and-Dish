@@ -247,7 +247,7 @@ const OwnerProfileForm = ({ onComplete, user }) => {
         if (step === 1) {
             if (!formData.firstName.trim() || !formData.lastName.trim() ||
                 !formData.phone.trim() || !formData.whatsapp.trim() ||
-                !formData.address.trim() || !formData.bio.trim()) {
+                !formData.address.trim()) {
                 toast.error("Please complete all fields in Personal Details.");
                 return false;
             }
@@ -772,7 +772,6 @@ const OwnerProfileForm = ({ onComplete, user }) => {
                                             placeholder="Tell potential tenants or students a bit about yourself as a host... (e.g., 'I manage two properties near university and ensure a safe, study-friendly environment for all my tenants.')"
                                             className="border-gray-300 focus:border-[#5D8C68] focus:ring-[#5D8C68]"
                                             rows={6}
-                                            required
                                         />
                                         <div className="text-right text-xs text-gray-500 mt-1">
                                             {formData.bio.length}/300 characters
