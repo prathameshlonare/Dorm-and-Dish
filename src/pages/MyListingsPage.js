@@ -1,8 +1,8 @@
 // src/pages/MyListingsPage.jsx
 import React, { useState, useEffect, useMemo } from 'react';
-import { getOwnerListings } from '../api/listingService';
+import { getOwnerListings, deleteRoom, deleteMess } from '../api/listingService';
 import Spinner from '../components/common/Spinner';
-import toast from 'react-hot-toast';
+import { toast } from "sonner";
 import { Button } from "../components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../components/ui/dialog";
 import { Badge } from "../components/ui/badge";
@@ -44,11 +44,18 @@ const MyListingsPage = () => {
     const handleDeleteListing = async () => {
         if (!deleteDialog.listingId) return;
 
+        const listing = listings.find(l => l.id === deleteDialog.listingId);
+        if (!listing) return;
+
         try {
-            // API call to delete listing (to be implemented)
+            if (listing.itemType === 'room') {
+                await deleteRoom(deleteDialog.listingId);
+            } else {
+                await deleteMess(deleteDialog.listingId);
+            }
             toast.success("Listing deleted successfully!");
             setDeleteDialog({ open: false, listingId: null });
-            fetchListings(); // Refresh listings
+            fetchListings();
         } catch (err) {
             toast.error(err.message || 'Failed to delete listing.');
         }

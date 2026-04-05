@@ -9,7 +9,6 @@ import Spinner from "../../components/common/Spinner";
 import { Button } from "../ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../ui/dialog";
 
-// Document Viewer Button — opens modal with document preview
 const ViewDocumentButton = ({ file, index, label }) => {
     const [open, setOpen] = useState(false);
 
@@ -118,6 +117,29 @@ const ProfileViewPage = () => {
         ? `•••• •••• ${String(payment.accountNumber).slice(-4)}`
         : 'N/A';
 
+    const renderRoomBudget = () => {
+        if (room.budget && typeof room.budget === 'number') {
+            return `₹${room.budget.toLocaleString()} / month`;
+        }
+        if (typeof room.budget === 'string' && room.budget.includes('-')) {
+            return room.budget;
+        }
+        if (room.budgetMin != null && room.budgetMax != null) {
+            return `₹${Number(room.budgetMin).toLocaleString()} — ₹${Number(room.budgetMax).toLocaleString()}`;
+        }
+        return 'N/A';
+    };
+
+    const amenityLabels = {
+        wifi: "WiFi", electricity: "Electricity", bed: "Bed",
+        security: "Security", laundry: "Laundry", tv: "TV",
+        geyser: "Geyser", ac: "AC", meals: "Meals",
+        washing_machine: "Washing Machine", fridge: "Fridge",
+        balcony: "Balcony", parking: "Parking",
+        power_backup: "Power Backup", water_purifier: "Water Purifier",
+        housekeeping: "Housekeeping"
+    };
+
     return (
         <div className="max-w-6xl mx-auto p-4 sm:p-6 bg-gray-50 min-h-screen">
 
@@ -175,6 +197,18 @@ const ProfileViewPage = () => {
                         <p className="text-sm text-gray-500 mb-1">Gender</p>
                         <p className="font-medium text-gray-800 capitalize">{personal.gender || 'N/A'}</p>
                     </div>
+                    {!isOwner && personal.college && (
+                        <div>
+                            <p className="text-sm text-gray-500 mb-1">College Name</p>
+                            <p className="font-medium text-gray-800">{personal.college}</p>
+                        </div>
+                    )}
+                    {!isOwner && personal.collegeAddress && (
+                        <div>
+                            <p className="text-sm text-gray-500 mb-1">College Address</p>
+                            <p className="font-medium text-gray-800">{personal.collegeAddress}</p>
+                        </div>
+                    )}
                     {personal.address && (
                         <div className="md:col-span-2">
                             <p className="text-sm text-gray-500 mb-1">Address</p>
@@ -236,14 +270,13 @@ const ProfileViewPage = () => {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <div>
                                     <p className="text-sm text-gray-500 mb-1">Status</p>
-                                    <p className={`font-medium capitalize ${
-                                        policeVerification.status === 'verified' ? 'text-green-600' :
-                                        policeVerification.status === 'pending' ? 'text-yellow-600' :
-                                        'text-gray-500'
-                                    }`}>
+                                    <p className={`font-medium capitalize ${policeVerification.status === 'verified' ? 'text-green-600' :
+                                            policeVerification.status === 'pending' ? 'text-yellow-600' :
+                                                'text-gray-500'
+                                        }`}>
                                         {policeVerification.status === 'not_applied' ? 'Not Applied Yet' :
-                                         policeVerification.status === 'verified' ? 'Verified' :
-                                         policeVerification.status === 'pending' ? 'Pending' : 'N/A'}
+                                            policeVerification.status === 'verified' ? 'Verified' :
+                                                policeVerification.status === 'pending' ? 'Pending' : 'N/A'}
                                     </p>
                                 </div>
                                 <div>
@@ -340,8 +373,8 @@ const ProfileViewPage = () => {
                                 <p className="font-medium text-gray-800 capitalize">{room.roomType || 'N/A'}</p>
                             </div>
                             <div>
-                                <p className="text-sm text-gray-500 mb-1">Budget Range</p>
-                                <p className="font-medium text-gray-800">{room.budget || 'N/A'}</p>
+                                <p className="text-sm text-gray-500 mb-1">Budget</p>
+                                <p className="font-medium text-gray-800">{renderRoomBudget()}</p>
                             </div>
                             <div className="col-span-2">
                                 <p className="text-sm text-gray-500 mb-2">Amenities Required</p>
@@ -349,7 +382,7 @@ const ProfileViewPage = () => {
                                     {room.amenities?.length > 0 ? (
                                         room.amenities.map((item, index) => (
                                             <span key={index} className="bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-sm font-medium border border-blue-100">
-                                                {item}
+                                                {amenityLabels[item] || item}
                                             </span>
                                         ))
                                     ) : (

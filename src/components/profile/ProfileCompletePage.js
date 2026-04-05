@@ -1,5 +1,5 @@
 // src/components/profile/ProfileCompletePage.js
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "../../context/AuthContext";
@@ -23,6 +23,38 @@ import { Slider } from "../ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { RadioGroup, RadioGroupItem } from "../ui/RadioGroup";
 
+import { useLoadScript, Autocomplete } from '@react-google-maps/api';
+const GOOGLE_MAPS_LIBRARIES = ['places'];
+
+const ROOM_AMENITIES = [
+    { id: "wifi", label: "WiFi" },
+    { id: "electricity", label: "24/7 Electricity" },
+    { id: "mineral_water", label: "Mineral Water" },
+    { id: "hot_cold_water", label: "Hot/Cold Water" },
+    { id: "laundry", label: "Laundry" },
+    { id: "ac", label: "AC" },
+    { id: "parking", label: "Parking" },
+    { id: "bed", label: "Bed" },
+    { id: "study_table", label: "Study Table" },
+    { id: "security", label: "Security" },
+    { id: "kitchen", label: "Kitchen" },
+];
+
+const ROOM_TYPES = [
+    { id: "private", label: "Private Room" },
+    { id: "shared-2", label: "2 Sharing" },
+    { id: "shared-3+", label: "3+ Sharing" },
+];
+
+const parseBudgetString = (budgetStr) => {
+    if (!budgetStr) return 5000;
+    const match = String(budgetStr).match(/(\d+)\s*[-–—to]+\s*(\d+)/i);
+    if (match) return Math.round((parseInt(match[1]) + parseInt(match[2])) / 2);
+    const num = parseInt(budgetStr);
+    if (!isNaN(num)) return num;
+    return 5000;
+};
+
 const ProfileCompletePage = () => {
     const navigate = useNavigate();
     const { user, refreshProfileStatus } = useAuth();
@@ -43,18 +75,12 @@ const ProfileCompletePage = () => {
             gender: "male",
             altPhone: "",
             collegeAddress: "",
-        },
-        business: {
-            businessName: "",
-            businessType: "pg",
-            propertyType: "independent",
-            roomCount: "",
-            roomTypes: [],
-            amenities: []
+            collegeLat: null,
+            collegeLng: null,
         },
         room: {
             roomType: "",
-            budget: "",
+            budget: 5000,
             amenities: []
         },
         mess: {
@@ -74,6 +100,13 @@ const ProfileCompletePage = () => {
         { id: "mess", title: "Mess Questions" },
         { id: "review", title: "Review" },
     ];
+
+    const { isLoaded: isMapsLoaded } = useLoadScript({
+        googleMapsApiKey: process.env.REACT_APP_GOOGLE_MAPS_API_KEY,
+        libraries: GOOGLE_MAPS_LIBRARIES,
+    });
+
+    const collegeAutocompleteRef = useRef(null);
 
     useEffect(() => {
         const loadProfileData = async () => {
@@ -105,20 +138,15 @@ const ProfileCompletePage = () => {
             if (isOwner) {
                 setIsInitialLoad(false);
             } else {
+                const savedRoom = savedProfile?.room || {};
+                const roomBudget = savedRoom.budget ? parseBudgetString(savedRoom.budget) : 5000;
+
                 setFormData({
                     personal: mergedPersonal,
-                    business: savedProfile?.business || {
-                        businessName: "",
-                        businessType: "pg",
-                        propertyType: "independent",
-                        roomCount: "",
-                        roomTypes: [],
-                        amenities: []
-                    },
-                    room: savedProfile?.room || {
-                        roomType: "",
-                        budget: "",
-                        amenities: []
+                    room: {
+                        roomType: savedRoom.roomType || "",
+                        budget: roomBudget,
+                        amenities: savedRoom.amenities || []
                     },
                     mess: savedProfile?.mess || {
                         budget: 3500,
@@ -163,12 +191,20 @@ const ProfileCompletePage = () => {
             toast.error("Please fill all required fields");
             return false;
         }
+        if (phone.length !== 10 || !/^\d+$/.test(phone)) {
+            toast.error("Phone number must be exactly 10 digits");
+            return false;
+        }
+        if (formData.personal.altPhone && (formData.personal.altPhone.length !== 10 || !/^\d+$/.test(formData.personal.altPhone))) {
+            toast.error("Alternate phone must be exactly 10 digits");
+            return false;
+        }
         return true;
     };
 
     const validateRoom = () => {
-        if (!formData.room.roomType || !formData.room.budget) {
-            toast.error("Please select room type and budget");
+        if (!formData.room.roomType) {
+            toast.error("Please select a room type");
             return false;
         }
         return true;
@@ -184,16 +220,46 @@ const ProfileCompletePage = () => {
 
     const handlePersonalChange = (e) => {
         const { name, value } = e.target;
+        if (name === 'phone' || name === 'altPhone') {
+            const numeric = value.replace(/\D/g, '');
+            setFormData((prev) => ({
+                ...prev,
+                personal: { ...prev.personal, [name]: numeric },
+            }));
+            return;
+        }
         setFormData((prev) => ({
             ...prev,
             personal: { ...prev.personal, [name]: value },
         }));
     };
 
-    const handleBudgetChange = (e) => {
+    const handleCollegePlaceSelect = () => {
+        const place = collegeAutocompleteRef.current?.getPlace();
+        if (place && place.geometry) {
+            setFormData((prev) => ({
+                ...prev,
+                personal: {
+                    ...prev.personal,
+                    collegeAddress: place.formatted_address || place.name,
+                    collegeLat: place.geometry.location.lat(),
+                    collegeLng: place.geometry.location.lng(),
+                },
+            }));
+        }
+    };
+
+    const handleRoomBudgetChange = (val) => {
         setFormData((prev) => ({
             ...prev,
-            mess: { ...prev.mess, budget: Number(e.target.value) },
+            room: { ...prev.room, budget: Number(val) },
+        }));
+    };
+
+    const handleMessBudgetChange = (val) => {
+        setFormData((prev) => ({
+            ...prev,
+            mess: { ...prev.mess, budget: Number(val) },
         }));
     };
 
@@ -270,11 +336,11 @@ const ProfileCompletePage = () => {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
                                 <div>
                                     <Label htmlFor="phone" className="mb-1">Phone No. *</Label>
-                                    <Input id="phone" name="phone" type="tel" value={formData.personal.phone} onChange={handlePersonalChange} />
+                                    <Input id="phone" name="phone" type="tel" value={formData.personal.phone} onChange={handlePersonalChange} maxLength={10} placeholder="10 digit number" />
                                 </div>
                                 <div>
                                     <Label htmlFor="altPhone" className="mb-1">Alternative No.</Label>
-                                    <Input id="altPhone" name="altPhone" type="tel" value={formData.personal.altPhone} onChange={handlePersonalChange} />
+                                    <Input id="altPhone" name="altPhone" type="tel" value={formData.personal.altPhone} onChange={handlePersonalChange} maxLength={10} placeholder="10 digit number" />
                                 </div>
                             </div>
                             <div className="mt-4">
@@ -287,7 +353,28 @@ const ProfileCompletePage = () => {
                             </div>
                             <div className="mt-4">
                                 <Label htmlFor="collegeAddress" className="mb-1">College Address *</Label>
-                                <Input id="collegeAddress" name="collegeAddress" value={formData.personal.collegeAddress} onChange={handlePersonalChange} />
+                                {isMapsLoaded ? (
+                                    <Autocomplete
+                                        onLoad={(autocomplete) => { collegeAutocompleteRef.current = autocomplete; }}
+                                        onPlaceChanged={handleCollegePlaceSelect}
+                                    >
+                                        <Input
+                                            id="collegeAddress"
+                                            name="collegeAddress"
+                                            value={formData.personal.collegeAddress}
+                                            onChange={handlePersonalChange}
+                                            placeholder="Search your college location..."
+                                        />
+                                    </Autocomplete>
+                                ) : (
+                                    <Input
+                                        id="collegeAddress"
+                                        name="collegeAddress"
+                                        value={formData.personal.collegeAddress}
+                                        onChange={handlePersonalChange}
+                                        placeholder="Enter college address..."
+                                    />
+                                )}
                             </div>
                             <div className="mt-4">
                                 <Label className="mb-2">Gender</Label>
@@ -319,49 +406,92 @@ const ProfileCompletePage = () => {
                                 </span>
                                 Room Preferences
                             </h3>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div>
-                                    <Label className="mb-1">Preferred Room Type</Label>
-                                    <Select
-                                        value={formData.room.roomType}
-                                        onValueChange={(val) => setFormData((prev) => ({ ...prev, room: { ...prev.room, roomType: val } }))}
-                                    >
-                                        <SelectTrigger>
-                                            <SelectValue placeholder="Select" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="private">Private Room</SelectItem>
-                                            <SelectItem value="shared-2">2 Sharing</SelectItem>
-                                            <SelectItem value="shared-3+">3+ Sharing</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                                <div>
-                                    <Label htmlFor="budget" className="mb-1">Budget Range</Label>
-                                    <Input id="budget" name="budget" value={formData.room.budget} onChange={(e) => setFormData((prev) => ({ ...prev, room: { ...prev.room, budget: e.target.value } }))} placeholder="e.g. 5000-8000" />
+                            <div className="mt-6">
+                                <Label className="mb-3">Preferred Room Type</Label>
+                                <RadioGroup value={formData.room.roomType} onValueChange={(val) => setFormData((prev) => ({ ...prev, room: { ...prev.room, roomType: val } }))} className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                                    {ROOM_TYPES.map((roomType) => (
+                                        <div key={roomType.id} className="flex items-center space-x-2 p-3 border rounded cursor-pointer hover:bg-gray-50">
+                                            <RadioGroupItem value={roomType.id} id={`roomtype-${roomType.id}`} />
+                                            <Label htmlFor={`roomtype-${roomType.id}`} className="text-sm font-normal cursor-pointer">{roomType.label}</Label>
+                                        </div>
+                                    ))}
+                                </RadioGroup>
+                            </div>
+
+                            <div className="mt-6">
+                                <Label className="mb-3">Monthly Budget</Label>
+                                <div className="bg-white p-4 rounded-lg border border-blue-200">
+                                    <div className="flex items-center justify-center gap-3 mb-4">
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="icon"
+                                            className="w-8 h-8 rounded-full"
+                                            onClick={() => handleRoomBudgetChange(Math.max(1500, formData.room.budget - 500))}
+                                        >
+                                            −
+                                        </Button>
+                                        <div className="relative">
+                                            <span className="absolute left-2 top-1/2 -translate-y-1/2 text-gray-500">₹</span>
+                                            <Input
+                                                type="number"
+                                                min="1500"
+                                                max="50000"
+                                                value={formData.room.budget}
+                                                onChange={(e) => handleRoomBudgetChange(Number(e.target.value))}
+                                                className="w-28 pl-6 pr-2 text-center"
+                                            />
+                                        </div>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="icon"
+                                            className="w-8 h-8 rounded-full"
+                                            onClick={() => handleRoomBudgetChange(Math.min(50000, formData.room.budget + 500))}
+                                        >
+                                            +
+                                        </Button>
+                                    </div>
+                                    <div className="px-2">
+                                        <div className="flex justify-between text-sm mb-2">
+                                            <span>₹1,500</span>
+                                            <span className="font-bold text-blue-600">₹{formData.room.budget.toLocaleString()}</span>
+                                            <span>₹50,000+</span>
+                                        </div>
+                                        <Slider
+                                            value={[formData.room.budget]}
+                                            onValueChange={(val) => handleRoomBudgetChange(val[0])}
+                                            min={1500}
+                                            max={50000}
+                                            step={500}
+                                            className="w-full"
+                                        />
+                                        <p className="text-xs text-muted-foreground mt-2 text-center">Slide or use buttons to set your monthly rent budget</p>
+                                    </div>
                                 </div>
                             </div>
-                            <div className="mt-4">
-                                <Label className="mb-1">Amenities Required</Label>
+
+                            <div className="mt-6">
+                                <Label className="mb-3">Amenities Required</Label>
                                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                                    {["WiFi", "TV", "Geyser", "AC", "Meals", "Washing Machine"].map((amenity) => (
-                                        <div key={amenity} className="flex items-center space-x-2 p-2 border rounded cursor-pointer hover:bg-gray-50">
+                                    {ROOM_AMENITIES.map((amenity) => (
+                                        <div key={amenity.id} className="flex items-center space-x-2 p-2 border rounded cursor-pointer hover:bg-gray-50">
                                             <Checkbox
-                                                id={`amenity-${amenity}`}
-                                                checked={formData.room.amenities.includes(amenity)}
+                                                id={`amenity-${amenity.id}`}
+                                                checked={formData.room.amenities.includes(amenity.id)}
                                                 onCheckedChange={(checked) => {
                                                     setFormData((prev) => ({
                                                         ...prev,
                                                         room: {
                                                             ...prev.room,
                                                             amenities: checked
-                                                                ? [...prev.room.amenities, amenity]
-                                                                : prev.room.amenities.filter((item) => item !== amenity),
+                                                                ? [...prev.room.amenities, amenity.id]
+                                                                : prev.room.amenities.filter((item) => item !== amenity.id),
                                                         },
                                                     }));
                                                 }}
                                             />
-                                            <Label htmlFor={`amenity-${amenity}`} className="text-sm font-normal cursor-pointer">{amenity}</Label>
+                                            <Label htmlFor={`amenity-${amenity.id}`} className="text-sm font-normal cursor-pointer">{amenity.label}</Label>
                                         </div>
                                     ))}
                                 </div>
@@ -386,7 +516,7 @@ const ProfileCompletePage = () => {
                                         variant="outline"
                                         size="icon"
                                         className="w-8 h-8 rounded-full"
-                                        onClick={() => handleBudgetChange({ target: { value: Math.max(1500, formData.mess.budget - 100) } })}
+                                        onClick={() => handleMessBudgetChange(Math.max(1500, formData.mess.budget - 100))}
                                     >
                                         −
                                     </Button>
@@ -397,7 +527,7 @@ const ProfileCompletePage = () => {
                                             min="1500"
                                             max="6000"
                                             value={formData.mess.budget}
-                                            onChange={(e) => handleBudgetChange({ target: { value: Number(e.target.value) } })}
+                                            onChange={(e) => handleMessBudgetChange(Number(e.target.value))}
                                             className="w-24 pl-6 pr-2 text-center"
                                         />
                                     </div>
@@ -406,7 +536,7 @@ const ProfileCompletePage = () => {
                                         variant="outline"
                                         size="icon"
                                         className="w-8 h-8 rounded-full"
-                                        onClick={() => handleBudgetChange({ target: { value: Math.min(6000, formData.mess.budget + 100) } })}
+                                        onClick={() => handleMessBudgetChange(Math.min(6000, formData.mess.budget + 100))}
                                     >
                                         +
                                     </Button>
@@ -419,7 +549,7 @@ const ProfileCompletePage = () => {
                                     </div>
                                     <Slider
                                         value={[formData.mess.budget]}
-                                        onValueChange={(val) => handleBudgetChange({ target: { value: val[0] } })}
+                                        onValueChange={(val) => handleMessBudgetChange(val[0])}
                                         min={1500}
                                         max={6000}
                                         step={100}
@@ -554,7 +684,7 @@ const ProfileCompletePage = () => {
                                 </div>
                                 <div className="bg-white p-3 rounded-lg border border-green-100">
                                     <p className="text-sm text-muted-foreground">Budget</p>
-                                    <p className="font-medium">{formData.room.budget || 'N/A'}</p>
+                                    <p className="font-medium">₹{formData.room.budget.toLocaleString()} / month</p>
                                 </div>
                                 <div className="bg-white p-3 rounded-lg border border-green-100 col-span-2">
                                     <p className="text-sm text-muted-foreground">Amenities</p>
