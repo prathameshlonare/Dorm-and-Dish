@@ -243,3 +243,38 @@ export const deleteMess = (messId) => {
 export const getRecommendations = (type, limit = 8) => {
     return apiRequest('GET', `/recommendations?type=${type}&limit=${limit}`, null, true);
 };
+
+// ==========================================
+// REVIEWS & RATINGS API
+// ==========================================
+
+export const reviewService = {
+    // Fetch all reviews for a specific item (Room or Mess)
+    getReviewsForItem: async (itemId, limit = 10, lastKey = null) => {
+        let url = `/reviews/item/${itemId}?limit=${limit}`;
+        if (lastKey) {
+            url += `&lastEvaluatedKey=${encodeURIComponent(JSON.stringify(lastKey))}`;
+        }
+        return await apiRequest('GET', url, null, false);
+    },
+
+    // Create a new review (Requires student role & completed booking)
+    createReview: async (reviewData) => {
+        return await apiRequest('POST', '/reviews', reviewData, true);
+    },
+
+    // Update an existing review (Requires author, 24-hour window)
+    updateReview: async (reviewId, reviewData) => {
+        return await apiRequest('PUT', `/reviews/${reviewId}`, reviewData, true);
+    },
+
+    // Delete a review (Requires author or admin)
+    deleteReview: async (reviewId) => {
+        return await apiRequest('DELETE', `/reviews/${reviewId}`, null, true);
+    },
+
+    // Mark a review as helpful or not helpful
+    markReviewHelpful: async (reviewId, isHelpful) => {
+        return await apiRequest('POST', `/reviews/${reviewId}/helpful`, { isHelpful }, true);
+    }
+};

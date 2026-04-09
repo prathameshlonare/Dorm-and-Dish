@@ -1,12 +1,13 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import { Link } from 'react-router-dom';
-import { FaLeaf, FaDrumstickBite, FaUtensils, FaMapMarkerAlt, FaStar } from 'react-icons/fa';
+import { FaLeaf, FaDrumstickBite, FaUtensils, FaMapMarkerAlt } from 'react-icons/fa';
 import { Card, CardContent } from '../ui/card';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { cn } from '../../lib/utils';
 import RecommendationBadge from './RecommendationBadge';
+import ReviewBadge from './ReviewBadge';
 import { displayDistance } from '../../utils/distance';
 
 // ── Mess type config ─────────────────────────────────────────────────────────
@@ -41,7 +42,8 @@ const MessCard = ({ mess, recommendationScore = null, matchReasons = null }) => 
         description,
         address,
         menu = {},
-        rating = 4.5,
+        rating,
+        reviewCount,
     } = mess;
 
     const displayPrice  = resolvePrice(mess);
@@ -95,10 +97,7 @@ const MessCard = ({ mess, recommendationScore = null, matchReasons = null }) => 
                     <h3 className="text-lg font-bold text-gray-800 truncate group-hover:text-primary transition-colors flex-1">
                         <Link to={`/mess/${mess_id}`}>{name || 'Unnamed Mess'}</Link>
                     </h3>
-                    <div className="flex items-center gap-1 font-bold text-sm flex-shrink-0">
-                        <FaStar className="w-3 h-3 text-yellow-400" />
-                        <span className="text-yellow-500">{rating ? Number(rating).toFixed(1) : '4.5'}</span>
-                    </div>
+                    <ReviewBadge rating={rating} count={reviewCount} className="flex-shrink-0" />
                 </div>
 
                 {/* Description — always rendered with min-h so cards without long text stay same height */}

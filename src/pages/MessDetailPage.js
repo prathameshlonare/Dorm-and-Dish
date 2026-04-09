@@ -15,6 +15,7 @@ import { Separator } from '../components/ui/separator';
 import { Star, MapPin, Calendar, CheckCircle, XCircle, User, MessageSquare, Phone, Utensils, Leaf, Drumstick, Package } from 'lucide-react';
 import { toast } from "sonner";
 import { useAuth } from '../context/AuthContext';
+import ReviewList from '../components/listings/ReviewList';
 
 // Import Carousel components from shadcn
 import {
@@ -541,12 +542,8 @@ const MessDetailPage = () => {
                             </TabsList>
                             <TabsContent value="reviews">
                                 <Card className="border-2 border-gray-200">
-                                    <CardHeader>
-                                        <CardTitle>Reviews & Ratings</CardTitle>
-                                    </CardHeader>
-                                    <CardContent>
-                                        <p className="text-gray-500 text-center py-8">No reviews yet. Be the first to review!</p>
-                                        <Button className="w-full bg-green-600 hover:bg-green-700">Write a Review</Button>
+                                    <CardContent className="p-0">
+                                        <ReviewList itemId={itemId} currentUser={user} />
                                     </CardContent>
                                 </Card>
                             </TabsContent>

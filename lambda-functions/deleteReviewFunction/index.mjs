@@ -1,0 +1,88 @@
+import { DynamoDBClient, InvokeCommand, LambdaClient } from "@aws-sdk/client-dynamodb";
+import { DynamoDBDocumentClient, GetCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
+import { LambdaClient as AWSSDKLambdaClient, InvokeCommand as AWSSDKInvokeCommand } from "@aws-sdk/client-lambda";
+
+const client = new DynamoDBClient({});
+const docClient = DynamoDBDocumentClient.from(client);
+const lambdaClient = new AWSSDKLambdaClient({});
+
+export const handler = async (event) => {
+    console.log("Event:", JSON.stringify(event, null, 2));
+
+    const headers = {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Headers": "Content-Type,Authorization",
+        "Access-Control-Allow-Methods": "OPTIONS,DELETE"
+    };
+
+    if (event.httpMethod === "OPTIONS") {
+        return { statusCode: 200, headers, body: JSON.stringify({ message: "CORS setup" }) };
+    }
+
+    try {
+        if (!event.requestContext || !event.requestContext.authorizer || !event.requestContext.authorizer.claims) {
+            return { statusCode: 401, headers, body: JSON.stringify({ message: "Unauthorized: No valid token" }) };
+        }
+        
+        const claims = event.requestContext.authorizer.claims;
+        const userId = claims.sub;
+        const groups = claims["cognito:groups"] || [];
+        const isAdmin = groups.includes('admin');
+
+        const reviewId = event.pathParameters?.reviewId;
+        if (!reviewId) {
+            return { statusCode: 400, headers, body: JSON.stringify({ message: "Missing reviewId parameter" }) };
+        }
+
+        // 1. Fetch Review to check ownership and get item_id
+        const reviewResponse = await docClient.send(new GetCommand({
+            TableName: "Reviews",
+            Key: { review_id: reviewId }
+        }));
+
+        if (!reviewResponse.Item) {
+            return { statusCode: 404, headers, body: JSON.stringify({ message: "Review not found" }) };
+        }
+
+        const review = reviewResponse.Item;
+        const itemId = review.item_id;
+
+        // 2. Verify permissions (Owner or Admin)
+        if (review.user_id !== userId && !isAdmin) {
+             return { statusCode: 403, headers, body: JSON.stringify({ message: "Forbidden: You can only delete your own reviews" }) };
+        }
+
+        // 3. Delete Review
+        await docClient.send(new DeleteCommand({
+            TableName: "Reviews",
+            Key: { review_id: reviewId }
+        }));
+
+        // 4. Trigger Recalculation (Async Invocation)
+        try {
+            await lambdaClient.send(new AWSSDKInvokeCommand({
+                FunctionName: "calculateListingRatingFunction",
+                InvocationType: "Event", // Asynchronous
+                Payload: JSON.stringify({ item_id: itemId })
+            }));
+            console.log(`Triggered recalculation for item ${itemId}`);
+        } catch (lambdaErr) {
+            console.error("Failed to invoke calculation lambda:", lambdaErr);
+            // We don't fail the deletion if recalculation trigger fails, but log it.
+        }
+
+        return {
+            statusCode: 200,
+            headers,
+            body: JSON.stringify({ message: "Review deleted successfully" })
+        };
+
+    } catch (error) {
+        console.error("Error deleting review:", error);
+        return {
+            statusCode: 500,
+            headers,
+            body: JSON.stringify({ message: "Internal server error", error: error.message })
+        };
+    }
+};

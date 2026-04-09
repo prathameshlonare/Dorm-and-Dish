@@ -15,6 +15,7 @@ import { Star, MapPin, Calendar, IndianRupee, User, MessageSquare, Phone, Clock 
 import { toast } from "sonner";
 import { useAuth } from '../context/AuthContext';
 import { DatePicker } from '../components/ui/date-picker';
+import ReviewList from '../components/listings/ReviewList';
 
 // Import Carousel components from shadcn
 import {
@@ -431,12 +432,8 @@ const RoomDetailPage = () => {
                             </TabsList>
                             <TabsContent value="reviews">
                                 <Card className="border-2 border-gray-200 overflow-hidden">
-                                    <CardHeader>
-                                        <CardTitle>Reviews & Ratings</CardTitle>
-                                    </CardHeader>
-                                    <CardContent>
-                                        <p className="text-gray-500 text-center py-8">No reviews yet. Be the first to review!</p>
-                                        <Button className="w-full bg-green-600 hover:bg-green-700">Write a Review</Button>
+                                    <CardContent className="p-0">
+                                        <ReviewList itemId={itemId} currentUser={user} />
                                     </CardContent>
                                 </Card>
                             </TabsContent>

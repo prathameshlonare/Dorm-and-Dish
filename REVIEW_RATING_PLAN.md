@@ -15,9 +15,9 @@ After this feature is implemented, the Student Accommodation & Mess Service Find
 ### Core Requirements
 1. **Only students with completed bookings** can write reviews (not just viewers)
 2. **Multi-criteria rating system**: Overall (1-5) + 5 criteria (cleanliness, accuracy, communication, location, value)
-3. **Text reviews** with optional photos
+3. **Text reviews only** (no photos)
 4. **Edit window**: 24 hours to edit, delete anytime
-5. **Admin moderation**: Approval queue for all reviews
+5. **Admin moderation**: Reviews go live immediately. Admin can delete suspicious reviews.
 6. **Display**: Aggregate rating on cards, full reviews on detail pages
 
 ### User Roles & Permissions
@@ -27,7 +27,7 @@ After this feature is implemented, the Student Accommodation & Mess Service Find
 | **Student (completed booking)** | ✅ | ✅ | ✅ (own) | ✅ | ❌ |
 | **Student (no booking)** | ❌ | ❌ | ❌ | ✅ | ❌ |
 | **Owner** | ❌ | ❌ | ❌ | ✅ (their listings) | ❌ |
-| **Admin** | ❌ | ❌ | ✅ (any) | ✅ | ✅ |
+| **Admin** | ❌ | ❌ | ✅ (any) | ✅ | ✅ (Delete only) |
 
 ---
 
@@ -52,9 +52,6 @@ After this feature is implemented, the Student Accommodation & Mess Service Find
   - `location` (N)
   - `value` (N)
 - `text` (S) - Review text content
-- `photos` (L) - Optional photo URLs from S3
-- `status` (S) - "pending", "approved", or "rejected"
-- `admin_notes` (S) - Optional rejection reason
 - `created_at` (S) - Creation timestamp
 - `edited` (BOOL) - Whether review was edited
 - `editedAt` (S) - Last edit timestamp
@@ -78,7 +75,7 @@ After this feature is implemented, the Student Accommodation & Mess Service Find
 
 **Attributes:**
 - `overall_rating` (N) - Average rating
-- `total_reviews` (N) - Count of approved reviews
+- `total_reviews` (N) - Count of all reviews
 - `rating_distribution` (M) - Count per star (5:15, 4:8, etc.)
 - `criteria_averages` (M) - Average by criteria
 - `updated_at` (S) - Last update timestamp
@@ -124,13 +121,11 @@ overall_rating = (
 | Method | Endpoint | Description | Access |
 |--------|----------|-------------|--------|
 | POST | `/reviews` | Create new review | Student (completed booking) |
-| GET | `/reviews/:itemId` | Get all reviews for item | Public (approved only) |
+| GET | `/reviews/:itemId` | Get all reviews for item | Public |
 | GET | `/reviews/user/:userId` | Get user's reviews | User/Admin |
 | PUT | `/reviews/:reviewId` | Edit review (24hr limit) | Review owner/Admin |
 | DELETE | `/reviews/:reviewId` | Delete review | Review owner/Admin |
 | POST | `/reviews/:reviewId/helpful` | Mark review helpful | Logged-in users |
-| PUT | `/reviews/:reviewId/status` | Approve/reject review | Admin only |
-| GET | `/reviews/pending` | Get pending reviews | Admin only |
 
 ---
 
@@ -152,8 +147,7 @@ overall_rating = (
     "location": 3,
     "value": 5
   },
-  "text": "Great place, very clean and affordable. Host was responsive.",
-  "photos": ["s3_url_1", "s3_url_2"]
+  "text": "Great place, very clean and affordable. Host was responsive."
 }
 ```
 
@@ -161,8 +155,7 @@ overall_rating = (
 ```json
 {
   "review_id": "review_001",
-  "message": "Review submitted for approval",
-  "status": "pending"
+  "message": "Review submitted successfully"
 }
 ```
 
@@ -175,7 +168,7 @@ overall_rating = (
 
 ### GET /reviews/:itemId
 
-**Get all approved reviews for a listing**
+**Get all reviews for a listing**
 
 **Query Parameters:**
 - `page` (Number, default: 1): Page number
@@ -200,7 +193,6 @@ overall_rating = (
         "value": 5
       },
       "text": "Great place, very clean and affordable.",
-      "photos": ["s3_url_1"],
       "created_at": "2026-04-09T10:30:00Z",
       "edited": false,
       "helpful_count": 12,
@@ -318,7 +310,7 @@ overall_rating = (
 3. Check if user already reviewed this item (via booking_id)
 4. Validate all ratings are 1-5
 5. Validate text length (min 20, max 1000 chars)
-6. Create review with status='pending'
+6. Create review
 7. Return review_id
 
 **Error Handling:**
@@ -333,7 +325,7 @@ overall_rating = (
 **Purpose:** Fetch reviews for a listing
 
 **Logic Flow:**
-1. Query GSI1 (item_id-index) with filter status='approved'
+1. Query GSI1 (item_id-index)
 2. Apply pagination (page, limit)
 3. Apply sorting (recent, rating_high, rating_low, helpful)
 4. Calculate summary (overall rating, distribution, criteria averages)
@@ -398,31 +390,12 @@ overall_rating = (
 
 ---
 
-### 6. updateReviewStatusFunction
-
-**Purpose:** Admin approval/rejection of reviews
-
-**Logic Flow:**
-1. Verify admin role from JWT
-2. Validate status (pending, approved, rejected)
-3. Get review
-4. Update status and admin_notes
-5. If approved, update ListingRatings aggregate
-6. Return updated review
-
-**Error Handling:**
-- 403: Admin access required
-- 404: Review not found
-- 400: Invalid status
-
----
-
-### 7. calculateListingRatingFunction
+### 6. calculateListingRatingFunction
 
 **Purpose:** Aggregate rating calculator (triggered on review changes)
 
 **Logic Flow:**
-1. Query all approved reviews for item_id
+1. Query all reviews for item_id
 2. Calculate overall average
 3. Calculate criteria averages
 4. Update ListingRatings table
@@ -466,15 +439,15 @@ overall_rating = (
    - Room/Mess detail page (if they have a completed booking for that item)
 3. Click "Write Review" → Opens ReviewForm modal
 4. Fill criteria ratings + overall rating + text review
-5. Submit → Review status = `pending` (awaiting admin approval)
+5. Submit → Review is published immediately
 6. Within 24 hours: Can edit or delete
 7. After 24 hours: Edit disabled, delete still available
-8. Review appears on listing after admin approval
+8. Review appears on listing immediately
 
 ### For Students (Viewers)
 
 1. Browse room/mess detail pages
-2. See all approved reviews with ratings
+2. See all reviews with ratings
 3. Cannot submit review (button hidden or disabled with tooltip: "You need a completed booking to review")
 4. Can mark reviews as helpful/not helpful
 5. Can flag inappropriate reviews
@@ -505,9 +478,7 @@ overall_rating = (
 | **24-Hr Edit Window** | `Date.now() - created_at < 24 hours` for edits |
 | **Rating Range** | All ratings must be 1-5 (integer values only) |
 | **Text Length** | Min 20 chars, max 1000 chars |
-| **Photo Limit** | Max 3 photos per review (S3 upload via presigned URL) |
 | **Duplicate Prevention** | Same user cannot review same item twice (check via booking_id) |
-| **Status Validation** | Reviews must go through pending → approved/rejected workflow |
 
 ---
 
@@ -534,7 +505,6 @@ overall_rating = (
 
 2. **getReviewsForItemFunction**
    - Query by item_id
-   - Filter by status='approved'
    - Pagination support
    - Calculate summary
 
@@ -562,7 +532,7 @@ overall_rating = (
 
 ### Step 3: API Gateway Setup (45 min)
 
-1. Create endpoints for all 6 lambda functions
+1. Create endpoints for all 5 lambda functions
 2. Configure CORS headers
 3. Set up JWT authorizer
 4. Test endpoints with Postman/AWS Console
@@ -580,7 +550,6 @@ Add functions:
 - `updateReview(reviewId, data)`
 - `deleteReview(reviewId)`
 - `markReviewHelpful(reviewId, helpful)`
-- `updateReviewStatus(reviewId, status, adminNotes)`
 
 ---
 
@@ -591,7 +560,6 @@ Add functions:
    - Show overall rating stars
    - Show criteria breakdown
    - Display review text
-   - Show photo thumbnails
    - Helpful/not helpful buttons
    - Edit/delete buttons (if owner)
 
@@ -599,7 +567,6 @@ Add functions:
    - Overall star rating input
    - 5 criteria star ratings
    - Text area with character counter
-   - Photo upload (max 3)
    - Submit/cancel buttons
    - Validation on all fields
 
@@ -653,8 +620,8 @@ Add functions:
 
 6. **AdminDashboard.js**
    - Add "Reviews" tab or section
-   - Show pending reviews queue
-   - Approve/reject buttons
+   - View all reviews
+   - Delete suspicious reviews
    - Filter by status
 
 ---
@@ -678,7 +645,7 @@ Add functions:
 - [ ] Delete confirmation dialog works
 - [ ] Aggregate rating updates in real-time
 - [ ] Review badge displays on cards
-- [ ] Admin can approve/reject reviews
+- [ ] Admin can delete suspicious reviews
 
 #### Integration Testing
 - [ ] JWT authentication on all endpoints
@@ -702,7 +669,6 @@ Add functions:
 | `lambda-functions/updateReviewFunction.js` | Create | Edit review (24hr check) |
 | `lambda-functions/deleteReviewFunction.js` | Create | Delete review |
 | `lambda-functions/markReviewHelpfulFunction.js` | Create | Helpful counter |
-| `lambda-functions/updateReviewStatusFunction.js` | Create | Admin moderation |
 | `lambda-functions/calculateListingRatingFunction.js` | Create | Aggregate calculator |
 | `src/components/listings/ReviewCard.jsx` | Create | Review display component |
 | `src/components/listings/ReviewForm.jsx` | Create | Review input form |
@@ -716,7 +682,7 @@ Add functions:
 | `src/pages/MessDetailPage.js` | Modify | Full review section |
 | `src/components/listings/StudentBookings.js` | Modify | Add review button |
 | `src/components/admin/AdminDashboard.js` | Modify | Review moderation |
-| **API Gateway** | Modify | Add 6 new endpoints |
+| **API Gateway** | Modify | Add 5 new endpoints |
 
 ---
 
@@ -725,8 +691,8 @@ Add functions:
 | Task | Time |
 |------|------|
 | DynamoDB table creation (2 tables + indices) | 30 min |
-| Lambda functions (6 functions) | 4-5 hours |
-| API Gateway routes + authorizers | 45 min |
+| Lambda functions (5 functions) | 4-5 hours |
+| API Gateway routes + authorizers | 30 min |
 | Frontend API client functions | 30 min |
 | UI components (6 new components) | 4-5 hours |
 | Modify existing components | 2-3 hours |
@@ -743,7 +709,7 @@ Add functions:
 - [ ] Returns 400 when ratings are outside 1-5 range
 - [ ] Returns 403 when edit window expired (>24 hours)
 - [ ] Returns 403 when non-owner tries to edit/delete
-- [ ] Admin can approve/reject reviews
+- [ ] Admin can delete suspicious reviews
 - [ ] Aggregate ratings calculate correctly
 - [ ] Pagination returns correct page size
 - [ ] Sorting works (recent, helpful, rating_high, rating_low)
@@ -753,12 +719,11 @@ Add functions:
 - [ ] Review section is hidden for owners, admins, and guests
 - [ ] Review form validates all fields
 - [ ] Character counter shows on text area
-- [ ] Photo upload limits to 3 photos
 - [ ] Edit button disabled after 24 hours
 - [ ] Delete confirmation dialog works
 - [ ] Aggregate rating updates in real-time
 - [ ] Review badge displays on cards
-- [ ] Admin can approve/reject reviews
+- [ ] Admin can delete suspicious reviews
 - [ ] Loading states shown during API calls
 - [ ] Toast notifications on success/error
 
@@ -807,14 +772,14 @@ Once this feature is implemented and tested, the project will be fully complete 
 
 ## Open Questions
 
-1. **Photo uploads**: Should reviews allow photos? (adds complexity with S3 presigned URLs)
-   - **Recommendation:** Yes, max 3 photos per review for MVP
+1. **Photo uploads**: Should reviews allow photos?
+   - **Recommendation:** No, text reviews only for MVP
 
 2. **Helpful votes**: Should viewers be able to mark reviews helpful/not helpful?
    - **Recommendation:** Yes, helps surface quality reviews
 
-3. **Admin workflow**: Should admins approve ALL reviews before publishing, or only flagged ones?
-   - **Recommendation:** Approve ALL for MVP (safer for launch)
+3. **Admin workflow**: Should admins moderate reviews?
+   - **Recommendation:** Reviews go live immediately, admins delete suspicious ones.
 
 4. **Notification**: Should owners be notified when they receive a new review?
    - **Recommendation:** Yes, but can be future enhancement (SES/SNS not in MVP scope)
@@ -827,7 +792,6 @@ Once this feature is implemented and tested, the project will be fully complete 
 |--------|--------|
 | Review submission rate | >30% of completed bookings |
 | Average rating across platform | 4.0+ stars |
-| Admin approval time | <24 hours |
 | User satisfaction with reviews | >80% positive feedback |
 | Performance: Review load time | <300ms |
 

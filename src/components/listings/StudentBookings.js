@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { getBookingsForStudent, updateBookingStatus } from '../../api/listingService';
+import { getBookingsForStudent, updateBookingStatus, reviewService } from '../../api/listingService';
 import Spinner from '../common/Spinner';
 import { toast } from "sonner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../components/ui/table";
@@ -8,10 +8,11 @@ import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../../components/ui/dialog";
 import { Badge } from "../../components/ui/badge";
-import { Clock, Check, X, MessageSquare, AlertCircle, Home, User, CreditCard, Utensils, IndianRupee, Search } from 'lucide-react';
+import { Clock, Check, X, MessageSquare, AlertCircle, Home, User, CreditCard, Utensils, IndianRupee, Search, Star } from 'lucide-react';
 import { cn } from "../../lib/utils";
 import PaymentModal from './PaymentModal';
 import Pagination from '../ui/Pagination';
+import ReviewForm from './ReviewForm';
 
 const StudentBookings = () => {
     const [bookings, setBookings] = useState([]);
@@ -23,6 +24,9 @@ const StudentBookings = () => {
     const [cancellationReason, setCancellationReason] = useState('');
     const [openPayment, setOpenPayment] = useState(null);
     const [currentPage, setCurrentPage] = useState(1);
+    const [reviewModalOpen, setReviewModalOpen] = useState(false);
+    const [bookingToReview, setBookingToReview] = useState(null);
+    const [isSubmittingReview, setIsSubmittingReview] = useState(false);
     const itemsPerPage = 10;
 
     const fetchBookings = async () => {
@@ -172,6 +176,42 @@ const StudentBookings = () => {
     const handlePageChange = (page) => {
         setCurrentPage(page);
         window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    const handleOpenReview = (booking) => {
+        setBookingToReview(booking);
+        setReviewModalOpen(true);
+    };
+
+    const handleSubmitReview = async (reviewData) => {
+        if (!bookingToReview) return;
+        setIsSubmittingReview(true);
+        try {
+            const payload = {
+                item_id: bookingToReview.item_id,
+                item_type: bookingToReview.itemType,
+                booking_id: bookingToReview.booking_id,
+                rating: reviewData.rating,
+                criteria: reviewData.criteria,
+                text: reviewData.text
+            };
+            
+            await reviewService.createReview(payload);
+            toast.success("Review submitted successfully!");
+            setReviewModalOpen(false);
+            setBookingToReview(null);
+            
+            // Note: We don't necessarily need to refetch bookings unless we add a "has_reviewed" flag to bookings
+            // For MVP, if they click it again, the backend will reject it with 409 Conflict.
+        } catch (error) {
+            if (error.message.includes('409') || error.message.toLowerCase().includes('already exists')) {
+                toast.error("You have already reviewed this booking.");
+            } else {
+                toast.error(error.message || "Failed to submit review");
+            }
+        } finally {
+            setIsSubmittingReview(false);
+        }
     };
 
     // Reset page when filter changes
@@ -342,7 +382,7 @@ const StudentBookings = () => {
                                     </div>
                                 </TableCell>
                                 <TableCell className="text-center">
-                                    {booking?.status === 'approved_by_owner' ? (
+                                        {booking?.status === 'approved_by_owner' ? (
                                         <div className="flex flex-col items-center gap-2">
                                             {booking?.rent && (
                                                 <div className="flex items-center text-sm font-medium text-green-700">
@@ -358,17 +398,21 @@ const StudentBookings = () => {
                                                 Pay Now
                                             </Button>
                                         </div>
-                                    ) : booking?.status === 'confirmed' ? (
-                                        <div className="flex flex-col items-center">
-                                            <Badge className="bg-green-100 text-green-800 flex items-center gap-1">
+                                    ) : booking?.status === 'confirmed' || booking?.status === 'completed' ? (
+                                        <div className="flex flex-col items-center gap-2">
+                                            <Badge className="bg-green-100 text-green-800 flex items-center gap-1 mb-1">
                                                 <Check className="h-3 w-3" />
                                                 Paid
                                             </Badge>
-                                            {booking?.rent && (
-                                                <span className="text-xs text-gray-500 mt-1">
-                                                    ₹{typeof booking.rent === 'object' ? booking.rent?.fullTiffin || booking.rent?.monthlyTwoTime?.fullTiffin : booking.rent}/month
-                                                </span>
-                                            )}
+                                            <Button 
+                                                variant="outline"
+                                                size="sm"
+                                                className="border-amber-300 text-amber-700 hover:bg-amber-50 h-8 text-xs font-medium w-full"
+                                                onClick={() => handleOpenReview(booking)}
+                                            >
+                                                <Star className="h-3.5 w-3.5 mr-1.5 fill-amber-400 text-amber-400" />
+                                                Write Review
+                                            </Button>
                                         </div>
                                     ) : booking?.status !== 'cancelled' && booking?.status !== 'rejected' && booking?.status !== 'expired' ? (
                                         <Button
@@ -478,6 +522,17 @@ const StudentBookings = () => {
                     onSuccess={() => fetchBookings()}
                 />
             )}
+
+            {/* Review Modal */}
+            <ReviewForm 
+                isOpen={reviewModalOpen}
+                onClose={() => {
+                    setReviewModalOpen(false);
+                    setBookingToReview(null);
+                }}
+                onSubmit={handleSubmitReview}
+                isSubmitting={isSubmittingReview}
+            />
         </div>
     );
 };
