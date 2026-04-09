@@ -20,11 +20,14 @@ export const AuthProvider = ({ children }) => {
 
     const checkUser = async () => {
         try {
-            const { username, userId, signInDetails } = await getCurrentUser();
-            const userSession = await fetchAuthSession();
-            const groups = userSession.tokens?.accessToken?.payload['cognito:groups'] || [];
-            const attributes = await fetchUserAttributes();
+            // Run all 3 independent calls in parallel instead of sequentially
+            const [{ username, userId, signInDetails }, userSession, attributes] = await Promise.all([
+                getCurrentUser(),
+                fetchAuthSession(),
+                fetchUserAttributes(),
+            ]);
 
+            const groups = userSession.tokens?.accessToken?.payload['cognito:groups'] || [];
             const userRole = attributes?.['custom:role'] || 'student';
             const fullName = attributes?.given_name && attributes?.family_name
                 ? `${attributes.given_name} ${attributes.family_name}`
@@ -95,7 +98,7 @@ export const AuthProvider = ({ children }) => {
 
     return (
         <AuthContext.Provider value={{ user, setUser, loading, refreshProfileStatus }}>
-            {!loading && children}
+            {children}
         </AuthContext.Provider>
     );
 };

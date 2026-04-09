@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getItemById, createBooking } from '../api/listingService';
-import { GoogleMap, useLoadScript, Marker } from '@react-google-maps/api';
+import { GoogleMap } from '@react-google-maps/api';
+import { useGoogleMaps } from '../context/GoogleMapsContext';
 import Spinner from '../components/common/Spinner';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '../components/ui/card';
@@ -25,7 +26,37 @@ import {
 } from "../components/ui/carousel";
 
 const mapContainerStyle = { width: '100%', height: '300px', borderRadius: '0.5rem' };
-const libraries = ['maps'];
+const libraries = ['maps', 'marker'];
+
+// Custom Advanced Marker Component
+const AdvancedMarker = ({ position, map }) => {
+    const markerRef = React.useRef(null);
+
+    React.useEffect(() => {
+        if (!map || !window.google || !window.google.maps || !window.google.maps.marker) return;
+
+        const { AdvancedMarkerElement } = window.google.maps.marker;
+        if (!AdvancedMarkerElement) return;
+
+        if (!markerRef.current) {
+            markerRef.current = new AdvancedMarkerElement({
+                map,
+                position,
+            });
+        } else {
+            markerRef.current.position = position;
+        }
+
+        return () => {
+            if (markerRef.current) {
+                markerRef.current.map = null;
+                markerRef.current = null;
+            }
+        };
+    }, [map, position]);
+
+    return null;
+};
 
 // Helper component for Star Rating
 const StarRating = ({ rating }) => {
@@ -302,11 +333,9 @@ const MessDetailPage = () => {
     const [bookingMessage, setBookingMessage] = useState('');
     const [selectedOption, setSelectedOption] = useState(null);
     const [showModal, setShowModal] = useState(false);
+    const [mapInstance, setMapInstance] = useState(null);
 
-    const { isLoaded, loadError } = useLoadScript({
-        googleMapsApiKey: process.env.REACT_APP_GOOGLE_MAPS_API_KEY,
-        libraries,
-    });
+    const { isLoaded, loadError } = useGoogleMaps();
 
     useEffect(() => {
         const fetchItemDetails = async () => {
@@ -406,7 +435,7 @@ const MessDetailPage = () => {
         }
     };
 
-    if (loading || !isLoaded) {
+    if (loading) {
         return (
             <div className="min-h-screen bg-gray-50 flex items-center justify-center">
                 <Spinner />
@@ -485,9 +514,22 @@ const MessDetailPage = () => {
                             <CardContent>
                                 <p className="text-gray-700 mb-4">{item.address}</p>
                                 <div className="rounded-lg overflow-hidden">
-                                    <GoogleMap mapContainerStyle={mapContainerStyle} zoom={16} center={center}>
-                                        <Marker position={center} />
-                                    </GoogleMap>
+                                    {isLoaded ? (
+                                        <GoogleMap 
+                                            mapContainerStyle={mapContainerStyle} 
+                                            zoom={16} 
+                                            center={center}
+                                            onLoad={setMapInstance}
+                                            onUnmount={() => setMapInstance(null)}
+                                            options={{ mapId: 'DEMO_MAP_ID' }}
+                                        >
+                                            <AdvancedMarker position={center} map={mapInstance} />
+                                        </GoogleMap>
+                                    ) : (
+                                        <div className="w-full h-[300px] bg-gray-200 animate-pulse flex items-center justify-center rounded-lg">
+                                            <span className="text-gray-400">Loading Map...</span>
+                                        </div>
+                                    )}
                                 </div>
                             </CardContent>
                         </Card>

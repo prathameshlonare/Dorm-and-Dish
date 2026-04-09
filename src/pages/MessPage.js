@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { getMess } from '../api/listingService';
+import { getMess, getRecommendations, getProfile } from '../api/listingService';
 import MessCard from '../components/listings/MessCard';
 import SkeletonCard from '../components/listings/SkeletonCard';
 import { Input } from '../components/ui/input';
@@ -8,27 +8,13 @@ import { Slider } from '../components/ui/slider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Button } from '../components/ui/button';
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '../components/ui/sheet';
-import { FaFilter, FaRupeeSign, FaSearch, FaUtensils, FaCrosshairs } from 'react-icons/fa';
+import { FaFilter, FaRupeeSign, FaSearch, FaUtensils, FaCrosshairs, FaStar, FaChevronLeft, FaChevronRight } from 'react-icons/fa';
 import Pagination from '../components/ui/Pagination';
-import { getUserLocation } from '../utils/distance';
-import { useLoadScript, Autocomplete } from '@react-google-maps/api';
-
-// ===== 1. Debounce Hook (Navin Add Kela) =====
-const useDebounce = (value, delay) => {
-    const [debouncedValue, setDebouncedValue] = useState(value);
-
-    useEffect(() => {
-        const handler = setTimeout(() => {
-            setDebouncedValue(value);
-        }, delay);
-
-        return () => {
-            clearTimeout(handler);
-        };
-    }, [value, delay]);
-
-    return debouncedValue;
-};
+import { getUserLocation, applyRoadDistances } from '../utils/distance';
+import { useGoogleMaps } from '../context/GoogleMapsContext';
+import { Autocomplete } from '@react-google-maps/api';
+import useDebounce from '../hooks/useDebounce';
+import { useAuth } from '../context/AuthContext';
 
 // Filter Controls Component
 const MessFilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNearMe, onClearNearMe, onPlaceSelected, onClearSearch, isMapLoaded, autocompleteRef, selectedPlace, setSelectedPlace }) => {
@@ -255,9 +241,8 @@ const MessFilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, 
     );
 };
 
-const libraries = ['places'];
-
 const MessPage = ({ headerContent }) => {
+    const { user } = useAuth();
     const [messes, setMesses] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -266,10 +251,12 @@ const MessPage = ({ headerContent }) => {
     const [selectedPlace, setSelectedPlace] = useState('');
     const autocompleteRef = useRef(null);
 
-    const { isLoaded: isMapLoaded } = useLoadScript({
-        googleMapsApiKey: process.env.REACT_APP_GOOGLE_MAPS_API_KEY,
-        libraries,
-    });
+    // Recommendations state
+    const [recommendedMesses, setRecommendedMesses] = useState([]);
+    const [loadingRecommendations, setLoadingRecommendations] = useState(false);
+    const recommendedScrollRef = useRef(null);
+
+    const { isLoaded: isMapLoaded } = useGoogleMaps();
 
     const [filters, setFilters] = useState({
         searchQuery: '',
@@ -384,6 +371,52 @@ const MessPage = ({ headerContent }) => {
         fetchMesses();
     }, [memoizedFilters]);
 
+    // Fetch mess recommendations — only for logged-in students with completed profiles
+    useEffect(() => {
+        const fetchRecommendations = async () => {
+            if (!user || user.role !== 'student' || !user.profileComplete) return;
+            setLoadingRecommendations(true);
+            try {
+                const data = await getRecommendations('mess', 8);
+                let recs = data?.recommendations || [];
+
+                // Apply accurate road distances from student's college location
+                if (recs.length > 0) {
+                    try {
+                        const profileData = await getProfile();
+                        const collegeLat = profileData?.personal?.collegeLat;
+                        const collegeLng = profileData?.personal?.collegeLng;
+
+                        if (collegeLat && collegeLng) {
+                            recs = await applyRoadDistances(recs, collegeLat, collegeLng);
+                        }
+                    } catch (e) {
+                        console.error('Failed to fetch accurate road distances for mess:', e);
+                    }
+                }
+
+                setRecommendedMesses(recs);
+            } catch (err) {
+                console.error('Error fetching mess recommendations:', err);
+                setRecommendedMesses([]);
+            } finally {
+                setLoadingRecommendations(false);
+            }
+        };
+        fetchRecommendations();
+    }, [user, isMapLoaded]);
+
+    // Scroll handler for recommendations carousel
+    const scrollRecommendations = (direction) => {
+        const container = recommendedScrollRef.current;
+        if (container) {
+            container.scrollTo({
+                left: container.scrollLeft + (direction === 'left' ? -340 : 340),
+                behavior: 'smooth',
+            });
+        }
+    };
+
     return (
         <div className="min-h-screen bg-gray-50">
             {headerContent}
@@ -404,6 +437,72 @@ const MessPage = ({ headerContent }) => {
 
             <div className="container mx-auto px-4 py-8">
                 <MessFilterControls filters={filters} setFilters={setFilters} nearMeActive={nearMeActive} nearMeLoading={nearMeLoading} onNearMe={handleNearMe} onClearNearMe={handleClearNearMe} onPlaceSelected={handlePlaceSelected} onClearSearch={handleClearSearch} isMapLoaded={isMapLoaded} autocompleteRef={autocompleteRef} selectedPlace={selectedPlace} setSelectedPlace={setSelectedPlace} />
+
+                {/* ── Recommended For You ── skeleton while loading */}
+                {loadingRecommendations && (
+                    <div className="mb-8">
+                        <h2 className="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+                            <FaStar className="text-yellow-500" /> Recommended For You
+                        </h2>
+                        <div className="flex flex-nowrap gap-4 overflow-x-hidden pb-4">
+                            {Array.from({ length: 4 }).map((_, i) => (
+                                <div key={i} className="w-[280px] sm:w-[320px] bg-white rounded-xl shadow-md p-4 animate-pulse snap-start flex-shrink-0">
+                                    <div className="h-48 bg-gray-200 rounded-lg mb-4" />
+                                    <div className="h-4 bg-gray-200 rounded w-3/4 mb-2" />
+                                    <div className="h-3 bg-gray-200 rounded w-1/2 mb-4" />
+                                    <div className="h-10 bg-gray-200 rounded-lg" />
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
+                {/* ── Recommended For You ── carousel */}
+                {recommendedMesses.length > 0 && !loadingRecommendations && (
+                    <div className="mb-8">
+                        <div className="flex items-center justify-between mb-4">
+                            <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
+                                <FaStar className="text-yellow-500" /> Recommended For You
+                            </h2>
+                            <div className="flex gap-2">
+                                <button
+                                    onClick={() => scrollRecommendations('left')}
+                                    className="p-2 rounded-full bg-white border border-gray-300 hover:bg-gray-100 transition-colors shadow-sm"
+                                    aria-label="Scroll left"
+                                >
+                                    <FaChevronLeft className="text-gray-600" />
+                                </button>
+                                <button
+                                    onClick={() => scrollRecommendations('right')}
+                                    className="p-2 rounded-full bg-white border border-gray-300 hover:bg-gray-100 transition-colors shadow-sm"
+                                    aria-label="Scroll right"
+                                >
+                                    <FaChevronRight className="text-gray-600" />
+                                </button>
+                            </div>
+                        </div>
+                        <div
+                            ref={recommendedScrollRef}
+                            className="flex flex-nowrap gap-4 overflow-x-auto pb-4 snap-x"
+                            style={{ scrollBehavior: 'smooth' }}
+                        >
+                            {recommendedMesses.map(mess => (
+                                <div key={mess.mess_id} className="w-[280px] sm:w-[320px] snap-start flex-shrink-0">
+                                    <MessCard
+                                        mess={mess}
+                                        recommendationScore={mess.recommendationScore}
+                                        matchReasons={mess.matchReasons}
+                                    />
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
+                {/* Separator between recommendations and main grid */}
+                {(recommendedMesses.length > 0 || loadingRecommendations) && (
+                    <hr className="my-6 border-gray-300" />
+                )}
 
                 <div className="mb-4">
                     <p className="text-gray-600">
@@ -430,7 +529,7 @@ const MessPage = ({ headerContent }) => {
                                 visible: {
                                     opacity: 1,
                                     transition: {
-                                        staggerChildren: 0.1
+                                        staggerChildren: 0.05
                                     }
                                 }
                             }}

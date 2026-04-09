@@ -47,15 +47,15 @@ function scoreRoom(room, profile) {
   const userBudget = Number(roomPref.budget);
   const roomRent = Number(room.rent);
   if (!isNaN(userBudget) && !isNaN(roomRent)) {
-    if (roomRent <= userBudget) {
+    if (roomRent < userBudget * 0.7) {
+      score += 15;
+      reasons.push(`Below your budget range (₹${roomRent.toLocaleString('en-IN')})`);
+    } else if (roomRent <= userBudget) {
       score += 35;
       reasons.push(`Within your budget (₹${roomRent.toLocaleString('en-IN')})`);
     } else if (roomRent <= userBudget * 1.2) {
       score += 20;
       reasons.push(`Slightly above budget (₹${roomRent.toLocaleString('en-IN')})`);
-    } else if (roomRent < userBudget * 0.7) {
-      score += 15;
-      reasons.push(`Below your budget range (₹${roomRent.toLocaleString('en-IN')})`);
     }
   }
 
@@ -129,63 +129,81 @@ function scoreRoom(room, profile) {
 
 // ===== MESS SCORING =====
 function scoreMess(mess, profile) {
-  const { mess: messPref } = profile;
+  const { mess: messPref, personal } = profile;
   let score = 0;
   const reasons = [];
 
-  // 1. Budget Match (40 points)
+  // 1. Distance Match & Filter (Priority 2, strictly <= 5km)
+  const collegeLat = personal?.collegeLat;
+  const collegeLng = personal?.collegeLng;
+  const messLat = mess.location?.lat;
+  const messLng = mess.location?.lng ?? mess.location?.long;
+  
+  let distance = null;
+  if (collegeLat != null && collegeLng != null && messLat != null && messLng != null) {
+    distance = haversineDistance(collegeLat, collegeLng, messLat, messLng);
+    if (distance > 5) {
+      // Hard cap exactly at 5km
+      return { score: 0, reasons: [], isEligible: false };
+    } else if (distance <= 1) {
+      score += 30;
+      reasons.push(`Very close to your college (${distance.toFixed(1)} km)`);
+    } else if (distance <= 3) {
+      score += 20;
+      reasons.push(`Near your college (${distance.toFixed(1)} km)`);
+    } else if (distance <= 5) {
+      score += 10;
+      reasons.push(`Within 5km of your college (${distance.toFixed(1)} km)`);
+    }
+  }
+
+  // 2. Budget Match (Priority 1, 50 points max)
   const userBudget = Number(messPref.budget);
   let messPrice = mess.pricing?.monthlyTwoTime?.fullTiffin;
   if (messPrice == null) {
     messPrice = mess.pricing?.monthlyOneTime?.fullTiffin;
   }
   messPrice = Number(messPrice);
+  
   if (!isNaN(userBudget) && !isNaN(messPrice) && messPrice > 0) {
     const diff = Math.abs(messPrice - userBudget) / userBudget;
-    if (diff <= 0.1) {
-      score += 40;
+    if (messPrice < userBudget && diff > 0.1) {
+      score += 35;
+      reasons.push(`Below your budget (₹${messPrice.toLocaleString('en-IN')})`);
+    } else if (diff <= 0.1) {
+      score += 50;
       reasons.push(`Within your budget (₹${messPrice.toLocaleString('en-IN')})`);
     } else if (messPrice <= userBudget * 1.25) {
       score += 25;
       reasons.push(`Slightly above budget (₹${messPrice.toLocaleString('en-IN')})`);
-    } else if (messPrice < userBudget) {
-      score += 20;
-      reasons.push(`Below your budget (₹${messPrice.toLocaleString('en-IN')})`);
     }
   }
 
-  // 2. Food Type Match (35 points)
+  // 3. Food Type Match (10 points)
   const userFoodPref = messPref.foodPref;
   const messType = mess.messType || mess.menu?.type;
   if (userFoodPref === "vegetarian") {
     if (messType === "veg") {
-      score += 35;
-      reasons.push("Pure vegetarian mess — matches your preference");
+      score += 10;
+      reasons.push("Pure vegetarian mess");
     } else if (messType === "both") {
-      score += 20;
-      reasons.push("Offers both veg and non-veg options");
+      score += 5;
     }
-  } else if (userFoodPref === "non-veg") {
-    if (messType === "both") {
-      score += 35;
-      reasons.push("Offers non-veg options");
-    }
+  } else if (userFoodPref === "non-veg" && messType === "both") {
+    score += 10;
+    reasons.push("Offers non-veg options");
   } else if (userFoodPref === "both") {
-    score += 35;
-    reasons.push("Flexible food options available");
+    score += 10;
+    reasons.push("Flexible food options");
   }
 
-  // 3. Service Type Match (25 points)
+  // 4. Service Type Match (10 points)
   const userServiceType = messPref.serviceType;
-  if (userServiceType === "any") {
-    score += 25;
-    reasons.push("Any service type works for you");
-  } else if (userServiceType === "tiffin" || userServiceType === "dine-in") {
-    score += 25;
-    reasons.push(`${userServiceType.charAt(0).toUpperCase() + userServiceType.slice(1)} service available`);
+  if (userServiceType === "any" || userServiceType === "tiffin" || userServiceType === "dine-in") {
+    score += 10;
   }
 
-  return { score: Math.round(score), reasons };
+  return { score: Math.round(score), reasons, isEligible: true };
 }
 
 // ===== MAIN HANDLER =====
@@ -241,7 +259,7 @@ export const handler = async (event) => {
     const tableName = type === "room" ? "Rooms" : "Mess";
     const scanParams = {
       TableName: tableName,
-      FilterExpression: "#st = :status AND #av = :avail",
+      FilterExpression: "#st = :status AND (#av = :avail OR attribute_not_exists(#av))",
       ExpressionAttributeNames: { "#st": "status", "#av": "availability" },
       ExpressionAttributeValues: { ":status": "approved", ":avail": true }
     };
@@ -251,12 +269,31 @@ export const handler = async (event) => {
     // 3. Score each listing
     const scored = listings.map(item => {
       const result = type === "room" ? scoreRoom(item, profile) : scoreMess(item, profile);
-      return { ...item, recommendationScore: result.score, matchReasons: result.reasons };
+      const enriched = { 
+        ...item, 
+        recommendationScore: result.score, 
+        matchReasons: result.reasons,
+        isEligible: result.isEligible !== false // Preserve eligibility flag
+      };
+
+      // Add distance from college for rooms
+      if (type === "room") {
+        const collegeLat = profile.personal?.collegeLat;
+        const collegeLng = profile.personal?.collegeLng;
+        const itemLat = item.location?.lat;
+        const itemLng = item.location?.lng ?? item.location?.long;
+        if (collegeLat != null && collegeLng != null && itemLat != null && itemLng != null) {
+          const distance = haversineDistance(collegeLat, collegeLng, itemLat, itemLng);
+          enriched.distance = Math.round(distance * 10) / 10;
+        }
+      }
+
+      return enriched;
     });
 
     // 4. Filter, sort, limit
     const filtered = scored
-      .filter(item => item.recommendationScore >= minScore)
+      .filter(item => item.isEligible && item.recommendationScore >= minScore)
       .sort((a, b) => b.recommendationScore - a.recommendationScore)
       .slice(0, limit);
 

@@ -37,4 +37,6 @@ README.md
 package-lock.json
 yarn.lock
 
-temp_frontend_bugs.txt
+# Skills
+.agents
+skills-lock.json

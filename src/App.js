@@ -9,7 +9,7 @@ import ErrorBoundary from './components/common/ErrorBoundary';
 import Spinner from './components/common/Spinner';
 import ProfileCompletionCheck from './components/profile/ProfileCompletionCheck';
 import { Toaster } from './components/ui/sonner';
-import SettingsPage from './pages/SettingsPage';
+const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const SignUpPage = lazy(() => import('./pages/SignUpPage'));
 const ForgotPasswordPage = lazy(() => import('./pages/ForgotPassword'));

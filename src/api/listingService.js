@@ -238,3 +238,8 @@ export const editMess = (messData) => {
 export const deleteMess = (messId) => {
     return apiRequest('DELETE', `/mess/${messId}`, null, true);
 };
+
+// ===== RECOMMENDATIONS (auth required) =====
+export const getRecommendations = (type, limit = 8) => {
+    return apiRequest('GET', `/recommendations?type=${type}&limit=${limit}`, null, true);
+};

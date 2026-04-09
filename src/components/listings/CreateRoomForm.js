@@ -2,8 +2,9 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { createRoom, editRoom, getUploadUrl, getItemById } from '../../api/listingService';
 import { toast } from "sonner";
-import { useLoadScript, Autocomplete } from '@react-google-maps/api';
-import { FaWifi, FaBolt, FaTint, FaShower, FaTshirt, FaCar, FaBed, FaLaptopHouse, FaShieldAlt, FaPlus, FaSnowflake, FaTimes, FaRupeeSign, FaBath, FaInfoCircle } from 'react-icons/fa';
+import { useGoogleMaps } from '../../context/GoogleMapsContext';
+import { Autocomplete, GoogleMap, Marker } from '@react-google-maps/api';
+import { FaWifi, FaBolt, FaTint, FaShower, FaTshirt, FaCar, FaBed, FaLaptopHouse, FaShieldAlt, FaPlus, FaSnowflake, FaTimes, FaRupeeSign, FaBath, FaInfoCircle, FaMapPin } from 'react-icons/fa';
 import { FaKitchenSet } from 'react-icons/fa6';
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
@@ -13,7 +14,45 @@ import { cn } from "../../lib/utils";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "../../components/ui/dialog";
 import Spinner from "../common/Spinner";
 
-const libraries = ['places'];
+
+
+const AdvancedMarker = ({ position, map, draggable, onDragEnd }) => {
+    const markerRef = React.useRef(null);
+
+    React.useEffect(() => {
+        if (!map || !window.google || !window.google.maps || !window.google.maps.marker) return;
+
+        const { AdvancedMarkerElement } = window.google.maps.marker;
+        if (!AdvancedMarkerElement) return;
+
+        if (!markerRef.current) {
+            markerRef.current = new AdvancedMarkerElement({
+                map,
+                position,
+                gmpDraggable: draggable
+            });
+
+            if (onDragEnd) {
+                markerRef.current.addListener('dragend', (e) => {
+                    onDragEnd(e);
+                });
+            }
+        } else {
+            markerRef.current.position = position;
+            markerRef.current.gmpDraggable = draggable;
+        }
+
+        return () => {
+            if (markerRef.current) {
+                window.google.maps.event.clearInstanceListeners(markerRef.current);
+                markerRef.current.map = null;
+                markerRef.current = null;
+            }
+        };
+    }, [map, position, draggable, onDragEnd]);
+
+    return null;
+};
 
 const FACILITY_OPTIONS = [
     { key: 'wifi', name: 'WiFi', icon: FaWifi },
@@ -63,6 +102,7 @@ const CreateRoomForm = () => {
     const [isLoadingData, setIsLoadingData] = useState(false);
     const [location, setLocation] = useState(null);
     const [address, setAddress] = useState("");
+    const [mapCenter, setMapCenter] = useState({ lat: 18.5204, lng: 73.8567 });
     const [selectedFacilities, setSelectedFacilities] = useState([]);
     const [coverPhoto, setCoverPhoto] = useState(null);
     const [otherPhotos, setOtherPhotos] = useState([]);
@@ -81,6 +121,7 @@ const CreateRoomForm = () => {
     
     const [existingCoverUrl, setExistingCoverUrl] = useState('');
     const [existingOtherUrls, setExistingOtherUrls] = useState([]);
+    const [mapInstance, setMapInstance] = useState(null);
 
     // Load existing room data in edit mode
     useEffect(() => {
@@ -130,10 +171,7 @@ const CreateRoomForm = () => {
         };
     }, [coverPhotoPreview, otherPhotosPreviews]);
 
-    const { isLoaded, loadError } = useLoadScript({
-        googleMapsApiKey: process.env.REACT_APP_GOOGLE_MAPS_API_KEY,
-        libraries,
-    });
+    const { isLoaded, loadError } = useGoogleMaps();
 
     const handleCoverPhotoChange = (e) => {
         const file = e.target.files[0];
@@ -177,12 +215,26 @@ const removeOtherPhoto = (indexToRemove) => {
     const handlePlaceSelect = () => {
         const place = searchBoxRef.current.getPlace();
         if (place && place.geometry) {
+            const lat = place.geometry.location.lat();
+            const lng = place.geometry.location.lng();
             setAddress(place.formatted_address);
-            setLocation({
-                lat: place.geometry.location.lat(),
-                lng: place.geometry.location.lng(),
-            });
+            setLocation({ lat, lng });
+            setMapCenter({ lat, lng });
         }
+    };
+
+    const handleMapClick = (e) => {
+        const lat = e.latLng.lat();
+        const lng = e.latLng.lng();
+        setLocation({ lat, lng });
+        setMapCenter({ lat, lng });
+    };
+
+    const handleMarkerDragEnd = (e) => {
+        const lat = e.latLng.lat();
+        const lng = e.latLng.lng();
+        setLocation({ lat, lng });
+        setMapCenter({ lat, lng });
     };
 
     const handleSubmit = async (e) => {
@@ -572,23 +624,69 @@ const removeOtherPhoto = (indexToRemove) => {
                                                 />
                                             </div>
 
-                                            <div className="space-y-1">
-                                                <label className="font-serif text-lg font-bold text-gray-800 flex items-center gap-1">
-                                                    Location Address <span className="text-red-500">*</span>
-                                                </label>
-                                                <Autocomplete
-                                                    onLoad={(ref) => (searchBoxRef.current = ref)}
-                                                    onPlaceChanged={handlePlaceSelect}
-                                                >
-                                                    <Input
-                                                        placeholder="Search for your room address..."
-                                                        value={address}
-                                                        onChange={e => setAddress(e.target.value)}
-                                                        required
-                                                        className="border-2 focus:border-primary focus:ring-2 focus:ring-primary/20"
-                                                    />
-                                                </Autocomplete>
-                                            </div>
+                                             <div className="space-y-1">
+                                                 <label className="font-serif text-lg font-bold text-gray-800 flex items-center gap-1">
+                                                     Location Address <span className="text-red-500">*</span>
+                                                 </label>
+                                                 <Autocomplete
+                                                     onLoad={(ref) => (searchBoxRef.current = ref)}
+                                                     onPlaceChanged={handlePlaceSelect}
+                                                     options={{
+                                                         componentRestrictions: { country: 'in' },
+                                                         fields: ['formatted_address', 'geometry', 'name'],
+                                                     }}
+                                                 >
+                                                     <Input
+                                                         placeholder="Search for your room address..."
+                                                         value={address}
+                                                         onChange={e => setAddress(e.target.value)}
+                                                         required
+                                                         className="border-2 focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                                     />
+                                                 </Autocomplete>
+                                                 <p className="text-xs text-gray-500 mt-1">
+                                                     Search your address, then drag the pin on the map below to the exact building location.
+                                                 </p>
+                                             </div>
+
+                                             {/* Interactive Map with Draggable Pin */}
+                                             <div className="space-y-2">
+                                                 <label className="font-serif text-lg font-bold text-gray-800 flex items-center gap-2">
+                                                     <FaMapPin className="text-green-700" /> Pinpoint Location
+                                                 </label>
+                                                   <div className="relative w-full h-[300px] overflow-hidden rounded-xl border-2 border-gray-300 shadow-md">
+                                                       <GoogleMap
+                                                           mapContainerStyle={{ width: '100%', height: '100%' }}
+                                                           center={location || mapCenter}
+                                                           zoom={location ? 16 : 12}
+                                                           onClick={handleMapClick}
+                                                           onLoad={setMapInstance}
+                                                           onUnmount={() => setMapInstance(null)}
+                                                           options={{
+                                                               streetViewControl: false,
+                                                               mapTypeControl: true,
+                                                               mapTypeControlOptions: {
+                                                                   style: window.google?.maps?.MapTypeControlStyle?.DEFAULT,
+                                                                   position: window.google?.maps?.ControlPosition?.TOP_RIGHT,
+                                                               },
+                                                               fullscreenControl: false,
+                                                               mapId: 'DEMO_MAP_ID'
+                                                           }}
+                                                       >
+                                                           <AdvancedMarker
+                                                               position={location || mapCenter}
+                                                               map={mapInstance}
+                                                               draggable={true}
+                                                               onDragEnd={handleMarkerDragEnd}
+                                                           />
+                                                       </GoogleMap>
+                                                   </div>
+                                                 {location && (
+                                                     <p className="text-xs text-gray-500 font-mono bg-gray-50 px-3 py-2 rounded-lg border border-gray-200">
+                                                         📍 {location.lat.toFixed(6)}, {location.lng.toFixed(6)}
+                                                     </p>
+                                                 )}
+                                             </div>
 
                                             <div className="space-y-1">
                                                 <label className="font-serif text-lg font-bold text-gray-800 flex items-center gap-1">

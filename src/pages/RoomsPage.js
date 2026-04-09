@@ -1,34 +1,19 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { getRooms } from '../api/listingService';
+import { getRooms, getRecommendations, getProfile } from '../api/listingService';
 import { Input } from '../components/ui/input';
 import { Slider } from '../components/ui/slider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Button } from '../components/ui/button';
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '../components/ui/sheet';
-import { FaFilter, FaRupeeSign, FaSearch, FaBars, FaCrosshairs } from 'react-icons/fa';
+import { FaFilter, FaRupeeSign, FaSearch, FaBars, FaCrosshairs, FaStar, FaChevronLeft, FaChevronRight } from 'react-icons/fa';
 import RoomCard from '../components/listings/RoomCard';
 import Pagination from '../components/ui/Pagination';
-import { getUserLocation } from '../utils/distance';
-import { useLoadScript, Autocomplete } from '@react-google-maps/api';
-
-// Debounce Hook (specifically for search)
-const useDebounce = (value, delay) => {
-    const [debouncedValue, setDebouncedValue] = useState(value);
-
-    useEffect(() => {
-        const handler = setTimeout(() => {
-            setDebouncedValue(value);
-        }, delay);
-
-        // Cleanup function to clear timeout if value or delay changes
-        return () => {
-            clearTimeout(handler);
-        };
-    }, [value, delay]);
-
-    return debouncedValue;
-};
+import { getUserLocation, applyRoadDistances } from '../utils/distance';
+import { useGoogleMaps } from '../context/GoogleMapsContext';
+import { Autocomplete } from '@react-google-maps/api';
+import { useAuth } from '../context/AuthContext';
+import useDebounce from '../hooks/useDebounce';
 
 // Filter Controls Component (Mobile & Desktop)
 const FilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNearMe, onClearNearMe, onPlaceSelected, onClearSearch, isMapLoaded, autocompleteRef, selectedPlace, setSelectedPlace }) => {
@@ -275,9 +260,8 @@ const FilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNe
     );
 };
 
-const libraries = ['places'];
-
 const RoomsPage = ({ headerContent }) => {
+    const { user } = useAuth();
     const [rooms, setRooms] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -285,11 +269,11 @@ const RoomsPage = ({ headerContent }) => {
     const [nearMeLoading, setNearMeLoading] = useState(false);
     const [selectedPlace, setSelectedPlace] = useState('');
     const autocompleteRef = useRef(null);
+    const recommendedScrollRef = useRef(null);
+    const [recommendedRooms, setRecommendedRooms] = useState([]);
+    const [loadingRecommendations, setLoadingRecommendations] = useState(false);
 
-    const { isLoaded: isMapLoaded } = useLoadScript({
-        googleMapsApiKey: process.env.REACT_APP_GOOGLE_MAPS_API_KEY,
-        libraries,
-    });
+    const { isLoaded: isMapLoaded } = useGoogleMaps();
 
     const [filters, setFilters] = useState({
         searchQuery: '',
@@ -409,6 +393,55 @@ const RoomsPage = ({ headerContent }) => {
         fetchRooms();
     }, [memoizedFilters]);
 
+    useEffect(() => {
+        const fetchRecommendations = async () => {
+            if (!user || user.role !== 'student' || !user.profileComplete) {
+                return;
+            }
+            setLoadingRecommendations(true);
+            try {
+                const data = await getRecommendations('room', 8);
+                let recs = data?.recommendations || [];
+                
+                // Fetch user's college location to get accurate road distances
+                if (recs.length > 0) {
+                    try {
+                        const profileData = await getProfile();
+                        const collegeLat = profileData?.personal?.collegeLat;
+                        const collegeLng = profileData?.personal?.collegeLng;
+                        
+                        if (collegeLat && collegeLng) {
+                            recs = await applyRoadDistances(recs, collegeLat, collegeLng);
+                        }
+                    } catch (e) {
+                        console.error("Failed to fetch accurate road distances:", e);
+                    }
+                }
+                
+                setRecommendedRooms(recs);
+            } catch (err) {
+                console.error("Error fetching recommendations:", err);
+                setRecommendedRooms([]);
+            } finally {
+                setLoadingRecommendations(false);
+            }
+        };
+
+        fetchRecommendations();
+    }, [user, isMapLoaded]);
+
+    // Scroll handlers for recommendations
+    const scrollRecommendations = (direction) => {
+        const container = recommendedScrollRef.current;
+        if (container) {
+            const scrollAmount = 340;
+            container.scrollTo({
+                left: container.scrollLeft + (direction === 'left' ? -scrollAmount : scrollAmount),
+                behavior: 'smooth'
+            });
+        }
+    };
+
     return (
         <div className="min-h-screen bg-gray-50">
             {headerContent}
@@ -427,6 +460,67 @@ const RoomsPage = ({ headerContent }) => {
             
             <div className="container mx-auto px-4 py-8">
                 <FilterControls filters={filters} setFilters={setFilters} nearMeActive={nearMeActive} nearMeLoading={nearMeLoading} onNearMe={handleNearMe} onClearNearMe={handleClearNearMe} onPlaceSelected={handlePlaceSelected} onClearSearch={handleClearSearch} isMapLoaded={isMapLoaded} autocompleteRef={autocompleteRef} selectedPlace={selectedPlace} setSelectedPlace={setSelectedPlace} />
+
+                {/* Recommended For You Section */}
+                {loadingRecommendations && (
+                    <div className="mb-8">
+                        <h2 className="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+                            <FaStar className="text-yellow-500" /> Recommended For You
+                        </h2>
+                        <div className="flex items-center gap-4">
+                            <div ref={recommendedScrollRef} className="flex flex-nowrap gap-4 overflow-x-auto pb-4 snap-x flex-1">
+                                {Array.from({ length: 4 }).map((_, i) => (
+                                    <div key={i} className="w-[280px] sm:w-[320px] bg-white rounded-xl shadow-md p-4 animate-pulse snap-start flex-shrink-0">
+                                        <div className="h-48 bg-gray-200 rounded-lg mb-4"></div>
+                                        <div className="h-4 bg-gray-200 rounded w-3/4 mb-2"></div>
+                                        <div className="h-3 bg-gray-200 rounded w-1/2 mb-4"></div>
+                                        <div className="h-10 bg-gray-200 rounded-lg"></div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                )}
+                {recommendedRooms.length > 0 && !loadingRecommendations && (
+                    <div className="mb-8">
+                        <div className="flex items-center justify-between mb-4">
+                            <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
+                                <FaStar className="text-yellow-500" /> Recommended For You
+                            </h2>
+                            <div className="flex gap-2">
+                                <button
+                                    onClick={() => scrollRecommendations('left')}
+                                    className="p-2 rounded-full bg-white border border-gray-300 hover:bg-gray-100 transition-colors shadow-sm"
+                                    aria-label="Scroll left"
+                                >
+                                    <FaChevronLeft className="text-gray-600" />
+                                </button>
+                                <button
+                                    onClick={() => scrollRecommendations('right')}
+                                    className="p-2 rounded-full bg-white border border-gray-300 hover:bg-gray-100 transition-colors shadow-sm"
+                                    aria-label="Scroll right"
+                                >
+                                    <FaChevronRight className="text-gray-600" />
+                                </button>
+                            </div>
+                        </div>
+                        <div ref={recommendedScrollRef} className="flex flex-nowrap gap-4 overflow-x-auto pb-4 snap-x" style={{ scrollBehavior: 'smooth' }}>
+                            {recommendedRooms.map(room => (
+                                <div key={room.room_id} className="w-[280px] sm:w-[320px] snap-start flex-shrink-0">
+                                    <RoomCard
+                                        room={room}
+                                        showAvailability={true}
+                                        recommendationScore={room.recommendationScore}
+                                        matchReasons={room.matchReasons}
+                                    />
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
+                {/* Separator */}
+                <hr className="my-6 border-gray-300" />
 
                 {/* Results count */}
                 {rooms.length > 0 && !loading && (
@@ -468,7 +562,7 @@ const RoomsPage = ({ headerContent }) => {
                                 visible: {
                                     opacity: 1,
                                     transition: {
-                                        staggerChildren: 0.1
+                                        staggerChildren: 0.05
                                     }
                                 }
                             }}

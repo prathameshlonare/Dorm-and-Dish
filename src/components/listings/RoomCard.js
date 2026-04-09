@@ -5,8 +5,10 @@ import { FaMapMarkerAlt, FaStar, FaBed } from 'react-icons/fa';
 import { Card, CardContent } from "../ui/card";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
+import RecommendationBadge from './RecommendationBadge';
+import { displayDistance } from '../../utils/distance';
 
-const RoomCard = ({ room, showAvailability = false }) => {
+const RoomCard = ({ room, showAvailability = false, recommendationScore = null, matchReasons = null }) => {
     if (!room) return null;
 
     const {
@@ -29,8 +31,9 @@ const RoomCard = ({ room, showAvailability = false }) => {
     const remainingCount = facilities.length - mainFacilities.length;
 
     return (
-        <Card className="overflow-hidden shadow-md hover:shadow-lg transition-shadow duration-300 group border border-gray-200 bg-white h-full flex flex-col py-0">
-            <div className="relative h-52 overflow-hidden">
+        <Card className="relative overflow-hidden shadow-md hover:shadow-lg transition-shadow duration-300 group border border-gray-200 bg-white h-full flex flex-col py-0">
+            {/* Image container — no overflow-hidden so RecommendationBadge tooltip can float freely */}
+            <div className="relative h-52">
                 <Link to={`/rooms/${room_id}`} className="block h-full">
                     {cover_photo_url ? (
                         <img
@@ -49,7 +52,7 @@ const RoomCard = ({ room, showAvailability = false }) => {
                 {/* Price badge (top right) */}
                 <Badge
                     variant="secondary"
-                    className="absolute top-3 right-3 bg-green-900/80 text-white font-bold border-none text-sm py-1 px-3"
+                    className="absolute top-3 right-3 bg-green-700 text-white font-bold border-none text-sm py-1 px-3"
                 >
                     ₹{Number(rent).toLocaleString('en-IN')} /mo
                 </Badge>
@@ -57,22 +60,30 @@ const RoomCard = ({ room, showAvailability = false }) => {
                 {/* Availability Badge (top left) */}
                 {showAvailability && (
                     <Badge
-                        className={`absolute top-3 left-3 font-bold border-none text-xs py-1 px-2 ${isAvailable ? 'bg-green-600 text-white' : 'bg-red-600 text-white'}`}
+                        className={`absolute top-3 left-3 font-semibold text-xs py-0.5 px-2 ${
+                            isAvailable
+                                ? 'bg-green-100 text-green-800 border border-green-300'
+                                : 'bg-red-600/90 text-white border-none'
+                        }`}
                     >
                         {isAvailable ? 'Available' : 'Unavailable'}
                     </Badge>
                 )}
             </div>
 
-            <CardContent className="p-4 py-2 space-y-2 flex-grow">
+            {/* Recommendation Badge — outside image div, positioned relative to Card
+                so its tooltip can float over card content without being clipped */}
+            <RecommendationBadge score={recommendationScore} reasons={matchReasons} className="top-11 right-3" />
+
+            <CardContent className="p-4 py-2 space-y-2 flex-grow flex flex-col">
                 {/* Title + Rating */}
                 <div className="flex justify-between items-start gap-2">
                     <h3 className="text-lg font-bold text-gray-800 truncate group-hover:text-primary transition-colors flex-1">
                         <Link to={`/rooms/${room_id}`}>{title}</Link>
                     </h3>
-                    <div className="flex items-center gap-1 bg-green-900/80 text-white font-bold text-sm py-1 px-2 rounded flex-shrink-0">
-                        <FaStar className="w-3 h-3" />
-                        {rating ? Number(rating).toFixed(1) : '4.5'}
+                    <div className="flex items-center gap-1 font-bold text-sm flex-shrink-0">
+                        <FaStar className="w-3 h-3 text-yellow-400" />
+                        <span className="text-yellow-500">{rating ? Number(rating).toFixed(1) : '4.5'}</span>
                     </div>
                 </div>
 
@@ -87,15 +98,18 @@ const RoomCard = ({ room, showAvailability = false }) => {
                     <span className="break-words line-clamp-2 flex-1">
                         {address || "Near Campus"}
                     </span>
-                    {room.distance !== undefined && room.distance !== null && (
-                        <Badge variant="outline" className="ml-1 py-0.5 px-1.5 text-xs whitespace-nowrap flex-shrink-0 text-green-700 border-green-300 mt-0.5">
-                            {room.distance} km
-                        </Badge>
-                    )}
+                    {room.distance !== undefined && room.distance !== null && (() => {
+                        const dist = displayDistance(room.distance, room.distanceIsExact);
+                        return dist !== null ? (
+                            <Badge variant="outline" className="ml-1 py-0.5 px-1.5 text-xs whitespace-nowrap flex-shrink-0 text-green-700 border-green-300 mt-0.5">
+                                {!room.distanceIsExact && '~'}{dist} km
+                            </Badge>
+                        ) : null;
+                    })()}
                 </div>
 
                 {/* Room Type + Facilities */}
-                <div className="flex flex-wrap items-center gap-1">
+                <div className="flex flex-wrap items-center gap-1 min-h-[3rem] content-start">
                     {roomType && (
                         <Badge variant="outline" className="py-0.5 px-1.5 text-xs flex items-center gap-1">
                             <FaBed className="w-3 h-3 text-green-700" />
@@ -141,6 +155,8 @@ const RoomCard = ({ room, showAvailability = false }) => {
 RoomCard.propTypes = {
     room: PropTypes.object,
     showAvailability: PropTypes.bool,
+    recommendationScore: PropTypes.number,
+    matchReasons: PropTypes.array,
 };
 
-export default RoomCard;
+export default React.memo(RoomCard);

@@ -265,7 +265,7 @@ const OwnerRoomsPage = () => {
                                         <div className="flex items-center gap-2">
                                             <h3 
                                                 className="text-xl font-bold text-gray-800 hover:text-green-600 cursor-pointer transition-colors"
-                                                onClick={() => window.location.href = `/room/${room.room_id}`}
+                                                onClick={() => window.location.href = `/rooms/${room.room_id}`}
                                             >
                                                 {room.title}
                                             </h3>
@@ -291,7 +291,7 @@ const OwnerRoomsPage = () => {
                                         <div className="text-xs text-gray-500">Last updated: {new Date(room.updated_at).toLocaleDateString()}</div>
                                     </div>
                                     <div className="ml-4 flex gap-2">
-                                        <Button variant="outline" size="sm" onClick={() => window.location.href = `/room/${room.room_id}`}>
+                                        <Button variant="outline" size="sm" onClick={() => window.location.href = `/rooms/${room.room_id}`}>
                                             <Eye className="mr-1 h-4 w-4" />
                                             View Details
                                         </Button>
