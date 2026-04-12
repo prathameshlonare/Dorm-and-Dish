@@ -187,6 +187,30 @@ export const getListingsBreakdown = () => {
     return apiRequest('GET', '/admin/listings-breakdown', null, true);
 };
 
+export const getPendingOwnerProfiles = () => {
+    return apiRequest('GET', '/admin/owners/pending', null, true);
+};
+
+export const getOwnerProfileById = (ownerId) => {
+    return apiRequest('GET', `/admin/owners/${ownerId}`, null, true);
+};
+
+export const verifyOwnerProfile = (ownerId, verificationData) => {
+    return apiRequest('PUT', `/admin/owners/${ownerId}/verify`, verificationData, true);
+};
+
+export const getAllOwners = (filters = {}) => {
+    const params = new URLSearchParams();
+    Object.entries(filters).forEach(([key, value]) => {
+        if (value !== null && value !== undefined && value !== '') {
+            params.append(key, value);
+        }
+    });
+    const queryString = params.toString();
+    const path = queryString ? `/admin/owners?${queryString}` : '/admin/owners';
+    return apiRequest('GET', path, null, true);
+};
+
 export const getProfile = () => {
     return apiRequest('GET', '/profiles/me', null, true);
 };
@@ -197,46 +221,43 @@ export const saveProfile = (profileData) => {
 
 export const updateProfile = (profileData) => {
     return apiRequest('PUT', '/profiles', profileData, true);
-}
-
-export const getRoomsForOwner = () => {
-    return apiRequest('GET', '/owner/listings?type=room', null, true);
 };
 
 export const getMessForOwner = () => {
-    return apiRequest('GET', '/owner/listings?type=mess', null, true);
+    return apiRequest('GET', '/mess/owner', null, true);
 };
 
-export const getOwnerListings = async () => {
-    const [rooms, mess] = await Promise.all([
-        getRoomsForOwner(),
-        getMessForOwner()
-    ]);
-    return { rooms, mess };
-};
-
-export const deleteRoom = (roomId) => {
-    return apiRequest('DELETE', `/rooms/${roomId}`, null, true);
-};
-
-export const editRoom = (roomData) => {
-    return apiRequest('PUT', `/rooms/edit`, roomData, true);
-};
-
-export const updateRoomStatus = (roomId, status) => {
-    return apiRequest('PUT', `/owner/listings/status`, { listingId: roomId, newStatus: status, itemType: 'room' }, true);
-};
-
-export const updateMessStatus = (messId, status) => {
-    return apiRequest('PUT', `/owner/listings/status`, { listingId: messId, newStatus: status, itemType: 'mess' }, true);
-};
-
-export const editMess = (messData) => {
-    return apiRequest('PUT', `/mess/edit`, messData, true);
+export const updateMessStatus = (messId, newStatus) => {
+    const path = `/mess/${messId}`;
+    const body = { status: newStatus };
+    return apiRequest('PUT', path, body, true);
 };
 
 export const deleteMess = (messId) => {
     return apiRequest('DELETE', `/mess/${messId}`, null, true);
+};
+
+// ===== ROOM FUNCTIONS =====
+export const editRoom = (roomData) => {
+    return apiRequest('PUT', '/rooms', roomData, true);
+};
+
+export const editMess = (messData) => {
+    return apiRequest('PUT', '/mess', messData, true);
+};
+
+export const getRoomsForOwner = () => {
+    return apiRequest('GET', '/rooms/owner', null, true);
+};
+
+export const updateRoomStatus = (roomId, newStatus) => {
+    const path = `/rooms/${roomId}`;
+    const body = { status: newStatus };
+    return apiRequest('PUT', path, body, true);
+};
+
+export const deleteRoom = (roomId) => {
+    return apiRequest('DELETE', `/rooms/${roomId}`, null, true);
 };
 
 // ===== RECOMMENDATIONS (auth required) =====
@@ -257,22 +278,22 @@ export const reviewService = {
         }
         return await apiRequest('GET', url, null, false);
     },
-
+    
     // Create a new review (Requires student role & completed booking)
     createReview: async (reviewData) => {
         return await apiRequest('POST', '/reviews', reviewData, true);
     },
-
+    
     // Update an existing review (Requires author, 24-hour window)
     updateReview: async (reviewId, reviewData) => {
         return await apiRequest('PUT', `/reviews/${reviewId}`, reviewData, true);
     },
-
+    
     // Delete a review (Requires author or admin)
     deleteReview: async (reviewId) => {
         return await apiRequest('DELETE', `/reviews/${reviewId}`, null, true);
     },
-
+    
     // Mark a review as helpful or not helpful
     markReviewHelpful: async (reviewId, isHelpful) => {
         return await apiRequest('POST', `/reviews/${reviewId}/helpful`, { isHelpful }, true);

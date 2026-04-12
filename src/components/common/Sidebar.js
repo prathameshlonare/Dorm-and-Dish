@@ -1,7 +1,7 @@
 // src/components/common/Sidebar.js 
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { FaHome, FaCalendarAlt, FaTools, FaBuilding, FaUtensils, FaThLarge, FaUsers, FaEye, FaPlus, FaSignInAlt } from 'react-icons/fa';
+import { FaHome, FaCalendarAlt, FaTools, FaBuilding, FaUtensils, FaThLarge, FaUsers, FaEye, FaPlus, FaSignInAlt, FaIdCard } from 'react-icons/fa';
 import { FaArrowRightFromBracket as FaLogout } from 'react-icons/fa6';
 import { cn } from "../../lib/utils";
 import { Button } from "../ui/button";
@@ -19,6 +19,7 @@ const getNavItems = (userRole) => {
             { title: 'Home', path: '/homepage', icon: FaHome },
             { title: 'Dashboard', path: '/admin/dashboard', icon: FaThLarge },
             { title: 'Approve Listings', path: '/admin/listings', icon: FaEye },
+            { title: 'Approve Owner Profiles', path: '/admin/owners', icon: FaIdCard },
             { title: 'User Management', path: '/admin/users', icon: FaUsers },
             { title: 'Bookings Management', path: '/admin/bookings', icon: FaCalendarAlt },
             ...commonItems,

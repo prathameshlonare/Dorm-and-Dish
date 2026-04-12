@@ -35,15 +35,23 @@ export const AuthProvider = ({ children }) => {
 
             // API-only profile completion check — no localStorage
             let isProfileComplete = false;
+            let isProfileVerified = false;
+            let verificationStatus = null;
+            let verificationNotes = null;
             if (userRole === 'admin') {
-                isProfileComplete = true; // Admins don't need profile completion
+                isProfileComplete = true;
+                isProfileVerified = true;
+                verificationStatus = 'approved';
             } else {
                 try {
                     const profileData = await getProfile();
                     isProfileComplete = profileData?.profileType === 'completed';
+                    verificationStatus = profileData?.verificationStatus || null;
+                    isProfileVerified = verificationStatus === 'approved';
+                    verificationNotes = profileData?.verificationNotes || null;
                 } catch (error) {
-                    // Profile doesn't exist or API error — treat as incomplete
                     isProfileComplete = false;
+                    isProfileVerified = false;
                 }
             }
 
@@ -58,7 +66,10 @@ export const AuthProvider = ({ children }) => {
                 name: fullName,
                 email: attributes?.email,
                 role: userRole,
-                profileComplete: isProfileComplete
+                profileComplete: isProfileComplete,
+                profileVerified: isProfileVerified,
+                verificationStatus: verificationStatus,
+                verificationNotes: verificationNotes
             });
         } catch (error) {
             console.error("Error in checkUser:", error);
@@ -86,9 +97,12 @@ export const AuthProvider = ({ children }) => {
         try {
             const profileData = await getProfile();
             const isComplete = profileData?.profileType === 'completed';
+            const vStatus = profileData?.verificationStatus || null;
+            const isVerified = vStatus === 'approved';
+            const vNotes = profileData?.verificationNotes || null;
             setUser(prev => {
                 if (!prev) return prev;
-                return { ...prev, profileComplete: isComplete };
+                return { ...prev, profileComplete: isComplete, profileVerified: isVerified, verificationStatus: vStatus, verificationNotes: vNotes };
             });
             return isComplete;
         } catch (error) {

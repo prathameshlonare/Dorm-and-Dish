@@ -15,6 +15,7 @@ import { Separator } from '../components/ui/separator';
 import { Star, MapPin, Calendar, CheckCircle, XCircle, User, MessageSquare, Phone, Utensils, Leaf, Drumstick, Package } from 'lucide-react';
 import { toast } from "sonner";
 import { useAuth } from '../context/AuthContext';
+import { DatePicker } from '../components/ui/date-picker';
 import ReviewList from '../components/listings/ReviewList';
 
 // Import Carousel components from shadcn
@@ -61,24 +62,25 @@ const AdvancedMarker = ({ position, map }) => {
 
 // Helper component for Star Rating
 const StarRating = ({ rating }) => {
-    const fullStars = Math.floor(rating);
-    const hasHalfStar = rating % 1 !== 0;
+    const numRating = Number(rating) || 0;
+    const fullStars = Math.floor(numRating);
+    const hasHalfStar = numRating % 1 !== 0;
     return (
         <div className="flex items-center gap-1">
             {[...Array(5)].map((_, i) => (
                 <Star
                     key={i}
                     size={16}
-                    className={`${i < fullStars ? "fill-amber-400 text-amber-400" : "text-gray-300"} ${i < rating && i >= fullStars && hasHalfStar ? "opacity-50" : ""}`}
+                    className={`${i < fullStars ? "fill-amber-400 text-amber-400" : "text-gray-300"} ${i < numRating && i >= fullStars && hasHalfStar ? "opacity-50 fill-amber-400 text-amber-400" : ""}`}
                 />
             ))}
-            <span className="ml-1 text-sm font-medium text-gray-700">{rating > 0 ? rating.toFixed(1) : 'No Rating'}</span>
+            <span className="ml-1 text-sm font-medium text-gray-700">{numRating > 0 ? numRating.toFixed(1) : 'No Rating'}</span>
         </div>
     );
 };
 
 // Mess-specific details component
-const MessDetails = ({ item }) => {
+const MessDetails = ({ item, ratingStats }) => {
     const rawStatus = (item.status || '').toLowerCase();
     const isAvailable = rawStatus === 'available' || rawStatus === 'approved';
     const statusText = isAvailable ? 'Available' : (rawStatus === 'booked' ? 'Booked' : 'N/A');
@@ -102,7 +104,10 @@ const MessDetails = ({ item }) => {
 
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
-                    <StarRating rating={item.rating || 0} />
+                    <StarRating rating={ratingStats?.average > 0 ? ratingStats.average : (item.rating || 0)} />
+                    {ratingStats?.total > 0 && (
+                        <span className="text-xs text-gray-500 ml-[-8px]">({ratingStats.total} reviews)</span>
+                    )}
                 </div>
                 <Badge variant="secondary" className="flex items-center gap-1 text-sm">
                     {messType === 'veg' ? <Leaf className="h-4 w-4 text-green-600" /> :
@@ -154,7 +159,7 @@ const PricingOptions = ({ pricing, selectedOption, onSelectOption }) => {
         {
             id: 'monthlyTwoTime_fullTiffin',
             name: 'Full Tiffin (2 Times)',
-            description: 'Breakfast & Dinner',
+            description: 'Lunch & Dinner',
             price: pricing?.monthlyTwoTime?.fullTiffin || 0,
             mealType: 'fullTiffin',
             frequency: 'monthlyTwoTime'
@@ -162,7 +167,7 @@ const PricingOptions = ({ pricing, selectedOption, onSelectOption }) => {
         {
             id: 'monthlyTwoTime_halfTiffin',
             name: 'Half Tiffin (2 Times)',
-            description: 'Dinner Only',
+            description: 'Lunch & Dinner',
             price: pricing?.monthlyTwoTime?.halfTiffin || 0,
             mealType: 'halfTiffin',
             frequency: 'monthlyTwoTime'
@@ -178,12 +183,12 @@ const PricingOptions = ({ pricing, selectedOption, onSelectOption }) => {
         {
             id: 'monthlyOneTime_halfTiffin',
             name: 'Half Tiffin (1 Time)',
-            description: 'Limited Food',
+            description: 'Lunch Only',
             price: pricing?.monthlyOneTime?.halfTiffin || 0,
             mealType: 'halfTiffin',
             frequency: 'monthlyOneTime'
         }
-    ];
+    ].filter(option => option.price > 0);
 
     return (
         <div className="space-y-3">
@@ -201,13 +206,15 @@ const PricingOptions = ({ pricing, selectedOption, onSelectOption }) => {
                             : 'border-gray-200 hover:border-green-300 hover:bg-gray-50'
                             }`}
                     >
-                        <div className="flex items-center justify-between w-full">
-                            <div>
-                                <h4 className="font-bold text-gray-800">{option.name}</h4>
-                                <p className="text-sm text-gray-500 mt-1">{option.description}</p>
+                        <div className="flex flex-col w-full h-full">
+                            <div className="flex-grow pb-3">
+                                <h4 className="font-bold text-gray-800 text-center">{option.name}</h4>
+                                <p className="text-sm text-gray-500 mt-1 text-center">{option.description}</p>
                             </div>
-                            <div className="bg-green-100 text-green-800 px-3 py-1 rounded-full font-bold">
-                                ₹{option.price}/month
+                            <div className="w-full border-t border-gray-200 pt-3 mt-auto">
+                                <div className="bg-green-100 text-green-800 px-3 py-1.5 rounded-full font-bold text-center w-full">
+                                    ₹{option.price}/month
+                                </div>
                             </div>
                         </div>
                     </button>
@@ -329,12 +336,13 @@ const MessDetailPage = () => {
     const { user } = useAuth(); // Get user from auth context
     const [item, setItem] = useState(null);
     const [loading, setLoading] = useState(true);
-    const [startDate, setStartDate] = useState('');
+    const [startDate, setStartDate] = useState(null);
     const [bookingNote, setBookingNote] = useState('');
     const [bookingMessage, setBookingMessage] = useState('');
     const [selectedOption, setSelectedOption] = useState(null);
     const [showModal, setShowModal] = useState(false);
     const [mapInstance, setMapInstance] = useState(null);
+    const [ratingStats, setRatingStats] = useState({ average: 0, total: 0 });
 
     const { isLoaded, loadError } = useGoogleMaps();
 
@@ -344,15 +352,45 @@ const MessDetailPage = () => {
             try {
                 const data = await getItemById('mess', itemId);
                 setItem(data);
-                // Set default option if available
-                if (data?.pricing?.monthlyTwoTime?.fullTiffin) {
-                    setSelectedOption({
+                // Set default option if available (first valid option)
+                const firstValidPricingOption = [
+                    {
                         id: 'monthlyTwoTime_fullTiffin',
                         name: 'Full Tiffin (2 Times)',
-                        description: 'Breakfast & Dinner',
-                        price: data.pricing.monthlyTwoTime.fullTiffin,
-                        mealType: 'fullTiffin',
-                        frequency: 'monthlyTwoTime'
+                        price: data?.pricing?.monthlyTwoTime?.fullTiffin
+                    },
+                    {
+                        id: 'monthlyTwoTime_halfTiffin',
+                        name: 'Half Tiffin (2 Times)',
+                        price: data?.pricing?.monthlyTwoTime?.halfTiffin
+                    },
+                    {
+                        id: 'monthlyOneTime_fullTiffin',
+                        name: 'Full Tiffin (1 Time)',
+                        price: data?.pricing?.monthlyOneTime?.fullTiffin
+                    },
+                    {
+                        id: 'monthlyOneTime_halfTiffin',
+                        name: 'Half Tiffin (1 Time)',
+                        price: data?.pricing?.monthlyOneTime?.halfTiffin
+                    }
+                ].find(opt => opt.price > 0);
+
+                if (firstValidPricingOption) {
+                    const descriptions = {
+                        'monthlyTwoTime_fullTiffin': 'Breakfast & Dinner',
+                        'monthlyTwoTime_halfTiffin': 'Dinner Only',
+                        'monthlyOneTime_fullTiffin': 'Dinner Only',
+                        'monthlyOneTime_halfTiffin': 'Limited Food'
+                    };
+                    
+                    setSelectedOption({
+                        id: firstValidPricingOption.id,
+                        name: firstValidPricingOption.name,
+                        price: firstValidPricingOption.price,
+                        description: descriptions[firstValidPricingOption.id],
+                        mealType: firstValidPricingOption.id.includes('fullTiffin') ? 'fullTiffin' : 'halfTiffin',
+                        frequency: firstValidPricingOption.id.includes('monthlyTwoTime') ? 'monthlyTwoTime' : 'monthlyOneTime'
                     });
                 }
             } catch (error) {
@@ -411,7 +449,8 @@ const MessDetailPage = () => {
             toast.error("Please select a start date");
             return;
         }
-        const today = new Date().toISOString().split('T')[0];
+        const today = new Date();
+        today.setHours(0, 0, 0, 0); // Clear time for comparison
         if (startDate < today) {
             toast.error("Start date cannot be in the past");
             return;
@@ -419,14 +458,16 @@ const MessDetailPage = () => {
 
         setBookingMessage('Processing...');
         try {
+            // Convert Date object to string YYYY-MM-DD
+            const formattedDate = startDate.toISOString().split('T')[0];
             const bookingData = {
                 itemId,
                 itemType: 'mess',
-                startDate,
+                startDate: formattedDate,
                 note: bookingNote
             };
             await createBooking(bookingData);
-            toast.success("Booking confirmed! Your subscription starts on " + startDate);
+            toast.success("Booking confirmed! Your subscription starts on " + formattedDate);
             setShowModal(false);
             setBookingNote('');
             setBookingMessage('');
@@ -481,9 +522,9 @@ const MessDetailPage = () => {
                     {/* Left Column - Gallery and Map */}
                     <div className="lg:col-span-2 space-y-8">
                         {/* Image Carousel */}
-                        <Card className="border-2 border-gray-200">
+                        <Card className="border-2 border-gray-200 p-0">
                             <CardContent className="p-0">
-                                <Carousel className="w-full">
+                                <Carousel className="w-full relative">
                                     <CarouselContent>
                                         {imageUrls.map((url, index) => (
                                             <CarouselItem key={index}>
@@ -499,11 +540,27 @@ const MessDetailPage = () => {
                                             </CarouselItem>
                                         ))}
                                     </CarouselContent>
-                                    <CarouselPrevious />
-                                    <CarouselNext />
+                                    <CarouselPrevious className="absolute left-2 top-1/2 -translate-y-1/2" />
+                                    <CarouselNext className="absolute right-2 top-1/2 -translate-y-1/2" />
                                 </Carousel>
                             </CardContent>
                         </Card>
+
+                        {/* Title and Details (Mobile view) */}
+                        <div className="block lg:hidden">
+                            <Card className="border-2 border-gray-200 mb-8">
+                                <CardHeader>
+                                    <MessDetails item={item} ratingStats={ratingStats} />
+                                </CardHeader>
+                                <CardContent>
+                                    <PricingOptions
+                                        pricing={item.pricing}
+                                        selectedOption={selectedOption}
+                                        onSelectOption={setSelectedOption}
+                                    />
+                                </CardContent>
+                            </Card>
+                        </div>
 
                         <Card className="border-2 border-gray-200">
                             <CardHeader>
@@ -543,7 +600,7 @@ const MessDetailPage = () => {
                             <TabsContent value="reviews">
                                 <Card className="border-2 border-gray-200">
                                     <CardContent className="p-0">
-                                        <ReviewList itemId={itemId} currentUser={user} />
+                                <ReviewList itemId={itemId} currentUser={user} onStatsChange={setRatingStats} />
                                     </CardContent>
                                 </Card>
                             </TabsContent>
@@ -571,18 +628,20 @@ const MessDetailPage = () => {
 
                     {/* Right Column - Details and Booking */}
                     <div className="space-y-8">
-                        <Card className="border-2 border-gray-200">
-                            <CardHeader>
-                                <MessDetails item={item} />
-                            </CardHeader>
-                            <CardContent>
-                                <PricingOptions
-                                    pricing={item.pricing}
-                                    selectedOption={selectedOption}
-                                    onSelectOption={setSelectedOption}
-                                />
-                            </CardContent>
-                        </Card>
+                        <div className="hidden lg:block">
+                            <Card className="border-2 border-gray-200">
+                                <CardHeader>
+                                    <MessDetails item={item} ratingStats={ratingStats} />
+                                </CardHeader>
+                                <CardContent>
+                                    <PricingOptions
+                                        pricing={item.pricing}
+                                        selectedOption={selectedOption}
+                                        onSelectOption={setSelectedOption}
+                                    />
+                                </CardContent>
+                            </Card>
+                        </div>
 
                         <Card className="border-2 border-gray-200">
                             <CardHeader>
@@ -597,13 +656,11 @@ const MessDetailPage = () => {
                                 </p>
                                 <div className="space-y-2">
                                     <Label htmlFor="startDate">Start Date *</Label>
-                                    <Input
-                                        type="date"
-                                        id="startDate"
-                                        value={startDate}
-                                        onChange={(e) => setStartDate(e.target.value)}
-                                        min={new Date().toISOString().split('T')[0]}
-                                        className={startDate ? "border-green-500" : "border-gray-300"}
+                                    <DatePicker
+                                        date={startDate}
+                                        onDateChange={setStartDate}
+                                        className="w-full"
+                                        disabled={(date) => date < new Date(new Date().setHours(0, 0, 0, 0))}
                                     />
                                 </div>
                                 <div className="space-y-2">
@@ -629,7 +686,7 @@ const MessDetailPage = () => {
                                 </Button>
                                 {selectedOption && startDate && (
                                     <div className="text-sm text-center text-green-700 font-medium">
-                                        ₹{selectedOption.price}/month starting {startDate}
+                                        ₹{selectedOption.price}/month starting {startDate.toLocaleDateString()}
                                     </div>
                                 )}
                             </CardFooter>
@@ -657,7 +714,7 @@ const MessDetailPage = () => {
                             </div>
                             <div className="flex justify-between items-center mt-2">
                                 <span className="font-medium text-gray-700">Start Date:</span>
-                                <span className="font-bold text-green-700">{startDate}</span>
+                                <span className="font-bold text-green-700">{startDate ? startDate.toLocaleDateString() : ''}</span>
                             </div>
                             <div className="flex justify-between items-center mt-2">
                                 <span className="font-medium text-gray-700">Monthly Price:</span>

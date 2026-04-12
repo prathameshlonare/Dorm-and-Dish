@@ -27,7 +27,6 @@ import {
 } from "../components/ui/carousel";
 
 const mapContainerStyle = { width: '100%', height: '300px', borderRadius: '0.5rem' };
-const libraries = ['maps', 'marker'];
 
 const AdvancedMarker = ({ position, map }) => {
     const markerRef = React.useRef(null);
@@ -60,26 +59,25 @@ const AdvancedMarker = ({ position, map }) => {
 
 // Helper component for Star Rating
 const StarRating = ({ rating }) => {
-    const fullStars = Math.floor(rating);
-    const hasHalfStar = rating % 1 !== 0;
+    const numRating = Number(rating) || 0;
+    const fullStars = Math.floor(numRating);
+    const hasHalfStar = numRating % 1 !== 0;
     return (
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5">
             {[...Array(5)].map((_, i) => (
                 <Star
                     key={i}
-                    size={16}
-                    className={`${i < fullStars ? "fill-amber-400 text-amber-400" : "text-gray-300"} ${i < rating && i >= fullStars && hasHalfStar ? "opacity-50" : ""}`}
+                    size={14}
+                    className={`${i < fullStars ? "fill-amber-400 text-amber-400" : "text-gray-300"} ${i < numRating && i >= fullStars && hasHalfStar ? "opacity-50 fill-amber-400 text-amber-400" : ""}`}
                 />
             ))}
-            <span className="ml-1 text-sm font-medium text-gray-700">{rating > 0 ? rating.toFixed(1) : 'No Rating'}</span>
+            <span className="ml-0.5 text-xs font-medium text-gray-600">{numRating > 0 ? numRating.toFixed(1) : 'No Rating'}</span>
         </div>
     );
 };
 
 // Room-specific details component
-const RoomDetails = ({ item }) => {
-    const rawStatus = (item.status || '').toLowerCase();
-    const isAvailable = rawStatus === 'available' || rawStatus === 'approved';
+const RoomDetails = ({ item, ratingStats }) => {
 
     return (
         <div className="space-y-3 overflow-hidden">
@@ -101,11 +99,18 @@ const RoomDetails = ({ item }) => {
 
             {/* Rating and Room Type/Gender - Below Price */}
             <div className="flex items-center justify-between gap-2">
-                <StarRating rating={item.rating || 0} />
+                <div className="flex items-center gap-2">
+                    <StarRating rating={ratingStats?.average > 0 ? ratingStats.average : (item.rating || 0)} />
+                    {ratingStats?.total > 0 && (
+                        <span className="text-xs text-gray-500">({ratingStats.total} reviews)</span>
+                    )}
+                </div>
                 <Badge variant="secondary" className="text-xs whitespace-nowrap">
                     {item.roomType} • {item.gender}
                 </Badge>
             </div>
+
+
 
             <Separator />
 
@@ -250,6 +255,7 @@ const RoomDetailPage = () => {
     const [bookingMessage, setBookingMessage] = useState('');
     const [isBookingDialogOpen, setIsBookingDialogOpen] = useState(false);
     const [mapInstance, setMapInstance] = useState(null);
+    const [ratingStats, setRatingStats] = useState({ average: 0, total: 0 });
 
     const { isLoaded, loadError } = useGoogleMaps();
 
@@ -371,9 +377,9 @@ const RoomDetailPage = () => {
                     {/* Left Column - Gallery and Map */}
                     <div className="lg:col-span-2 space-y-8">
                         {/* Image Carousel */}
-                        <Card className="border-2 border-gray-200 overflow-hidden">
+                        <Card className="border-2 border-gray-200 overflow-hidden p-0">
                             <CardContent className="p-0">
-                                <Carousel className="w-full">
+                                <Carousel className="w-full relative">
                                     <CarouselContent>
                                         {imageUrls.map((url, index) => (
                                             <CarouselItem key={index}>
@@ -389,11 +395,25 @@ const RoomDetailPage = () => {
                                             </CarouselItem>
                                         ))}
                                     </CarouselContent>
-                                    <CarouselPrevious />
-                                    <CarouselNext />
+                                    <CarouselPrevious className="absolute left-2 top-1/2 -translate-y-1/2" />
+                                    <CarouselNext className="absolute right-2 top-1/2 -translate-y-1/2" />
                                 </Carousel>
                             </CardContent>
                         </Card>
+
+                        {/* Title and Details (Mobile view usually puts this below images, desktop can be split) */}
+                         <div className="block lg:hidden">
+                             <Card className="border-2 border-gray-200 overflow-hidden mb-8">
+                                 <CardHeader className="p-4">
+                                     <RoomDetails item={item} ratingStats={ratingStats} />
+                                 </CardHeader>
+                             </Card>
+                             
+                             {/* Guest Reviews */}
+                             <div className="border-t border-gray-200 pt-4 mb-4">
+                                 <ReviewList itemId={itemId} currentUser={user} onStatsChange={setRatingStats} />
+                             </div>
+                         </div>
 
                         <Card className="border-2 border-gray-200 overflow-hidden">
                             <CardHeader>
@@ -425,18 +445,10 @@ const RoomDetailPage = () => {
                             </CardContent>
                         </Card>
 
-                        <Tabs defaultValue="reviews" className="w-full">
+                        <Tabs defaultValue="details" className="w-full">
                             <TabsList className="grid w-full grid-cols-2">
-                                <TabsTrigger value="reviews">Reviews</TabsTrigger>
                                 <TabsTrigger value="details">Room Details</TabsTrigger>
                             </TabsList>
-                            <TabsContent value="reviews">
-                                <Card className="border-2 border-gray-200 overflow-hidden">
-                                    <CardContent className="p-0">
-                                        <ReviewList itemId={itemId} currentUser={user} />
-                                    </CardContent>
-                                </Card>
-                            </TabsContent>
                             <TabsContent value="details">
                                 <Card className="border-2 border-gray-200 overflow-hidden">
                                     <CardHeader>
@@ -469,11 +481,13 @@ const RoomDetailPage = () => {
 
                     {/* Right Column - Details and Booking */}
                     <div className="space-y-8">
-                        <Card className="border-2 border-gray-200 overflow-hidden">
-                            <CardHeader className="p-4">
-                                <RoomDetails item={item} />
-                            </CardHeader>
-                        </Card>
+                        <div className="hidden lg:block">
+                            <Card className="border-2 border-gray-200 overflow-hidden">
+                                <CardHeader className="p-4">
+                                    <RoomDetails item={item} ratingStats={ratingStats} />
+                                </CardHeader>
+                            </Card>
+                        </div>
 
                         <Card className={`border-2 ${item.availability === false ? 'border-red-200 bg-red-50' : 'border-gray-200'} overflow-hidden`}>
                             <CardHeader>

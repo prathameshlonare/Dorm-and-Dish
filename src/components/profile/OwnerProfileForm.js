@@ -55,7 +55,7 @@ const OwnerProfileForm = ({ onComplete, user }) => {
     const [uploadingFiles, setUploadingFiles] = useState(false);
 
     // 🔹 ADDED: Access setUser to force update Auth Context
-    const { setUser } = useAuth();
+    const { setUser, refreshProfileStatus } = useAuth();
 
     // -------------------
     // DYNAMIC PRE-FILL FROM AUTH
@@ -320,6 +320,7 @@ const OwnerProfileForm = ({ onComplete, user }) => {
         try {
             const payload = {
                 profileType: "completed",
+                verificationStatus: "pending", // Set to pending for admin approval
                 personal: {
                     firstName: formData.firstName,
                     lastName: formData.lastName,
@@ -386,7 +387,16 @@ const OwnerProfileForm = ({ onComplete, user }) => {
                 throw new Error('Profile was not saved correctly. Please try again.');
             }
 
-            toast.success("Owner profile completed successfully!");
+            // Check if profile was submitted for verification (pending admin approval)
+            const isPendingVerification = response?.verificationStatus === 'pending' || 
+                                        response?.profileType === 'completed' && !response?.verificationStatus;
+                                        
+            if (isPendingVerification) {
+                toast.success("Owner profile submitted successfully! Awaiting admin verification.");
+            } else {
+                toast.success("Owner profile completed successfully!");
+            }
+            await refreshProfileStatus();
             setTimeout(() => onComplete && onComplete(), 1500);
         } catch (err) {
             setError(err.message || "Failed to save profile. Please try again.");
@@ -401,6 +411,7 @@ const OwnerProfileForm = ({ onComplete, user }) => {
             setLoading(true);
             const payload = {
                 profileType: "draft",
+                // Drafts don't need verification status as they're not submitted for approval
                 personal: {
                     firstName: formData.firstName,
                     lastName: formData.lastName,
@@ -451,7 +462,7 @@ const OwnerProfileForm = ({ onComplete, user }) => {
                     accountNumber: formData.accountNumber,
                     ifscCode: formData.ifscCode,
                     upiId: formData.upiId,
-                },
+                }
             };
 
             if (hasExistingData) {

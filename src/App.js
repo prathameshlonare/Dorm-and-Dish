@@ -33,6 +33,7 @@ const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard'));
 const ApproveListings = lazy(() => import('./components/admin/ApproveListings'));
 const UserManagement = lazy(() => import('./components/admin/UserManagement'));
 const BookingsManagement = lazy(() => import('./components/admin/BookingsManagement'));
+const ApproveOwnerProfiles = lazy(() => import('./components/admin/ApproveOwnerProfiles'));
 
 // Lazy Load Listing/Booking Components
 const CreateRoomForm = lazy(() => import('./components/listings/CreateRoomForm'));
@@ -174,6 +175,7 @@ function App() {
               <Route path="/admin/listings" element={<ProtectedRoute roles={['admin']}><ApproveListings /></ProtectedRoute>} />
               <Route path="/admin/users" element={<ProtectedRoute roles={['admin']}><UserManagement /></ProtectedRoute>} />
               <Route path="/admin/bookings" element={<ProtectedRoute roles={['admin']}><BookingsManagement /></ProtectedRoute>} />
+              <Route path="/admin/owners" element={<ProtectedRoute roles={['admin']}><ApproveOwnerProfiles /></ProtectedRoute>} />
             </Route>
 
             {/* Generic Dashboard Route - Redirect based on user role */}

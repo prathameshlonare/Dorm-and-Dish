@@ -40,3 +40,4 @@ yarn.lock
 # Skills
 .agents
 skills-lock.json
+.kilo

@@ -1,5 +1,5 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import { DynamoDBDocumentClient, PutCommand } from "@aws-sdk/lib-dynamodb";
+import { DynamoDBDocumentClient, PutCommand, GetCommand } from "@aws-sdk/lib-dynamodb";
 import { randomUUID } from "crypto";
 
 const client = new DynamoDBClient({ region: "eu-north-1" });
@@ -8,6 +8,8 @@ const docClient = DynamoDBDocumentClient.from(client, {
         removeUndefinedValues: true
     }
 });
+
+const USER_PROFILES_TABLE = "UserProfiles";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -27,6 +29,22 @@ export const handler = async (event) => {
         statusCode: 403,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
         body: JSON.stringify({ message: "Error: User is not authorized." }),
+      };
+    }
+
+    // Verify owner profile is approved by admin
+    const profileParams = {
+      TableName: USER_PROFILES_TABLE,
+      Key: { user_id: userClaims.sub }
+    };
+    const profileResult = await docClient.send(new GetCommand(profileParams));
+    const ownerProfile = profileResult.Item;
+
+    if (!ownerProfile || ownerProfile.verificationStatus !== 'approved') {
+      return {
+        statusCode: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        body: JSON.stringify({ message: "Error: Your owner profile must be verified by an admin before you can create listings." }),
       };
     }
 

@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { getProfile } from "../../api/listingService";
 import { useAuth } from "../../context/AuthContext";
-import { FaUser, FaCreditCard, FaHome, FaUtensils, FaEdit, FaCheckCircle, FaShieldAlt, FaImage } from "react-icons/fa";
+import { FaUser, FaCreditCard, FaHome, FaUtensils, FaEdit, FaCheckCircle, FaShieldAlt, FaImage, FaTimesCircle } from "react-icons/fa";
 import Spinner from "../../components/common/Spinner";
 import { Button } from "../ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../ui/dialog";
@@ -112,6 +112,8 @@ const ProfileViewPage = () => {
     const serviceType = profile.serviceType || 'room';
 
     const isOwner = user?.groups?.includes('owner') || user?.role === 'owner';
+    const verificationStatus = profile.verificationStatus || user?.verificationStatus;
+    const verificationNotes = profile.verificationNotes || user?.verificationNotes;
 
     const maskedAccount = payment.accountNumber
         ? `•••• •••• ${String(payment.accountNumber).slice(-4)}`
@@ -162,6 +164,70 @@ const ProfileViewPage = () => {
                     <FaEdit className="mr-2" /> Edit Profile
                 </Button>
             </div>
+
+            {/* Verification Status Banner (Owners Only) */}
+            {isOwner && (
+                <>
+                    {verificationStatus === 'approved' && (
+                        <div className="bg-green-50 border border-green-200 rounded-xl p-4 mb-6 flex items-center gap-3">
+                            <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                <FaCheckCircle className="text-green-600" />
+                            </div>
+                            <div>
+                                <h3 className="font-semibold text-green-800">Profile Verified</h3>
+                                <p className="text-sm text-green-700">Your owner profile has been verified by an admin. You can now create listings.</p>
+                            </div>
+                        </div>
+                    )}
+                    {verificationStatus === 'pending' && (
+                        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-6 flex items-center gap-3">
+                            <div className="w-10 h-10 bg-amber-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                <FaShieldAlt className="text-amber-600" />
+                            </div>
+                            <div>
+                                <h3 className="font-semibold text-amber-800">Verification Pending</h3>
+                                <p className="text-sm text-amber-700">Your owner profile is awaiting admin verification. You cannot create listings until approved.</p>
+                            </div>
+                        </div>
+                    )}
+                    {verificationStatus === 'rejected' && (
+                        <div className="bg-red-50 border border-red-200 rounded-xl p-4 mb-6 flex items-start gap-3">
+                            <div className="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                <FaTimesCircle className="text-red-600" />
+                            </div>
+                            <div className="flex-1">
+                                <h3 className="font-semibold text-red-800">Profile Rejected</h3>
+                                <p className="text-sm text-red-700">Your owner profile was not approved. Please update your information and resubmit.</p>
+                                {verificationNotes && (
+                                    <div className="mt-2 bg-white border border-red-200 rounded-lg p-3">
+                                        <p className="text-xs font-medium text-red-800">Reason:</p>
+                                        <p className="text-sm text-red-700">{verificationNotes}</p>
+                                    </div>
+                                )}
+                                <Button
+                                    onClick={() => navigate("/profile/edit")}
+                                    variant="outline"
+                                    className="mt-3 border-red-300 text-red-700 hover:bg-red-50"
+                                    size="sm"
+                                >
+                                    <FaEdit className="mr-2" /> Update & Resubmit
+                                </Button>
+                            </div>
+                        </div>
+                    )}
+                    {!verificationStatus && (
+                        <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 mb-6 flex items-center gap-3">
+                            <div className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                <FaShieldAlt className="text-gray-500" />
+                            </div>
+                            <div>
+                                <h3 className="font-semibold text-gray-800">Verification Not Submitted</h3>
+                                <p className="text-sm text-gray-600">Your profile has not been submitted for verification yet. Complete your profile to get started.</p>
+                            </div>
+                        </div>
+                    )}
+                </>
+            )}
 
             {/* 1. Personal Details */}
             <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 mb-6">

@@ -49,6 +49,8 @@ export const handler = async (event) => {
     const profileItem = {
         user_id: userId,          
         profileType: finalProfileType, 
+        // Set verification status to pending for completed profiles
+        verificationStatus: finalProfileType === 'completed' ? 'pending' : undefined,
         updatedAt: new Date().toISOString()
     };
 

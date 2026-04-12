@@ -6,7 +6,7 @@ import { Button } from '../ui/button';
 import { Skeleton } from '../ui/skeleton';
 import { toast } from 'sonner';
 
-const ReviewList = ({ itemId, currentUser }) => {
+const ReviewList = ({ itemId, currentUser, onStatsChange }) => {
     const [reviews, setReviews] = useState([]);
     const [summary, setSummary] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -24,7 +24,23 @@ const ReviewList = ({ itemId, currentUser }) => {
             
             if (isInitial) {
                 setReviews(response.reviews || []);
-                setSummary(response.summary);
+                setSummary(response.summary || null);
+                if (onStatsChange) {
+                    let total = 0;
+                    let average = 0;
+                    
+                    if (response.summary && response.summary.total_reviews > 0) {
+                        total = Number(response.summary.total_reviews);
+                        average = Number(response.summary.average_rating);
+                    } else if (response.reviews && response.reviews.length > 0) {
+                        // Fallback manual calculation if API doesn't return summary object
+                        total = response.reviews.length;
+                        const sum = response.reviews.reduce((acc, curr) => acc + (Number(curr.rating) || 0), 0);
+                        average = sum / total;
+                    }
+
+                    onStatsChange({ average, total });
+                }
             } else {
                 setReviews(prev => [...prev, ...(response.reviews || [])]);
             }
@@ -122,7 +138,7 @@ const ReviewList = ({ itemId, currentUser }) => {
             ) : (
                 <>
                     {/* Rating Summary */}
-                    <RatingSummary summary={summary} />
+                    <RatingSummary summary={summary} reviews={reviews} />
 
                     {/* Review Cards */}
                     <div className="space-y-0">
