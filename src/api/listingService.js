@@ -224,7 +224,7 @@ export const updateProfile = (profileData) => {
 };
 
 export const getMessForOwner = () => {
-    return apiRequest('GET', '/mess/owner', null, true);
+    return apiRequest('GET', '/owner/listings?type=mess', null, true);
 };
 
 export const updateMessStatus = (messId, newStatus) => {
@@ -247,7 +247,7 @@ export const editMess = (messData) => {
 };
 
 export const getRoomsForOwner = () => {
-    return apiRequest('GET', '/rooms/owner', null, true);
+    return apiRequest('GET', '/owner/listings?type=room', null, true);
 };
 
 export const updateRoomStatus = (roomId, newStatus) => {
