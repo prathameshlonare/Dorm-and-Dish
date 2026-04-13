@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useNavigate } from 'react-router-dom';
 import { getMessForOwner, deleteMess, updateMessStatus, getBookingsForOwner } from '../api/listingService';
 import Spinner from '../components/common/Spinner';
 import { toast } from "sonner";
@@ -40,8 +41,9 @@ const getDisplayStatus = (mess) => {
 };
 
 const OwnerMessPage = () => {
-    const { user } = useAuth();
-    const [messList, setMessList] = useState([]);
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [messList, setMessList] = useState([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
@@ -151,7 +153,7 @@ const OwnerMessPage = () => {
                 <div className="flex justify-between items-center mb-6">
                     <h1 className="text-2xl font-bold text-gray-800">Manage Mess Services</h1>
                     <Button
-                        onClick={() => window.location.href = "/dashboard/create-mess"}
+                        onClick={() => navigate("/dashboard/create-mess")}
                         className="bg-green-600 hover:bg-green-700"
                     >
                         <Plus className="mr-2 h-5 w-5" />
@@ -264,12 +266,12 @@ const OwnerMessPage = () => {
                                     </div>
                                     <div className="flex-grow">
                                         <div className="flex items-center gap-2">
-                                            <h3 
-                                                className="text-xl font-bold text-gray-800 hover:text-green-600 cursor-pointer transition-colors"
-                                                onClick={() => window.location.href = `/mess/${mess.mess_id}`}
-                                            >
-                                                {mess.name}
-                                            </h3>
+                                                <h3 
+                                                    className="text-xl font-bold text-gray-800 hover:text-green-600 cursor-pointer transition-colors"
+                                                    onClick={() => navigate(`/mess/${mess.mess_id}`)}
+                                                >
+                                                    {mess.name}
+                                                </h3>
                                             <Badge variant="outline" className={`text-xs ${displayStatus === 'available' ? 'text-green-600 border-green-200' : 'text-yellow-600 border-yellow-200'}`}>
                                                 {displayStatus === 'available' ? 'Active' : 'Maintenance'}
                                             </Badge>
@@ -293,11 +295,11 @@ const OwnerMessPage = () => {
                                         <div className="text-xs text-gray-500">Last updated: {new Date(mess.updated_at).toLocaleDateString()}</div>
                                     </div>
                                     <div className="ml-4 flex gap-2">
-                                        <Button variant="outline" size="sm" onClick={() => window.location.href = `/mess/${mess.mess_id}`}>
-                                            <Eye className="mr-1 h-4 w-4" />
-                                            View Details
-                                        </Button>
-                                        <Button variant="outline" size="sm" onClick={() => window.location.href = `/dashboard/create-mess?edit=${mess.mess_id}`}>
+<Button variant="outline" size="sm" onClick={() => navigate(`/mess/${mess.mess_id}`)}>
+                                    <Eye className="mr-1 h-4 w-4" />
+                                    View Details
+                                  </Button>
+                                  <Button variant="outline" size="sm" onClick={() => navigate(`/dashboard/create-mess?edit=${mess.mess_id}`)}>
                                             <Edit3 className="mr-1 h-4 w-4" />
                                             Edit
                                         </Button>
@@ -324,7 +326,7 @@ const OwnerMessPage = () => {
                             </div>
                             <h3 className="text-xl font-semibold text-gray-800 mb-2">No Mess Services Found</h3>
                             <p className="text-gray-500 mb-4">You haven't added any mess services yet.</p>
-                            <Button onClick={() => window.location.href = "/dashboard/create-mess"} className="bg-green-600 hover:bg-green-700">
+                            <Button onClick={() => navigate("/dashboard/create-mess")} className="bg-green-600 hover:bg-green-700">
                                 <Plus className="mr-2 h-5 w-5" />
                                 Add Your First Mess
                             </Button>

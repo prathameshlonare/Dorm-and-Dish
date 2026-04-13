@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { getItemById, createBooking } from '../api/listingService';
+import { getItemById, createBooking, getBookingsForStudent } from '../api/listingService';
 import { GoogleMap } from '@react-google-maps/api';
 import { useGoogleMaps } from '../context/GoogleMapsContext';
 import Spinner from '../components/common/Spinner';
@@ -19,42 +19,51 @@ import ReviewList from '../components/listings/ReviewList';
 
 // Import Carousel components from shadcn
 import {
-    Carousel,
-    CarouselContent,
-    CarouselItem,
-    CarouselNext,
-    CarouselPrevious,
+Carousel,
+CarouselContent,
+CarouselItem,
+CarouselNext,
+CarouselPrevious,
 } from "../components/ui/carousel";
 
 const mapContainerStyle = { width: '100%', height: '300px', borderRadius: '0.5rem' };
 
-const AdvancedMarker = ({ position, map }) => {
-    const markerRef = React.useRef(null);
+const AdvancedMarker = ({ position, map, onMarkerError }) => {
+const markerRef = React.useRef(null);
 
-    React.useEffect(() => {
-        if (!map || !window.google || !window.google.maps || !window.google.maps.marker) return;
+React.useEffect(() => {
+if (!map || !window.google || !window.google.maps || !window.google.maps.marker) return;
 
-        const { AdvancedMarkerElement } = window.google.maps.marker;
-        if (!AdvancedMarkerElement) return;
+try {
+const { AdvancedMarkerElement } = window.google.maps.marker;
+if (!AdvancedMarkerElement) return;
 
-        if (!markerRef.current) {
-            markerRef.current = new AdvancedMarkerElement({
-                map,
-                position,
-            });
-        } else {
-            markerRef.current.position = position;
-        }
+if (!markerRef.current) {
+markerRef.current = new AdvancedMarkerElement({
+map,
+position,
+});
+} else {
+markerRef.current.position = position;
+}
+} catch (error) {
+console.warn('AdvancedMarker initialization error:', error);
+if (onMarkerError) onMarkerError(error);
+}
 
-        return () => {
-            if (markerRef.current) {
-                markerRef.current.map = null;
-                markerRef.current = null;
-            }
-        };
-    }, [map, position]);
+return () => {
+try {
+if (markerRef.current) {
+markerRef.current.map = null;
+markerRef.current = null;
+}
+} catch (error) {
+console.warn('AdvancedMarker cleanup error:', error);
+}
+};
+}, [map, position, onMarkerError]);
 
-    return null;
+return null;
 };
 
 // Helper component for Star Rating
@@ -221,16 +230,16 @@ const OwnerContact = ({ item }) => {
                 )}
             </CardContent>
             <CardFooter className="flex flex-col gap-2">
-                <Button 
-                    className="w-full bg-green-600 hover:bg-green-700" 
+                <Button
+                    className="w-full bg-green-600 hover:bg-green-700"
                     onClick={handleCall}
                     disabled={!item.ownerPhone || item.ownerPhone === 'N/A'}
                 >
                     <Phone className="h-4 w-4 mr-2" />
                     Call Owner
                 </Button>
-                <Button 
-                    variant="outline" 
+                <Button
+                    variant="outline"
                     className="w-full"
                     onClick={handleWhatsApp}
                     disabled={!item.ownerWhatsapp || item.ownerWhatsapp === 'N/A'}
@@ -245,32 +254,61 @@ const OwnerContact = ({ item }) => {
 
 // Main Page Component
 const RoomDetailPage = () => {
-    const { itemId } = useParams();
-    const navigate = useNavigate();
-    const { user } = useAuth(); // Get user from auth context
-    const [item, setItem] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [startDate, setStartDate] = useState(null);
-    const [bookingNote, setBookingNote] = useState('');
-    const [bookingMessage, setBookingMessage] = useState('');
-    const [isBookingDialogOpen, setIsBookingDialogOpen] = useState(false);
-    const [mapInstance, setMapInstance] = useState(null);
-    const [ratingStats, setRatingStats] = useState({ average: 0, total: 0 });
+const { itemId } = useParams();
+const navigate = useNavigate();
+const { user } = useAuth(); // Get user from auth context
+const [item, setItem] = useState(null);
+const [loading, setLoading] = useState(true);
+const [startDate, setStartDate] = useState(null);
+const [bookingNote, setBookingNote] = useState('');
+const [bookingMessage, setBookingMessage] = useState('');
+const [isBookingDialogOpen, setIsBookingDialogOpen] = useState(false);
+const [mapInstance, setMapInstance] = useState(null);
+const [mapError, setMapError] = useState(false);
+const [ratingStats, setRatingStats] = useState({ average: 0, total: 0 });
 
-    const { isLoaded, loadError } = useGoogleMaps();
+const { isLoaded, loadError, isMapsAvailable } = useGoogleMaps();
+const [hasConfirmedBooking, setHasConfirmedBooking] = useState(false);
 
     useEffect(() => {
-            const fetchItemDetails = async () => {
-                setLoading(true);
-                try {
-                    const data = await getItemById('room', itemId);
-                    setItem(data);
-                } catch (error) {
-                    toast.error("Failed to load room details");
-                } finally {
-                    setLoading(false);
-                }
-            };
+        const checkBookingStatus = async () => {
+            if (!user) {
+                setHasConfirmedBooking(false);
+                return;
+            }
+            try {
+                const bookings = await getBookingsForStudent();
+                const hasBooking = bookings.some(
+                    booking =>
+                        booking.item_id === itemId &&
+                        booking.itemType === 'room' &&
+                        booking.status === 'confirmed'
+                );
+                setHasConfirmedBooking(hasBooking);
+            } catch (error) {
+                console.error("Failed to check booking status:", error);
+                setHasConfirmedBooking(false);
+            }
+        };
+
+        // Check when user or item changes
+        if (user && item) {
+            checkBookingStatus();
+        }
+    }, [user, item]);
+
+    useEffect(() => {
+        const fetchItemDetails = async () => {
+            setLoading(true);
+            try {
+                const data = await getItemById('room', itemId);
+                setItem(data);
+            } catch (error) {
+                toast.error("Failed to load room details");
+            } finally {
+                setLoading(false);
+            }
+        };
         fetchItemDetails();
     }, [itemId]);
 
@@ -291,47 +329,62 @@ const RoomDetailPage = () => {
         setIsBookingDialogOpen(true);
     };
 
-    const handleBookingSubmit = async (e) => {
-        e.preventDefault();
-        // Validation
-        if (!startDate) {
-            toast.error("Please select a start date");
-            return;
-        }
-        const today = new Date();
-        today.setHours(0, 0, 0, 0); // Clear time for comparison
-        if (startDate < today) {
-            toast.error("Start date cannot be in the past");
-            return;
-        }
-        // Double check authentication (should already be handled by handleBookingClick)
-        if (!user) {
-            toast.error('Please login to book this room');
-            navigate('/login');
-            return;
-        }
+const handleBookingSubmit = async (e) => {
+e.preventDefault();
+// Validation
+if (!startDate) {
+toast.error("Please select a start date");
+return;
+}
+const today = new Date();
+today.setHours(0, 0, 0, 0); // Clear time for comparison
+if (startDate < today) {
+toast.error("Start date cannot be in the past");
+return;
+}
+// Double check authentication (should already be handled by handleBookingClick)
+if (!user) {
+toast.error('Please login to book this room');
+navigate('/login');
+return;
+}
 
-        setBookingMessage('Processing...');
-        try {
-            // Convert Date object to string YYYY-MM-DD
-            const formattedDate = startDate.toISOString().split('T')[0];
-            const bookingData = { 
-                itemId, 
-                itemType: 'room', 
-                startDate: formattedDate,
-                note: bookingNote 
-            };
-            await createBooking(bookingData);
-            toast.success("Booking request sent! Owner will respond within 24 hours.");
-            setBookingMessage('');
-            setBookingNote('');
-            setIsBookingDialogOpen(false);
-            setStartDate(null);
-        } catch (error) {
-            toast.error(error.message || 'Failed to send request.');
-            setBookingMessage('');
-        }
-    };
+setBookingMessage('Processing...');
+try {
+// Convert Date object to string YYYY-MM-DD
+const formattedDate = startDate.toISOString().split('T')[0];
+const bookingData = {
+itemId,
+itemType: 'room',
+startDate: formattedDate,
+note: bookingNote
+};
+await createBooking(bookingData);
+toast.success("Booking request sent! Owner will respond within 24 hours.");
+setBookingMessage('');
+setBookingNote('');
+setIsBookingDialogOpen(false);
+setStartDate(null);
+} catch (error) {
+toast.error(error.message || 'Failed to send request.');
+setBookingMessage('');
+}
+};
+
+const handleMapLoad = (map) => {
+setMapInstance(map);
+setMapError(false);
+};
+
+const handleMapError = (error) => {
+console.error('Google Maps error:', error);
+setMapError(true);
+};
+
+const handleMarkerError = (error) => {
+console.warn('Marker error:', error);
+setMapError(true);
+};
 
     if (loading) {
         return (
@@ -341,13 +394,10 @@ const RoomDetailPage = () => {
         );
     }
 
-    if (loadError) {
-        return (
-            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-                <p>Error loading maps</p>
-            </div>
-        );
-    }
+if (loadError) {
+console.error('Google Maps load error:', loadError);
+setMapError(true);
+}
 
     if (!item || !item.location) {
         return (
@@ -357,7 +407,7 @@ const RoomDetailPage = () => {
         );
     }
 
-    const center = { lat: item.location.lat, lng: item.location.long || item.location.lng };
+    const center = { lat: item.location.lat, lng: item.location.lng };
 
     const imageUrls = [
         item.cover_photo_url,
@@ -402,81 +452,86 @@ const RoomDetailPage = () => {
                         </Card>
 
                         {/* Title and Details (Mobile view usually puts this below images, desktop can be split) */}
-                         <div className="block lg:hidden">
-                             <Card className="border-2 border-gray-200 overflow-hidden mb-8">
-                                 <CardHeader className="p-4">
-                                     <RoomDetails item={item} ratingStats={ratingStats} />
-                                 </CardHeader>
-                             </Card>
-                             
-                             {/* Guest Reviews */}
-                             <div className="border-t border-gray-200 pt-4 mb-4">
-                                 <ReviewList itemId={itemId} currentUser={user} onStatsChange={setRatingStats} />
-                             </div>
-                         </div>
+<div className="block lg:hidden">
+<Card className="border-2 border-gray-200 overflow-hidden mb-8">
+<CardHeader className="p-4">
+  <RoomDetails item={item} ratingStats={ratingStats} />
+</CardHeader>
+</Card>
+</div>
 
-                        <Card className="border-2 border-gray-200 overflow-hidden">
-                            <CardHeader>
-                                <CardTitle className="flex items-center gap-2">
-                                    <MapPin className="h-5 w-5 text-primary" />
-                                    Location
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <p className="text-gray-700 mb-4 truncate">{item.address}</p>
-                                <div className="rounded-lg overflow-hidden">
-                                    {isLoaded ? (
-                                        <GoogleMap 
-                                            mapContainerStyle={mapContainerStyle} 
-                                            zoom={16} 
-                                            center={center}
-                                            onLoad={setMapInstance}
-                                            onUnmount={() => setMapInstance(null)}
-                                            options={{ mapId: 'DEMO_MAP_ID' }}
-                                        >
-                                            <AdvancedMarker position={center} map={mapInstance} />
-                                        </GoogleMap>
-                                    ) : (
-                                        <div className="w-full h-[300px] bg-gray-200 animate-pulse flex items-center justify-center rounded-lg">
-                                            <span className="text-gray-400">Loading Map...</span>
-                                        </div>
-                                    )}
-                                </div>
-                            </CardContent>
-                        </Card>
+<Card className="border-2 border-gray-200 overflow-hidden">
+<CardHeader>
+<CardTitle className="flex items-center gap-2">
+<MapPin className="h-5 w-5 text-primary" />
+Location
+</CardTitle>
+</CardHeader>
+<CardContent>
+<p className="text-gray-700 mb-4 truncate">{item.address}</p>
+<div className="rounded-lg overflow-hidden">
+{isMapsAvailable && isLoaded && !mapError ? (
+<GoogleMap
+mapContainerStyle={mapContainerStyle}
+zoom={16}
+center={center}
+onLoad={handleMapLoad}
+onUnmount={() => setMapInstance(null)}
+onError={handleMapError}
+options={{ mapId: process.env.REACT_APP_GOOGLE_MAP_ID || 'DEMO_MAP_ID' }}
+>
+<AdvancedMarker position={center} map={mapInstance} onMarkerError={handleMarkerError} />
+</GoogleMap>
+) : (
+<div className="w-full h-[300px] bg-gray-100 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center">
+<MapPin className="h-8 w-8 text-gray-400 mb-2" />
+<span className="text-gray-500 text-sm">Map preview unavailable</span>
+</div>
+)}
+</div>
+</CardContent>
+</Card>
 
-                        <Tabs defaultValue="details" className="w-full">
-                            <TabsList className="grid w-full grid-cols-2">
-                                <TabsTrigger value="details">Room Details</TabsTrigger>
-                            </TabsList>
-                            <TabsContent value="details">
-                                <Card className="border-2 border-gray-200 overflow-hidden">
-                                    <CardHeader>
-                                        <CardTitle>Room Specifications</CardTitle>
-                                    </CardHeader>
-                                    <CardContent>
-                                        <div className="grid grid-cols-2 gap-4">
-                                            <div className="space-y-2">
-                                                <p className="text-gray-600">Room Type</p>
-                                                <p className="font-medium">{item.roomType}</p>
-                                            </div>
-                                            <div className="space-y-2">
-                                                <p className="text-gray-600">Gender</p>
-                                                <p className="font-medium">{item.gender}</p>
-                                            </div>
-                                            <div className="space-y-2">
-                                                <p className="text-gray-600">Bathroom</p>
-                                                <p className="font-medium">{item.bathroom}</p>
-                                            </div>
-                                            <div className="space-y-2">
-                                                <p className="text-gray-600">Electricity Included</p>
-                                                <p className="font-medium">{item.lightBillIncluded ? 'Yes' : 'No'}</p>
-                                            </div>
-                                        </div>
-                                    </CardContent>
-                                </Card>
-                            </TabsContent>
-                        </Tabs>
+<Tabs defaultValue="reviews" className="w-full">
+<TabsList className="grid w-full grid-cols-2">
+  <TabsTrigger value="reviews">Reviews</TabsTrigger>
+  <TabsTrigger value="details">Room Details</TabsTrigger>
+</TabsList>
+<TabsContent value="reviews">
+  <Card className="border-2 border-gray-200">
+    <CardContent className="p-0">
+      <ReviewList itemId={itemId} currentUser={user} onStatsChange={setRatingStats} />
+    </CardContent>
+  </Card>
+</TabsContent>
+<TabsContent value="details">
+  <Card className="border-2 border-gray-200 overflow-hidden">
+    <CardHeader>
+      <CardTitle>Room Specifications</CardTitle>
+    </CardHeader>
+    <CardContent>
+      <div className="grid grid-cols-2 gap-4">
+        <div className="space-y-2">
+          <p className="text-gray-600">Room Type</p>
+          <p className="font-medium">{item.roomType}</p>
+        </div>
+        <div className="space-y-2">
+          <p className="text-gray-600">Gender</p>
+          <p className="font-medium">{item.gender}</p>
+        </div>
+        <div className="space-y-2">
+          <p className="text-gray-600">Bathroom</p>
+          <p className="font-medium">{item.bathroom}</p>
+        </div>
+        <div className="space-y-2">
+          <p className="text-gray-600">Electricity Included</p>
+          <p className="font-medium">{item.lightBillIncluded ? 'Yes' : 'No'}</p>
+        </div>
+      </div>
+    </CardContent>
+  </Card>
+</TabsContent>
+</Tabs>
                     </div>
 
                     {/* Right Column - Details and Booking */}
@@ -489,34 +544,25 @@ const RoomDetailPage = () => {
                             </Card>
                         </div>
 
-                        <Card className={`border-2 ${item.availability === false ? 'border-red-200 bg-red-50' : 'border-gray-200'} overflow-hidden`}>
+                        <Card className={`border-2 ${item.availability !== false && item.availability !== 'false' ? 'border-gray-200' : 'border-red-200 bg-red-50'} overflow-hidden`}>
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2">
                                     <Calendar className="h-5 w-5 text-primary" />
-                                    {item.availability === false ? 'Room Unavailable' : 'Book This Room'}
+                                    {item.availability !== false && item.availability !== 'false' ? 'Book This Room' : 'Room Unavailable'}
                                 </CardTitle>
                             </CardHeader>
                             <CardFooter className="flex flex-col gap-4">
-                                {item.availability === false ? (
-                                    <div className="w-full bg-red-100 border border-red-300 rounded-lg p-4 text-center">
-                                        <p className="text-red-700 font-medium">
-                                            This room is currently unavailable.
-                                        </p>
-                                        <p className="text-red-600 text-sm mt-1">
-                                            Please browse other available rooms.
-                                        </p>
-                                    </div>
-                                ) : (
-                                    <Dialog open={isBookingDialogOpen} onOpenChange={setIsBookingDialogOpen}>
-                                        <DialogTrigger asChild>
-                                            <Button
-                                                className="w-full bg-green-600 hover:bg-green-700"
-                                                onClick={handleBookingClick}
-                                            >
-                                                <Calendar className="h-4 w-4 mr-2" />
-                                                Request Booking
-                                            </Button>
-                                        </DialogTrigger>
+                                {item.availability !== false && item.availability !== 'false' ? (
+                                <Dialog open={isBookingDialogOpen} onOpenChange={setIsBookingDialogOpen}>
+                                    <DialogTrigger asChild>
+                                        <Button
+                                            className="w-full bg-green-600 hover:bg-green-700"
+                                            onClick={handleBookingClick}
+                                        >
+                                            <Calendar className="h-4 w-4 mr-2" />
+                                            Request Booking
+                                        </Button>
+                                    </DialogTrigger>
                                     <DialogContent>
                                         <DialogHeader>
                                             <DialogTitle>Confirm Booking</DialogTitle>
@@ -554,6 +600,15 @@ const RoomDetailPage = () => {
                                         {bookingMessage && <p className="text-sm text-gray-500">{bookingMessage}</p>}
                                     </DialogContent>
                                 </Dialog>
+                                ) : (
+                                    <div className="w-full bg-red-100 border border-red-300 rounded-lg p-4 text-center">
+                                        <p className="text-red-700 font-medium">
+                                            This room is currently unavailable.
+                                        </p>
+                                        <p className="text-red-600 text-sm mt-1">
+                                            Please browse other available rooms.
+                                        </p>
+                                    </div>
                                 )}
                                 <div className="flex items-center gap-2 text-sm text-gray-500">
                                     <Clock className="h-4 w-4" />
@@ -562,7 +617,23 @@ const RoomDetailPage = () => {
                             </CardFooter>
                         </Card>
 
-                        <OwnerContact item={item} />
+                        {hasConfirmedBooking ? (
+                            <OwnerContact item={item} />
+                        ) : (
+                            <Card className="border-2 border-gray-200 overflow-hidden">
+                                <CardHeader>
+                                    <CardTitle className="flex items-center gap-2 text-lg">
+                                        <User className="h-5 w-5 text-primary" />
+                                        Owner Information
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent className="py-6 text-center">
+                                    <p className="text-gray-600">
+                                        Book this room to view owner contact information
+                                    </p>
+                                </CardContent>
+                            </Card>
+                        )}
                     </div>
                 </div>
             </div>

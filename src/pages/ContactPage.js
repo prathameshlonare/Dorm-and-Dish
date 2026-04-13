@@ -6,6 +6,8 @@ import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Textarea } from '../components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
+import Footer from '../components/common/Footer';
+import { toast } from 'sonner';
 
 const ContactPage = () => {
     const [formData, setFormData] = useState({
@@ -22,8 +24,7 @@ const ContactPage = () => {
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        // Simulate form submission
-        alert('Thank you for your message! We will get back to you soon.');
+        toast.success("Message sent! We'll get back to you soon.");
         setFormData({ name: '', email: '', subject: '', message: '' });
     };
 
@@ -322,9 +323,11 @@ const ContactPage = () => {
                         </div>
                     </motion.div>
                 </div>
-            </section>
-        </div>
-    );
+</section>
+
+<Footer />
+</div>
+);
 };
 
 export default ContactPage;

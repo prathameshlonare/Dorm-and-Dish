@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { getBookingsForOwner, updateBookingStatus } from '../../api/listingService';
+import { useNavigate } from 'react-router-dom';
 import Spinner from '../common/Spinner';
 import { toast } from "sonner";
 
@@ -15,6 +16,7 @@ import { cn } from "../../lib/utils";
 import Pagination from '../ui/Pagination';
 
 const OwnerBookings = () => {
+    const navigate = useNavigate();
     const [bookings, setBookings] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -198,56 +200,11 @@ const OwnerBookings = () => {
         setCurrentPage(1);
     }, [activeFilter, searchQuery]);
 
-    if (loading) return <Spinner />;
+if (loading) return <Spinner />;
 
-    // Simple Rejection Confirmation
-    if (openReject) {
-        const booking = bookings.find(b => b.booking_id === openReject);
-        return (
-            <Dialog open={!!openReject} onOpenChange={() => { setOpenReject(null); setRejectionReason(''); }}>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>Reject Booking</DialogTitle>
-                    </DialogHeader>
-                    <div className="py-4">
-                        <p className="text-gray-600 mb-4">
-                            Are you sure you want to reject the booking request from {booking?.studentName || 'this student'}?
-                        </p>
-                        <div className="mb-4">
-                            <Label className="block text-sm font-medium text-gray-700 mb-2">
-                                Reason for rejection (optional):
-                            </Label>
-                            <Input
-                                value={rejectionReason}
-                                onChange={(e) => setRejectionReason(e.target.value)}
-                                placeholder="Enter reason..."
-                                className="w-full"
-                            />
-                        </div>
-                    </div>
-                    <DialogFooter>
-                        <Button
-                            variant="outline"
-                            onClick={() => {
-                                setOpenReject(null);
-                                setRejectionReason('');
-                            }}
-                        >
-                            Cancel
-                        </Button>
-                        <Button
-                            onClick={() => handleUpdateStatus(openReject, 'rejected', rejectionReason)}
-                            className="bg-red-600 hover:bg-red-700"
-                        >
-                            Reject Booking
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-        );
-    }
+  const rejectingBooking = bookings.find(b => b.booking_id === openReject);
 
-    return (
+  return (
         <div className="bg-white p-6 shadow-lg rounded-lg border border-gray-200">
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
@@ -453,7 +410,7 @@ const OwnerBookings = () => {
                         {activeFilter === 'all' && (
                             <Button
                                 className="bg-green-600 hover:bg-green-700 text-white font-medium px-6 py-2"
-                                onClick={() => window.location.href = '/dashboard/create-room'}
+                                onClick={() => navigate('/dashboard/create-room')}
                             >
                                 Create Your First Listing
                             </Button>
@@ -462,14 +419,56 @@ const OwnerBookings = () => {
                 )}
             </div>
 
-            <Pagination
-                currentPage={currentPage}
-                totalItems={filteredBookings.length}
-                itemsPerPage={itemsPerPage}
-                onPageChange={handlePageChange}
-            />
-        </div>
-    );
+<Pagination
+  currentPage={currentPage}
+  totalItems={filteredBookings.length}
+  itemsPerPage={itemsPerPage}
+  onPageChange={handlePageChange}
+/>
+
+{/* Rejection Confirmation Dialog - rendered alongside the list, not replacing it */}
+<Dialog open={!!openReject} onOpenChange={() => { setOpenReject(null); setRejectionReason(''); }}>
+  <DialogContent>
+    <DialogHeader>
+      <DialogTitle>Reject Booking</DialogTitle>
+    </DialogHeader>
+    <div className="py-4">
+      <p className="text-gray-600 mb-4">
+        Are you sure you want to reject the booking request from {rejectingBooking?.studentName || 'this student'}?
+      </p>
+      <div className="mb-4">
+        <Label className="block text-sm font-medium text-gray-700 mb-2">
+          Reason for rejection (optional):
+        </Label>
+        <Input
+          value={rejectionReason}
+          onChange={(e) => setRejectionReason(e.target.value)}
+          placeholder="Enter reason..."
+          className="w-full"
+        />
+      </div>
+    </div>
+    <DialogFooter>
+      <Button
+        variant="outline"
+        onClick={() => {
+          setOpenReject(null);
+          setRejectionReason('');
+        }}
+      >
+        Cancel
+      </Button>
+      <Button
+        onClick={() => handleUpdateStatus(openReject, 'rejected', rejectionReason)}
+        className="bg-red-600 hover:bg-red-700"
+      >
+        Reject Booking
+      </Button>
+    </DialogFooter>
+  </DialogContent>
+</Dialog>
+</div>
+);
 };
 
 export default OwnerBookings;

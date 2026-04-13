@@ -42,13 +42,16 @@ async function apiRequest(httpMethod, path, body = null, requireAuth = true) {
         }
 
         const response = await fetch(url, options);
+        if (response.status === 204) {
+            return null;
+        }
         const data = await response.json();
 
         if (!response.ok) {
             throw new Error(data.message || `Server error: ${response.status}`);
         }
 
-        if (data.body) {
+        if (data.body && typeof data.body === 'string') {
             return JSON.parse(data.body);
         }
         return data;
@@ -66,13 +69,16 @@ async function apiRequest(httpMethod, path, body = null, requireAuth = true) {
         }
 
         const response = await fetch(url, options);
+        if (response.status === 204) {
+            return null;
+        }
         const data = await response.json();
 
         if (!response.ok) {
             throw new Error(data.message || `Server error: ${response.status}`);
         }
 
-        if (data.body) {
+        if (data.body && typeof data.body === 'string') {
             return JSON.parse(data.body);
         }
         return data;

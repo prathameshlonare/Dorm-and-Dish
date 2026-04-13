@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { getItemById, createBooking } from '../api/listingService';
+import { getItemById, createBooking, getBookingsForStudent } from '../api/listingService';
 import { GoogleMap } from '@react-google-maps/api';
 import { useGoogleMaps } from '../context/GoogleMapsContext';
 import Spinner from '../components/common/Spinner';
@@ -31,33 +31,43 @@ const mapContainerStyle = { width: '100%', height: '300px', borderRadius: '0.5re
 const libraries = ['maps', 'marker'];
 
 // Custom Advanced Marker Component
-const AdvancedMarker = ({ position, map }) => {
-    const markerRef = React.useRef(null);
+const AdvancedMarker = ({ position, map, onMarkerError }) => {
+const markerRef = React.useRef(null);
 
-    React.useEffect(() => {
-        if (!map || !window.google || !window.google.maps || !window.google.maps.marker) return;
+React.useEffect(() => {
+if (!map || !window.google || !window.google.maps || !window.google.maps.marker) return;
 
-        const { AdvancedMarkerElement } = window.google.maps.marker;
-        if (!AdvancedMarkerElement) return;
+try {
+const { AdvancedMarkerElement } = window.google.maps.marker;
+if (!AdvancedMarkerElement) return;
 
-        if (!markerRef.current) {
-            markerRef.current = new AdvancedMarkerElement({
-                map,
-                position,
-            });
-        } else {
-            markerRef.current.position = position;
-        }
+if (!markerRef.current) {
+markerRef.current = new AdvancedMarkerElement({
+map,
+position,
+});
+} else {
+markerRef.current.position = position;
+}
+} catch (error) {
+console.warn('AdvancedMarker initialization failed:', error);
+if (onMarkerError) onMarkerError(error);
+markerRef.current = null;
+}
 
-        return () => {
-            if (markerRef.current) {
-                markerRef.current.map = null;
-                markerRef.current = null;
-            }
-        };
-    }, [map, position]);
+return () => {
+try {
+if (markerRef.current) {
+markerRef.current.map = null;
+markerRef.current = null;
+}
+} catch (error) {
+console.warn('AdvancedMarker cleanup error:', error);
+}
+};
+}, [map, position, onMarkerError]);
 
-    return null;
+return null;
 };
 
 // Helper component for Star Rating
@@ -331,20 +341,49 @@ const OwnerContact = ({ item }) => {
 
 // Main Page Component
 const MessDetailPage = () => {
-    const { itemId } = useParams();
-    const navigate = useNavigate();
-    const { user } = useAuth(); // Get user from auth context
-    const [item, setItem] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [startDate, setStartDate] = useState(null);
-    const [bookingNote, setBookingNote] = useState('');
-    const [bookingMessage, setBookingMessage] = useState('');
-    const [selectedOption, setSelectedOption] = useState(null);
-    const [showModal, setShowModal] = useState(false);
-    const [mapInstance, setMapInstance] = useState(null);
-    const [ratingStats, setRatingStats] = useState({ average: 0, total: 0 });
+const { itemId } = useParams();
+const navigate = useNavigate();
+const { user } = useAuth(); // Get user from auth context
+const [item, setItem] = useState(null);
+const [loading, setLoading] = useState(true);
+const [startDate, setStartDate] = useState(null);
+const [bookingNote, setBookingNote] = useState('');
+const [bookingMessage, setBookingMessage] = useState('');
+const [selectedOption, setSelectedOption] = useState(null);
+const [showModal, setShowModal] = useState(false);
+const [mapInstance, setMapInstance] = useState(null);
+const [mapError, setMapError] = useState(false);
+const [ratingStats, setRatingStats] = useState({ average: 0, total: 0 });
 
-    const { isLoaded, loadError } = useGoogleMaps();
+const { isLoaded, loadError, isMapsAvailable } = useGoogleMaps();
+const [hasConfirmedBooking, setHasConfirmedBooking] = useState(false);
+
+     useEffect(() => {
+         const checkBookingStatus = async () => {
+             if (!user) {
+                 setHasConfirmedBooking(false);
+                 return;
+             }
+             try {
+                 const bookings = await getBookingsForStudent();
+                 const hasBooking = bookings.some(
+                     booking => 
+                         booking.item_id === itemId && 
+                         booking.itemType === 'mess' && 
+                         booking.status === 'confirmed'
+                 );
+                 setHasConfirmedBooking(hasBooking);
+             } catch (error) {
+                 console.error("Failed to check booking status:", error);
+                 setHasConfirmedBooking(false);
+             }
+         };
+
+         // Check when user or item changes
+         if (user && item) {
+             checkBookingStatus();
+         }
+     }, [user, item]);
 
     useEffect(() => {
         const fetchItemDetails = async () => {
@@ -428,54 +467,69 @@ const MessDetailPage = () => {
         setShowModal(true);
     };
 
-    const handleBookingSubmit = async (e) => {
-        e.preventDefault();
+const handleBookingSubmit = async (e) => {
+e.preventDefault();
 
-        // Authentication check
-        if (!user) {
-            toast.error('Please login to book this mess');
-            navigate('/login');
-            return;
-        }
+// Authentication check
+if (!user) {
+toast.error('Please login to book this mess');
+navigate('/login');
+return;
+}
 
-        // Pricing option check
-        if (!selectedOption) {
-            toast.error('Please select a pricing option');
-            return;
-        }
+// Pricing option check
+if (!selectedOption) {
+toast.error('Please select a pricing option');
+return;
+}
 
-        // Date validation
-        if (!startDate) {
-            toast.error("Please select a start date");
-            return;
-        }
-        const today = new Date();
-        today.setHours(0, 0, 0, 0); // Clear time for comparison
-        if (startDate < today) {
-            toast.error("Start date cannot be in the past");
-            return;
-        }
+// Date validation
+if (!startDate) {
+toast.error("Please select a start date");
+return;
+}
+const today = new Date();
+today.setHours(0, 0, 0, 0); // Clear time for comparison
+if (startDate < today) {
+toast.error("Start date cannot be in the past");
+return;
+}
 
-        setBookingMessage('Processing...');
-        try {
-            // Convert Date object to string YYYY-MM-DD
-            const formattedDate = startDate.toISOString().split('T')[0];
-            const bookingData = {
-                itemId,
-                itemType: 'mess',
-                startDate: formattedDate,
-                note: bookingNote
-            };
-            await createBooking(bookingData);
-            toast.success("Booking confirmed! Your subscription starts on " + formattedDate);
-            setShowModal(false);
-            setBookingNote('');
-            setBookingMessage('');
-        } catch (error) {
-            toast.error(error.message || 'Failed to book.');
-            setBookingMessage('');
-        }
-    };
+setBookingMessage('Processing...');
+try {
+// Convert Date object to string YYYY-MM-DD
+const formattedDate = startDate.toISOString().split('T')[0];
+const bookingData = {
+itemId,
+itemType: 'mess',
+startDate: formattedDate,
+note: bookingNote
+};
+await createBooking(bookingData);
+toast.success("Booking confirmed! Your subscription starts on " + formattedDate);
+setShowModal(false);
+setBookingNote('');
+setBookingMessage('');
+} catch (error) {
+toast.error(error.message || 'Failed to book.');
+setBookingMessage('');
+}
+};
+
+const handleMapLoad = (map) => {
+setMapInstance(map);
+setMapError(false);
+};
+
+const handleMapError = (error) => {
+console.error('Google Maps error:', error);
+setMapError(true);
+};
+
+const handleMarkerError = (error) => {
+console.warn('Marker error:', error);
+setMapError(true);
+};
 
     if (loading) {
         return (
@@ -485,13 +539,10 @@ const MessDetailPage = () => {
         );
     }
 
-    if (loadError) {
-        return (
-            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-                <p>Error loading maps</p>
-            </div>
-        );
-    }
+if (loadError) {
+console.error('Google Maps load error:', loadError);
+setMapError(true);
+}
 
     if (!item || !item.location) {
         return (
@@ -501,7 +552,7 @@ const MessDetailPage = () => {
         );
     }
 
-    const center = { lat: item.location.lat, lng: item.location.long || item.location.lng };
+    const center = { lat: item.location.lat, lng: item.location.lng };
 
     // Create an array of images including cover photo and other photos
     const imageUrls = [
@@ -562,35 +613,37 @@ const MessDetailPage = () => {
                             </Card>
                         </div>
 
-                        <Card className="border-2 border-gray-200">
-                            <CardHeader>
-                                <CardTitle className="flex items-center gap-2">
-                                    <MapPin className="h-5 w-5 text-primary" />
-                                    Location
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <p className="text-gray-700 mb-4">{item.address}</p>
-                                <div className="rounded-lg overflow-hidden">
-                                    {isLoaded ? (
-                                        <GoogleMap 
-                                            mapContainerStyle={mapContainerStyle} 
-                                            zoom={16} 
-                                            center={center}
-                                            onLoad={setMapInstance}
-                                            onUnmount={() => setMapInstance(null)}
-                                            options={{ mapId: 'DEMO_MAP_ID' }}
-                                        >
-                                            <AdvancedMarker position={center} map={mapInstance} />
-                                        </GoogleMap>
-                                    ) : (
-                                        <div className="w-full h-[300px] bg-gray-200 animate-pulse flex items-center justify-center rounded-lg">
-                                            <span className="text-gray-400">Loading Map...</span>
-                                        </div>
-                                    )}
-                                </div>
-                            </CardContent>
-                        </Card>
+<Card className="border-2 border-gray-200">
+<CardHeader>
+<CardTitle className="flex items-center gap-2">
+<MapPin className="h-5 w-5 text-primary" />
+Location
+</CardTitle>
+</CardHeader>
+<CardContent>
+<p className="text-gray-700 mb-4">{item.address}</p>
+<div className="rounded-lg overflow-hidden">
+{isMapsAvailable && isLoaded && !mapError ? (
+<GoogleMap
+mapContainerStyle={mapContainerStyle}
+zoom={16}
+center={center}
+onLoad={handleMapLoad}
+onUnmount={() => setMapInstance(null)}
+onError={handleMapError}
+options={{ mapId: process.env.REACT_APP_GOOGLE_MAP_ID || 'DEMO_MAP_ID' }}
+>
+<AdvancedMarker position={center} map={mapInstance} onMarkerError={handleMarkerError} />
+</GoogleMap>
+) : (
+<div className="w-full h-[300px] bg-gray-100 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center">
+<MapPin className="h-8 w-8 text-gray-400 mb-2" />
+<span className="text-gray-500 text-sm">Map preview unavailable</span>
+</div>
+)}
+</div>
+</CardContent>
+</Card>
 
                         <Tabs defaultValue="reviews" className="w-full">
                             <TabsList className="grid w-full grid-cols-2">
@@ -692,7 +745,23 @@ const MessDetailPage = () => {
                             </CardFooter>
                         </Card>
 
-                        <OwnerContact item={item} />
+{hasConfirmedBooking ? (
+              <OwnerContact item={item} />
+            ) : (
+              <Card className="border-2 border-gray-200 overflow-hidden">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-lg">
+                    <User className="h-5 w-5 text-primary" />
+                    Owner Information
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="py-6 text-center">
+                  <p className="text-gray-600">
+                    Subscribe to this mess to view owner contact information
+                  </p>
+                </CardContent>
+              </Card>
+            )}
                     </div>
                 </div>
             </div>

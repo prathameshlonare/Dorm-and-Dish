@@ -187,12 +187,12 @@ const MyListingsPage = () => {
                                     )}
                                 </div>
                                 <div className="flex-1">
-                                    <h4 
-                                        className="font-semibold text-gray-900 hover:text-green-600 cursor-pointer transition-colors"
-                                        onClick={() => navigate(`/${listing.itemType}/${listing.id}`)}
-                                    >
-                                        {listing.title}
-                                    </h4>
+                                <h4 
+                                    className="font-semibold text-gray-900 hover:text-green-600 cursor-pointer transition-colors"
+                                    onClick={() => navigate(listing.itemType === 'room' ? `/rooms/${listing.id}` : `/mess/${listing.id}`)}
+                                >
+                                    {listing.title}
+                                </h4>
                                     <p className="text-sm text-gray-600 mt-1 line-clamp-2">{listing.description}</p>
                                 </div>
                             </div>
@@ -231,18 +231,18 @@ const MyListingsPage = () => {
 
                                 {/* Action Buttons */}
                                 <div className="flex gap-2">
-                                    <Button
-                                        variant="outline"
-                                        className="flex-1 border-green-300 text-green-700 hover:bg-green-50"
-                                        onClick={() => navigate(`/dashboard/edit-${listing.itemType}/${listing.id}`)}
-                                    >
-                                        <Pencil className="h-4 w-4 mr-2" />
-                                        Edit
-                                    </Button>
+                                        <Button
+                                            variant="outline"
+                                            className="flex-1 border-green-300 text-green-700 hover:bg-green-50"
+                                            onClick={() => navigate(`/dashboard/create-${listing.itemType}?edit=${listing.id}`)}
+                                        >
+                                            <Pencil className="h-4 w-4 mr-2" />
+                                            Edit
+                                        </Button>
                                     <Button
                                         variant="outline"
                                         className="flex-1 border-blue-300 text-blue-700 hover:bg-blue-50"
-                                        onClick={() => navigate(`/${listing.itemType}/${listing.id}`)}
+                                        onClick={() => navigate(listing.itemType === 'room' ? `/rooms/${listing.id}` : `/mess/${listing.id}`)}
                                     >
                                         <Eye className="h-4 w-4 mr-2" />
                                         View

@@ -70,12 +70,12 @@ export function getUserLocation() {
  * Uses free ip-api.com — no API key needed
  */
 async function getLocationByIP() {
-    const response = await fetch('https://ip-api.com/json/?fields=lat,lon,status,message');
+    const response = await fetch('https://ipapi.co/json/');
     const data = await response.json();
-    if (data.status === 'fail') {
+    if (data.error) {
         throw new Error('Could not determine your location. Please try again.');
     }
-    return { lat: data.lat, lng: data.lon };
+    return { lat: data.latitude, lng: data.longitude };
 }
 
 /**

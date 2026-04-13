@@ -50,7 +50,6 @@ const DashboardRedirect = lazy(() => import('./components/common/DashboardRedire
 function App() {
   return (
     <AuthProvider>
-      <Toaster position="bottom-right" />
       <ErrorBoundary>
         <Suspense fallback={<div className="flex justify-center items-center h-screen"><Spinner /></div>}>
           <Routes>

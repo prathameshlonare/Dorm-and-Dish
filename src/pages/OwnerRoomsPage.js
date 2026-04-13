@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useNavigate } from 'react-router-dom';
 import { getRoomsForOwner, deleteRoom, updateRoomStatus, getBookingsForOwner } from '../api/listingService';
 import Spinner from '../components/common/Spinner';
 import { toast } from "sonner";
@@ -43,8 +44,9 @@ const getDisplayStatus = (room) => {
 };
 
 const OwnerRoomsPage = () => {
-    const { user } = useAuth();
-    const [rooms, setRooms] = useState([]);
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [rooms, setRooms] = useState([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
@@ -149,7 +151,7 @@ const OwnerRoomsPage = () => {
                 <div className="flex justify-between items-center mb-6">
                     <h1 className="text-2xl font-bold text-gray-800">Manage Rooms</h1>
                     <Button
-                        onClick={() => window.location.href = "/dashboard/create-room"}
+                        onClick={() => navigate("/dashboard/create-room")}
                         className="bg-green-600 hover:bg-green-700"
                     >
                         <Plus className="mr-2 h-5 w-5" />
@@ -263,12 +265,12 @@ const OwnerRoomsPage = () => {
                                     </div>
                                     <div className="flex-grow">
                                         <div className="flex items-center gap-2">
-                                            <h3 
-                                                className="text-xl font-bold text-gray-800 hover:text-green-600 cursor-pointer transition-colors"
-                                                onClick={() => window.location.href = `/rooms/${room.room_id}`}
-                                            >
-                                                {room.title}
-                                            </h3>
+                                                <h3 
+                                                    className="text-xl font-bold text-gray-800 hover:text-green-600 cursor-pointer transition-colors"
+                                                    onClick={() => navigate(`/rooms/${room.room_id}`)}
+                                                >
+                                                    {room.title}
+                                                </h3>
                                             <Badge variant="outline" className={`text-xs ${displayStatus === 'available' ? 'text-green-600 border-green-200' : displayStatus === 'occupied' ? 'text-blue-600 border-blue-200' : 'text-yellow-600 border-yellow-200'}`}>
                                                 {displayStatus === 'available' ? 'Available' : displayStatus === 'occupied' ? 'Occupied' : 'Maintenance'}
                                             </Badge>
@@ -291,11 +293,11 @@ const OwnerRoomsPage = () => {
                                         <div className="text-xs text-gray-500">Last updated: {new Date(room.updated_at).toLocaleDateString()}</div>
                                     </div>
                                     <div className="ml-4 flex gap-2">
-                                        <Button variant="outline" size="sm" onClick={() => window.location.href = `/rooms/${room.room_id}`}>
-                                            <Eye className="mr-1 h-4 w-4" />
-                                            View Details
-                                        </Button>
-                                        <Button variant="outline" size="sm" onClick={() => window.location.href = `/dashboard/create-room?edit=${room.room_id}`}>
+<Button variant="outline" size="sm" onClick={() => navigate(`/rooms/${room.room_id}`)}>
+                                    <Eye className="mr-1 h-4 w-4" />
+                                    View Details
+                                  </Button>
+                                  <Button variant="outline" size="sm" onClick={() => navigate(`/dashboard/create-room?edit=${room.room_id}`)}>
                                             <Edit3 className="mr-1 h-4 w-4" />
                                             Edit
                                         </Button>
@@ -327,7 +329,7 @@ const OwnerRoomsPage = () => {
                             </div>
                             <h3 className="text-xl font-semibold text-gray-800 mb-2">No Rooms Found</h3>
                             <p className="text-gray-500 mb-4">You haven't added any rooms yet.</p>
-                            <Button onClick={() => window.location.href = "/dashboard/create-room"} className="bg-green-600 hover:bg-green-700">
+                            <Button onClick={() => navigate("/dashboard/create-room")} className="bg-green-600 hover:bg-green-700">
                                 <Plus className="mr-2 h-5 w-5" />
                                 Add Your First Room
                             </Button>

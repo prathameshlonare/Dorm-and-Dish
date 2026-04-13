@@ -130,12 +130,12 @@ const Layout = () => {
                                         className="relative h-10 w-10 rounded-full p-0"
                                     >
                                         <div className="absolute top-0 right-0 h-2 w-2 rounded-full bg-green-500" />
-                                        <Avatar className="h-10 w-10 border-2 border-white/20">
-                                            <AvatarImage src={user?.attributes?.picture} alt={userName} />
-                                            <AvatarFallback className="bg-green-100 text-green-800">
-                                                {userName.charAt(0).toUpperCase()}
-                                            </AvatarFallback>
-                                        </Avatar>
+<Avatar className="h-10 w-10 border-2 border-white/20">
+                  <AvatarImage src={user?.attributes?.picture || undefined} alt={userName} />
+                  <AvatarFallback className="bg-green-100 text-green-800">
+                    {userName.charAt(0).toUpperCase()}
+                  </AvatarFallback>
+                </Avatar>
                                     </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent className="w-80" align="end" forceMount>
@@ -221,19 +221,19 @@ const Layout = () => {
 
             {/* Main Content */}
             <main className="flex-1">
-                <motion.div
-                    key={location.pathname}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -20 }}
-                    transition={{ duration: 0.3, ease: "easeInOut" }}
-                    className="h-full"
-                >
-                    <Outlet />
-                </motion.div>
-            </main>
+<motion.div
+  key={location.pathname}
+  initial={{ opacity: 0, y: 20 }}
+  animate={{ opacity: 1, y: 0 }}
+  exit={{ opacity: 0, y: -20 }}
+  transition={{ duration: 0.3, ease: "easeInOut" }}
+  className="h-full"
+>
+  <Outlet />
+</motion.div>
+</main>
 
-            {/* ===== GLOBAL TOASTER COMPONENT ADDED HERE ===== */}
+{/* ===== GLOBAL TOASTER COMPONENT ADDED HERE ===== */}
             <Toaster />
         </div>
     );

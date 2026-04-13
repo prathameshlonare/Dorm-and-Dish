@@ -1,5 +1,5 @@
-import { useState, useEffect, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { getBookingsForStudent, updateBookingStatus, reviewService } from '../../api/listingService';
 import Spinner from '../common/Spinner';
 import { toast } from "sonner";
@@ -15,6 +15,7 @@ import Pagination from '../ui/Pagination';
 import ReviewForm from './ReviewForm';
 
 const StudentBookings = () => {
+    const navigate = useNavigate();
     const [bookings, setBookings] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -115,39 +116,50 @@ const StudentBookings = () => {
         );
     };
 
-    const CountdownTimer = ({ expiryTime, bookingId, onExpired }) => {
-        const calculateTimeLeft = () => {
-            if (!expiryTime) return { hours: 0, minutes: 0 };
-            const difference = new Date(expiryTime) - new Date();
-            let timeLeft = {};
+const CountdownTimer = ({ expiryTime, bookingId, onExpired }) => {
+  const [timeLeft, setTimeLeft] = useState({ hours: 0, minutes: 0 });
+  const onExpiredRef = useRef(onExpired);
+  onExpiredRef.current = onExpired;
 
-            if (difference > 0) {
-                timeLeft = {
-                    hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
-                    minutes: Math.floor((difference / 1000 / 60) % 60),
-                };
-            } else {
-                timeLeft = { hours: 0, minutes: 0 };
-            }
-            return timeLeft;
+  useEffect(() => {
+    if (!expiryTime) {
+      setTimeLeft({ hours: 0, minutes: 0 });
+      return;
+    }
+
+    const calculateTimeLeft = () => {
+      const difference = new Date(expiryTime) - new Date();
+      let timeLeft = {};
+
+      if (difference > 0) {
+        timeLeft = {
+          hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
+          minutes: Math.floor((difference / 1000 / 60) % 60),
         };
+      } else {
+        timeLeft = {
+          hours: 0,
+          minutes: 0,
+        };
+      }
+      return timeLeft;
+    };
 
-        const [timeLeft, setTimeLeft] = useState(calculateTimeLeft());
+    const timer = setInterval(() => {
+      const newTimeLeft = calculateTimeLeft();
+      setTimeLeft(newTimeLeft);
+      if (newTimeLeft.hours <= 0 && newTimeLeft.minutes <= 0) {
+        clearInterval(timer);
+        onExpiredRef.current(bookingId);
+      }
+    }, 1000);
 
-        useEffect(() => {
-            const timer = setTimeout(() => {
-                const newTimeLeft = calculateTimeLeft();
-                setTimeLeft(newTimeLeft);
-                if (newTimeLeft.hours <= 0 && newTimeLeft.minutes <= 0) {
-                    onExpired(bookingId);
-                }
-            }, 1000);
-            return () => clearTimeout(timer);
-        }, [expiryTime, bookingId, onExpired, calculateTimeLeft]);
+    return () => clearInterval(timer);
+  }, [expiryTime, bookingId]);
 
-        const { hours, minutes } = timeLeft;
-        const isExpired = hours <= 0 && minutes <= 0;
-        if (isExpired) return null;
+  const { hours, minutes } = timeLeft;
+  const isExpired = hours <= 0 && minutes <= 0;
+  if (isExpired) return null;
 
         return (
             <div className="text-xs mt-1 flex items-center">
@@ -195,12 +207,12 @@ const StudentBookings = () => {
                 criteria: reviewData.criteria,
                 text: reviewData.text
             };
-            
+
             await reviewService.createReview(payload);
             toast.success("Review submitted successfully!");
             setReviewModalOpen(false);
             setBookingToReview(null);
-            
+
             // Note: We don't necessarily need to refetch bookings unless we add a "has_reviewed" flag to bookings
             // For MVP, if they click it again, the backend will reject it with 409 Conflict.
         } catch (error) {
@@ -382,7 +394,7 @@ const StudentBookings = () => {
                                     </div>
                                 </TableCell>
                                 <TableCell className="text-center">
-                                        {booking?.status === 'approved_by_owner' ? (
+                                    {booking?.status === 'approved_by_owner' ? (
                                         <div className="flex flex-col items-center gap-2">
                                             {booking?.rent && (
                                                 <div className="flex items-center text-sm font-medium text-green-700">
@@ -404,7 +416,7 @@ const StudentBookings = () => {
                                                 <Check className="h-3 w-3" />
                                                 Paid
                                             </Badge>
-                                            <Button 
+                                            <Button
                                                 variant="outline"
                                                 size="sm"
                                                 className="border-amber-300 text-amber-700 hover:bg-amber-50 h-8 text-xs font-medium w-full"
@@ -454,14 +466,14 @@ const StudentBookings = () => {
                                         {activeFilter === 'all' ? 'No Bookings Found' : `No ${activeFilter.charAt(0).toUpperCase() + activeFilter.slice(1)} Bookings`}
                                     </h3>
                                     <p className="text-gray-500 max-w-md mb-6">
-                                        {activeFilter === 'all' 
+                                        {activeFilter === 'all'
                                             ? "You haven't made any booking requests yet. Start exploring rooms and messes to find your perfect stay!"
                                             : `You don't have any ${activeFilter} bookings at the moment.`}
                                     </p>
                                     {activeFilter === 'all' && (
-                                        <Button 
+                                        <Button
                                             className="bg-green-600 hover:bg-green-700 text-white font-medium px-6 py-2"
-                                            onClick={() => window.location.href = '/rooms'}
+                                            onClick={() => navigate('/rooms')}
                                         >
                                             Browse Listings
                                         </Button>
@@ -524,7 +536,7 @@ const StudentBookings = () => {
             )}
 
             {/* Review Modal */}
-            <ReviewForm 
+            <ReviewForm
                 isOpen={reviewModalOpen}
                 onClose={() => {
                     setReviewModalOpen(false);

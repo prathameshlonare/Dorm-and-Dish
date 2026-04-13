@@ -16,10 +16,10 @@ import { useAuth } from '../context/AuthContext';
 import useDebounce from '../hooks/useDebounce';
 
 // Filter Controls Component (Mobile & Desktop)
-const FilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNearMe, onClearNearMe, onPlaceSelected, onClearSearch, isMapLoaded, autocompleteRef, selectedPlace, setSelectedPlace }) => {
-    const handleFilterChange = (key, value) => {
-        setFilters(prev => ({ ...prev, [key]: value }));
-    };
+const FilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNearMe, onClearNearMe, onPlaceSelected, onClearSearch, isMapLoaded, autocompleteRef, selectedPlace, setSelectedPlace, showMobileFilters, setShowMobileFilters }) => {
+  const handleFilterChange = (key, value) => {
+    setFilters(prev => ({ ...prev, [key]: value }));
+  };
 
     return (
         <div className="mb-6">
@@ -158,13 +158,13 @@ const FilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNe
                         {nearMeLoading ? 'Locating...' : nearMeActive ? 'Clear' : 'Near Me'}
                     </Button>
 
-                    <Sheet>
-                        <SheetTrigger asChild>
-                            <Button variant="outline" className="ml-2">
-                                <FaFilter className="mr-2" /> Filters
-                            </Button>
-                        </SheetTrigger>
-                        <SheetContent side="bottom" className="h-[80vh] overflow-y-auto">
+<Sheet open={showMobileFilters} onOpenChange={setShowMobileFilters}>
+            <SheetTrigger asChild>
+              <Button variant="outline" className="ml-2">
+                <FaFilter className="mr-2" /> Filters
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="bottom" className="h-[80vh] overflow-y-auto">
                             <SheetTitle className="mb-4">Filter Rooms</SheetTitle>
 
                             <div className="space-y-4">
@@ -251,9 +251,9 @@ const FilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNe
                         </SheetContent>
                     </Sheet>
                     
-                    <Button variant="outline" size="sm" className="ml-2">
-                        <FaBars className="text-green-700" />
-                    </Button>
+<Button variant="outline" size="sm" className="ml-2" onClick={() => setShowMobileFilters(true)}>
+            <FaBars className="text-green-700" />
+          </Button>
                 </div>
             </div>
         </div>
@@ -265,9 +265,10 @@ const RoomsPage = ({ headerContent }) => {
     const [rooms, setRooms] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
-    const [nearMeActive, setNearMeActive] = useState(false);
-    const [nearMeLoading, setNearMeLoading] = useState(false);
-    const [selectedPlace, setSelectedPlace] = useState('');
+const [nearMeActive, setNearMeActive] = useState(false);
+  const [nearMeLoading, setNearMeLoading] = useState(false);
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const [selectedPlace, setSelectedPlace] = useState('');
     const autocompleteRef = useRef(null);
     const recommendedScrollRef = useRef(null);
     const [recommendedRooms, setRecommendedRooms] = useState([]);
@@ -459,7 +460,7 @@ const RoomsPage = ({ headerContent }) => {
             </div>
             
             <div className="container mx-auto px-4 py-8">
-                <FilterControls filters={filters} setFilters={setFilters} nearMeActive={nearMeActive} nearMeLoading={nearMeLoading} onNearMe={handleNearMe} onClearNearMe={handleClearNearMe} onPlaceSelected={handlePlaceSelected} onClearSearch={handleClearSearch} isMapLoaded={isMapLoaded} autocompleteRef={autocompleteRef} selectedPlace={selectedPlace} setSelectedPlace={setSelectedPlace} />
+                <FilterControls filters={filters} setFilters={setFilters} nearMeActive={nearMeActive} nearMeLoading={nearMeLoading} onNearMe={handleNearMe} onClearNearMe={handleClearNearMe} onPlaceSelected={handlePlaceSelected} onClearSearch={handleClearSearch} isMapLoaded={isMapLoaded} autocompleteRef={autocompleteRef} selectedPlace={selectedPlace} setSelectedPlace={setSelectedPlace} showMobileFilters={showMobileFilters} setShowMobileFilters={setShowMobileFilters} />
 
                 {/* Recommended For You Section */}
                 {loadingRecommendations && (

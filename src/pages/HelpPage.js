@@ -7,6 +7,8 @@ import { Label } from '../components/ui/label';
 import { Textarea } from '../components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../components/ui/accordion';
+import Footer from '../components/common/Footer';
+import { toast } from 'sonner';
 
 const HelpPage = () => {
     const faqs = [
@@ -166,7 +168,7 @@ const HelpPage = () => {
                                     Live Chat
                                 </h3>
                                 <p className="text-gray-600 mb-4">Chat with our support team instantly during business hours.</p>
-                                <Button className="bg-[#6D9773] hover:bg-[#4A6F57] text-white">
+                                <Button className="bg-[#6D9773] hover:bg-[#4A6F57] text-white" onClick={() => toast("Live chat coming soon!")}>
                                     Start Chat Now
                                 </Button>
                             </div>
@@ -201,7 +203,7 @@ const HelpPage = () => {
                         {/* Contact Form */}
                         <div className="bg-white rounded-xl p-8 shadow-lg border border-[#6D9773]/20">
                             <h3 className="text-2xl font-bold text-[#0C3B2E] mb-6">Send us a Message</h3>
-                            <form className="space-y-6">
+                            <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); toast.success("Message sent! We'll get back to you soon."); }}>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     <div>
                                         <Label className="mb-2">First Name</Label>
@@ -280,9 +282,11 @@ const HelpPage = () => {
                         </div>
                     </motion.div>
                 </div>
-            </section>
-        </div>
-    );
+</section>
+
+<Footer />
+</div>
+);
 };
 
 export default HelpPage;
