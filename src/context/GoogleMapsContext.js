@@ -42,4 +42,6 @@ return <GoogleMapsProviderWithKey>{children}</GoogleMapsProviderWithKey>;
 return <GoogleMapsProviderWithoutKey>{children}</GoogleMapsProviderWithoutKey>;
 };
 
+export const MAP_ID = process.env.REACT_APP_GOOGLE_MAPS_MAP_ID || null;
+
 export const useGoogleMaps = () => useContext(GoogleMapsContext);

@@ -2,8 +2,9 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { createMess, editMess, getUploadUrl, getItemById } from '../../api/listingService';
 import { toast } from "sonner";
-import { useGoogleMaps } from '../../context/GoogleMapsContext';
+import { useGoogleMaps, MAP_ID } from '../../context/GoogleMapsContext';
 import { Autocomplete, GoogleMap } from '@react-google-maps/api';
+import AdvancedMarker from '../common/AdvancedMarkerMap';
 import { FaLeaf, FaDrumstickBite, FaUtensils, FaPlus, FaTimes, FaCheck, FaRupeeSign, FaInfoCircle, FaMapPin } from 'react-icons/fa';
 import { MapPin } from 'lucide-react';
 import { Button } from "../../components/ui/button";
@@ -16,53 +17,6 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import Spinner from "../common/Spinner";
 
 
-
-const AdvancedMarker = ({ position, map, draggable, onDragEnd, onMarkerError }) => {
-    const markerRef = React.useRef(null);
-
-    React.useEffect(() => {
-        if (!map || !window.google || !window.google.maps || !window.google.maps.marker) return;
-
-        try {
-            const { AdvancedMarkerElement } = window.google.maps.marker;
-            if (!AdvancedMarkerElement) return;
-
-            if (!markerRef.current) {
-                markerRef.current = new AdvancedMarkerElement({
-                    map,
-                    position,
-                    gmpDraggable: draggable
-                });
-
-                if (onDragEnd) {
-                    markerRef.current.addListener('dragend', (e) => {
-                        onDragEnd(e);
-                    });
-                }
-            } else {
-                markerRef.current.position = position;
-                markerRef.current.gmpDraggable = draggable;
-            }
-        } catch (error) {
-            console.warn('AdvancedMarker initialization error:', error);
-            if (onMarkerError) onMarkerError(error);
-        }
-
-        return () => {
-            try {
-                if (markerRef.current) {
-                    window.google.maps.event.clearInstanceListeners(markerRef.current);
-                    markerRef.current.map = null;
-                    markerRef.current = null;
-                }
-            } catch (error) {
-                console.warn('AdvancedMarker cleanup error:', error);
-            }
-        };
-    }, [map, position, draggable, onDragEnd, onMarkerError]);
-
-    return null;
-};
 
 // Helper Component for Menu Toggles (Veg/Non-Veg)
 const MessTypeToggle = ({ icon: Icon, title, isActive, onClick }) => (
@@ -959,7 +913,7 @@ const CreateMessForm = () => {
                                                                             position: window.google?.maps?.ControlPosition?.TOP_RIGHT,
                                                                         },
                                                                         fullscreenControl: false,
-                                                                        mapId: 'DEMO_MAP_ID'
+                                                                        mapId: MAP_ID
                                                                     }}
                                                                 >
                                                                     <AdvancedMarker

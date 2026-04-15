@@ -2,6 +2,27 @@
 
 A comprehensive cloud-based web application designed to help students find safe, affordable accommodation and mess services near their colleges. The platform connects students with verified room and mess providers, offering seamless searching, filtering, and booking capabilities.
 
+## 📑 Table of Contents
+
+- [Features](#-features)
+- [Technology Stack](#-technology-stack)
+- [Prerequisites](#-prerequisites)
+- [Installation and Setup](#-installation-and-setup)
+- [Project Structure](#-project-structure)
+- [Core Components & Architecture](#-core-components--architecture)
+- [Available Scripts](#-available-scripts)
+- [Security Features](#-security-features)
+- [Database Schema](#-database-schema)
+- [Deployment Guide](#-deployment-guide)
+- [Testing Strategy](#-testing-strategy)
+- [Performance Optimization](#-performance-optimization)
+- [Configuration Options](#-configuration-options)
+- [Contributing Guidelines](#-contributing-guidelines)
+- [Troubleshooting](#-troubleshooting)
+- [API Documentation](#-api-documentation)
+- [Roadmap](#-roadmap)
+- [Support](#-support)
+
 ## 🌟 Features
 
 ### For Students
@@ -242,10 +263,11 @@ student-accommodation-finder/
 ├── build/                           # Production build output
 ├── .gitignore                       # Git ignore file
 ├── package.json                     # Project dependencies and scripts
-├── yarn.lock                        # Dependency lock file
-├── tailwind.config.js               # TailwindCSS configuration
-├── postcss.config.js                # PostCSS configuration
-└── README.md                        # This file
+├── yarn.lock # Dependency lock file
+├── tailwind.config.js # TailwindCSS configuration
+├── postcss.config.js # PostCSS configuration
+├── .env.example # Example environment variables
+└── README.md # This file
 ```
 
 ## 🧩 Core Components & Architecture
@@ -756,18 +778,10 @@ i18n
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
-## 👥 Team
-
-- **Product Manager**: [Name](mailto:email@example.com)
-- **Lead Developer**: [Name](mailto:email@example.com)
-- **UI/UX Designer**: [Name](mailto:email@example.com)
-- **DevOps Engineer**: [Name](mailto:email@example.com)
-
 ## 📞 Support
 
 For support and queries:
 - **Email**: support@accommodation-finder.com
-- **Documentation**: [Wiki](https://github.com/your-repo/wiki)
 - **Issues**: [GitHub Issues](https://github.com/your-repo/issues)
 
 ## 🗺️ Roadmap
@@ -795,4 +809,4 @@ For support and queries:
 
 ---
 
-**Built with ❤️ for students seeking better accommodation options**
+**Built with ❤️ for students seeking better accommodation options** (End of file)

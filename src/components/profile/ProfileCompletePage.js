@@ -23,8 +23,8 @@ import { Slider } from "../ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { RadioGroup, RadioGroupItem } from "../ui/RadioGroup";
 
-import { useLoadScript, Autocomplete } from '@react-google-maps/api';
-const GOOGLE_MAPS_LIBRARIES = ['places'];
+import { Autocomplete } from '@react-google-maps/api';
+import { useGoogleMaps } from '../../context/GoogleMapsContext';
 
 const ROOM_AMENITIES = [
     { id: "wifi", label: "WiFi" },
@@ -101,10 +101,7 @@ const ProfileCompletePage = () => {
         { id: "review", title: "Review" },
     ];
 
-    const { isLoaded: isMapsLoaded } = useLoadScript({
-        googleMapsApiKey: process.env.REACT_APP_GOOGLE_MAPS_API_KEY,
-        libraries: GOOGLE_MAPS_LIBRARIES,
-    });
+const { isLoaded: isMapsLoaded } = useGoogleMaps();
 
     const collegeAutocompleteRef = useRef(null);
 
