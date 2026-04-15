@@ -881,6 +881,7 @@ const OwnerProfileForm = ({ onComplete, user }) => {
                                                         value={formData.idNumber}
                                                         onChange={handleChange}
                                                         placeholder={formData.idProofType === 'aadhar' ? '12-digit Aadhar number' : '10-character PAN number'}
+                                                        maxLength={formData.idProofType === 'aadhar' ? 12 : 10}
                                                         className="mt-1 border-gray-300 focus:border-[#5D8C68] focus:ring-[#5D8C68]"
                                                         required
                                                     />
@@ -1028,6 +1029,7 @@ const OwnerProfileForm = ({ onComplete, user }) => {
                                                         value={formData.fssaiLicenseNumber}
                                                         onChange={(e) => setFormData(prev => ({ ...prev, fssaiLicenseNumber: e.target.value }))}
                                                         placeholder="Enter your 14-digit FSSAI license number"
+                                                        maxLength = {14}
                                                         className="mt-1 border-gray-300 focus:border-orange-500 focus:ring-orange-500"
                                                         required
                                                     />
