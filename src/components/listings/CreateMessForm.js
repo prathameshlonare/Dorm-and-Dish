@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { createMess, editMess, getUploadUrl, getItemById } from '../../api/listingService';
 import { toast } from "sonner";
+import { useAuth } from '../../context/AuthContext';
 import { useGoogleMaps, MAP_ID } from '../../context/GoogleMapsContext';
 import { Autocomplete, GoogleMap } from '@react-google-maps/api';
 import AdvancedMarker from '../common/AdvancedMarkerMap';
@@ -275,10 +276,11 @@ const PricingOptions = ({
 };
 
 const CreateMessForm = () => {
-    const navigate = useNavigate();
-    const [searchParams] = useSearchParams();
-    const editMessId = searchParams.get('edit');
-    const isEditMode = !!editMessId;
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const [searchParams] = useSearchParams();
+  const editMessId = searchParams.get('edit');
+  const isEditMode = !!editMessId;
 
     const [name, setName] = useState('');
     const [description, setDescription] = useState('');
@@ -367,9 +369,21 @@ const CreateMessForm = () => {
             };
             loadMessData();
         }
-    }, [isEditMode, editMessId, navigate]);
+}, [isEditMode, editMessId, navigate]);
 
-    // Cleanup object URLs to prevent memory leaks
+// Redirect unauthorized users (only block creation, not editing existing mess)
+useEffect(() => {
+const serviceType = user?.serviceType;
+if (serviceType === 'room') {
+toast.error('You are not authorized to create mess listings. Please use your rooms dashboard.');
+navigate('/owner/rooms');
+} else if (!isEditMode && serviceType !== 'mess' && serviceType !== 'both') {
+toast.error('Please complete your profile to create mess listings.');
+navigate('/owner/mess');
+}
+}, [user, isEditMode, navigate]);
+
+// Cleanup object URLs to prevent memory leaks
     useEffect(() => {
         return () => {
             if (coverPhotoPreview && !coverPhotoPreview.startsWith('http')) {

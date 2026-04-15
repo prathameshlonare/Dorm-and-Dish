@@ -44,8 +44,12 @@ const OwnerMessPage = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [messList, setMessList] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [searchTerm, setSearchTerm] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  const serviceType = user?.serviceType;
+  const canCreateMess = serviceType === 'mess' || serviceType === 'both';
+
+  const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
     const [sortOrder, setSortOrder] = useState('newest');
     const [currentPage, setCurrentPage] = useState(1);
@@ -149,17 +153,29 @@ const OwnerMessPage = () => {
     return (
         <div className="min-h-screen bg-gray-50 p-4 sm:p-6">
             <div className="max-w-7xl mx-auto">
-                {/* Header */}
-                <div className="flex justify-between items-center mb-6">
-                    <h1 className="text-2xl font-bold text-gray-800">Manage Mess Services</h1>
-                    <Button
-                        onClick={() => navigate("/dashboard/create-mess")}
-                        className="bg-green-600 hover:bg-green-700"
-                    >
-                        <Plus className="mr-2 h-5 w-5" />
-                        Add New Mess
-                    </Button>
-                </div>
+{/* Header */}
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-2xl font-bold text-gray-800">Manage Mess Services</h1>
+        {canCreateMess && (
+          <Button
+            onClick={() => navigate("/dashboard/create-mess")}
+            className="bg-green-600 hover:bg-green-700"
+          >
+            <Plus className="mr-2 h-5 w-5" />
+            Add New Mess
+          </Button>
+        )}
+      </div>
+      {!canCreateMess && serviceType === 'room' && (
+        <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-6 text-center">
+          <p className="text-amber-800">You are registered as a Room provider. Mess creation is not available for your account.</p>
+        </div>
+      )}
+      {!serviceType && (
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6 text-center">
+          <p className="text-blue-800">Please complete your profile to select your service type and start listing mess services.</p>
+        </div>
+      )}
 
                 {/* Stats Cards */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
@@ -319,19 +335,21 @@ const OwnerMessPage = () => {
                             </Card>
                             );
                         })
-                    ) : (
-                        <Card className="text-center py-12">
-                            <div className="mb-4">
-                                <ChefHat className="mx-auto h-12 w-12 text-gray-400" />
-                            </div>
-                            <h3 className="text-xl font-semibold text-gray-800 mb-2">No Mess Services Found</h3>
-                            <p className="text-gray-500 mb-4">You haven't added any mess services yet.</p>
-                            <Button onClick={() => navigate("/dashboard/create-mess")} className="bg-green-600 hover:bg-green-700">
-                                <Plus className="mr-2 h-5 w-5" />
-                                Add Your First Mess
-                            </Button>
-                        </Card>
-                    )}
+) : (
+        <Card className="text-center py-12">
+          <div className="mb-4">
+            <ChefHat className="mx-auto h-12 w-12 text-gray-400" />
+          </div>
+          <h3 className="text-xl font-semibold text-gray-800 mb-2">No Mess Services Found</h3>
+          <p className="text-gray-500 mb-4">You haven't added any mess services yet.</p>
+          {canCreateMess && (
+            <Button onClick={() => navigate("/dashboard/create-mess")} className="bg-green-600 hover:bg-green-700">
+              <Plus className="mr-2 h-5 w-5" />
+              Add Your First Mess
+            </Button>
+          )}
+        </Card>
+      )}
                 </div>
 
                 {/* Pagination */}

@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { createRoom, editRoom, getUploadUrl, getItemById } from '../../api/listingService';
 import { toast } from "sonner";
+import { useAuth } from '../../context/AuthContext';
 import { useGoogleMaps, MAP_ID } from '../../context/GoogleMapsContext';
 import { Autocomplete, GoogleMap } from '@react-google-maps/api';
 import AdvancedMarker from '../common/AdvancedMarkerMap';
@@ -53,10 +54,11 @@ const CustomRadioToggle = ({ label, isActive, onClick, icon: Icon }) => (
 );
 
 const CreateRoomForm = () => {
-    const navigate = useNavigate();
-    const [searchParams] = useSearchParams();
-    const editRoomId = searchParams.get('edit');
-    const isEditMode = !!editRoomId;
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const [searchParams] = useSearchParams();
+  const editRoomId = searchParams.get('edit');
+  const isEditMode = !!editRoomId;
 
     // Basic States
     const [title, setTitle] = useState('');
@@ -120,9 +122,21 @@ const CreateRoomForm = () => {
             };
             loadRoomData();
         }
-    }, [isEditMode, editRoomId, navigate]);
+}, [isEditMode, editRoomId, navigate]);
 
-    // Cleanup object URLs to prevent memory leaks
+// Redirect unauthorized users (only block creation, not editing existing rooms)
+useEffect(() => {
+const serviceType = user?.serviceType;
+if (serviceType === 'mess') {
+toast.error('You are not authorized to create rooms. Please use your mess dashboard.');
+navigate('/owner/mess');
+} else if (!isEditMode && serviceType !== 'room' && serviceType !== 'both') {
+toast.error('Please complete your profile to create room listings.');
+navigate('/owner/rooms');
+}
+}, [user, isEditMode, navigate]);
+
+// Cleanup object URLs to prevent memory leaks
     useEffect(() => {
         return () => {
             if (coverPhotoPreview && !coverPhotoPreview.startsWith('http')) {

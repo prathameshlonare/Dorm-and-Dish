@@ -44,10 +44,13 @@ const getDisplayStatus = (room) => {
 };
 
 const OwnerRoomsPage = () => {
-  const { user } = useAuth();
-  const navigate = useNavigate();
-  const [rooms, setRooms] = useState([]);
+    const { user } = useAuth();
+    const navigate = useNavigate();
+    const [rooms, setRooms] = useState([]);
     const [loading, setLoading] = useState(true);
+
+    const serviceType = user?.serviceType;
+    const canCreateRoom = serviceType === 'room' || serviceType === 'both';
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
     const [sortOrder, setSortOrder] = useState('newest');
@@ -65,20 +68,20 @@ const OwnerRoomsPage = () => {
                     getRoomsForOwner(),
                     getBookingsForOwner()
                 ]);
-                
+
                 // Find room IDs that have confirmed bookings
                 const occupiedRoomIds = new Set(
                     bookingsData
                         .filter(b => b.status === 'confirmed' && b.item_type === 'room')
                         .map(b => b.item_id)
                 );
-                
+
                 // Update rooms with dynamic occupancy status
                 const roomsWithStatus = roomsData.map(room => ({
                     ...room,
                     isOccupied: occupiedRoomIds.has(room.room_id)
                 }));
-                
+
                 setRooms(roomsWithStatus);
             } catch (error) {
                 console.error("Failed to fetch rooms", error);
@@ -147,17 +150,29 @@ const OwnerRoomsPage = () => {
     return (
         <div className="min-h-screen bg-gray-50 p-4 sm:p-6">
             <div className="max-w-7xl mx-auto">
-                {/* Header */}
-                <div className="flex justify-between items-center mb-6">
-                    <h1 className="text-2xl font-bold text-gray-800">Manage Rooms</h1>
-                    <Button
-                        onClick={() => navigate("/dashboard/create-room")}
-                        className="bg-green-600 hover:bg-green-700"
-                    >
-                        <Plus className="mr-2 h-5 w-5" />
-                        Add New Room
-                    </Button>
-                </div>
+{/* Header */}
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-2xl font-bold text-gray-800">Manage Rooms</h1>
+        {canCreateRoom && (
+          <Button
+            onClick={() => navigate("/dashboard/create-room")}
+            className="bg-green-600 hover:bg-green-700"
+          >
+            <Plus className="mr-2 h-5 w-5" />
+            Add New Room
+          </Button>
+        )}
+      </div>
+      {!canCreateRoom && serviceType === 'mess' && (
+        <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-6 text-center">
+          <p className="text-amber-800">You are registered as a Mess provider. Room creation is not available for your account.</p>
+        </div>
+      )}
+      {!serviceType && (
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6 text-center">
+          <p className="text-blue-800">Please complete your profile to select your service type and start listing rooms.</p>
+        </div>
+      )}
 
                 {/* Stats Cards */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
@@ -258,83 +273,85 @@ const OwnerRoomsPage = () => {
                         paginatedRooms.map(room => {
                             const displayStatus = getDisplayStatus(room);
                             return (
-                            <Card key={room.room_id} className="hover:shadow-md transition-shadow">
-                                <div className="flex items-center p-4">
-                                    <div className={`w-20 h-20 ${displayStatus === 'available' ? 'bg-green-50' : displayStatus === 'occupied' ? 'bg-blue-50' : 'bg-yellow-50'} flex items-center justify-center rounded-lg mr-4`}>
-                                        <RoomIcon type={displayStatus} />
-                                    </div>
-                                    <div className="flex-grow">
-                                        <div className="flex items-center gap-2">
-                                                <h3 
+                                <Card key={room.room_id} className="hover:shadow-md transition-shadow">
+                                    <div className="flex items-center p-4">
+                                        <div className={`w-20 h-20 ${displayStatus === 'available' ? 'bg-green-50' : displayStatus === 'occupied' ? 'bg-blue-50' : 'bg-yellow-50'} flex items-center justify-center rounded-lg mr-4`}>
+                                            <RoomIcon type={displayStatus} />
+                                        </div>
+                                        <div className="flex-grow">
+                                            <div className="flex items-center gap-2">
+                                                <h3
                                                     className="text-xl font-bold text-gray-800 hover:text-green-600 cursor-pointer transition-colors"
                                                     onClick={() => navigate(`/rooms/${room.room_id}`)}
                                                 >
                                                     {room.title}
                                                 </h3>
-                                            <Badge variant="outline" className={`text-xs ${displayStatus === 'available' ? 'text-green-600 border-green-200' : displayStatus === 'occupied' ? 'text-blue-600 border-blue-200' : 'text-yellow-600 border-yellow-200'}`}>
-                                                {displayStatus === 'available' ? 'Available' : displayStatus === 'occupied' ? 'Occupied' : 'Maintenance'}
-                                            </Badge>
+                                                <Badge variant="outline" className={`text-xs ${displayStatus === 'available' ? 'text-green-600 border-green-200' : displayStatus === 'occupied' ? 'text-blue-600 border-blue-200' : 'text-yellow-600 border-yellow-200'}`}>
+                                                    {displayStatus === 'available' ? 'Available' : displayStatus === 'occupied' ? 'Occupied' : 'Maintenance'}
+                                                </Badge>
+                                            </div>
+                                            <div className="flex items-center gap-2 mt-1 text-gray-500">
+                                                <MapPin className="h-4 w-4" />
+                                                <span className="line-clamp-1">{room.address}</span>
+                                            </div>
+                                            <div className="flex items-center gap-2 mt-2">
+                                                {room.roomType && <Badge variant="secondary">{room.roomType}</Badge>}
+                                                {room.ac && <Badge variant="secondary">AC</Badge>}
+                                                {room.bathroom && <Badge variant="secondary">Attached Bath</Badge>}
+                                            </div>
                                         </div>
-                                        <div className="flex items-center gap-2 mt-1 text-gray-500">
-                                            <MapPin className="h-4 w-4" />
-                                            <span className="line-clamp-1">{room.address}</span>
+                                        <div className="text-right min-w-[100px]">
+                                            <div className="text-2xl font-bold text-green-600 flex items-center justify-end">
+                                                <IndianRupee className="h-5 w-5 mr-1" />
+                                                {room.rent}/mo
+                                            </div>
+                                            <div className="text-xs text-gray-500">Last updated: {new Date(room.updated_at).toLocaleDateString()}</div>
                                         </div>
-                                        <div className="flex items-center gap-2 mt-2">
-                                            {room.roomType && <Badge variant="secondary">{room.roomType}</Badge>}
-                                            {room.ac && <Badge variant="secondary">AC</Badge>}
-                                            {room.bathroom && <Badge variant="secondary">Attached Bath</Badge>}
+                                        <div className="ml-4 flex gap-2">
+                                            <Button variant="outline" size="sm" onClick={() => navigate(`/rooms/${room.room_id}`)}>
+                                                <Eye className="mr-1 h-4 w-4" />
+                                                View Details
+                                            </Button>
+                                            <Button variant="outline" size="sm" onClick={() => navigate(`/dashboard/create-room?edit=${room.room_id}`)}>
+                                                <Edit3 className="mr-1 h-4 w-4" />
+                                                Edit
+                                            </Button>
+                                            {displayStatus === 'available' ? (
+                                                <Button variant="destructive" size="sm" onClick={() => handleDeleteRoom(room.room_id)}>
+                                                    <Trash2 className="mr-1 h-4 w-4" />
+                                                    Delete
+                                                </Button>
+                                            ) : displayStatus === 'occupied' ? (
+                                                <Button variant="outline" size="sm" disabled>
+                                                    <Users className="mr-1 h-4 w-4" />
+                                                    Occupied
+                                                </Button>
+                                            ) : (
+                                                <Button variant="outline" size="sm" className="text-green-600 border-green-200 hover:bg-green-50" onClick={() => handleReactivateRoom(room.room_id)}>
+                                                    <Check className="mr-1 h-4 w-4" />
+                                                    Reactivate
+                                                </Button>
+                                            )}
                                         </div>
                                     </div>
-                                    <div className="text-right min-w-[100px]">
-                                        <div className="text-2xl font-bold text-green-600 flex items-center justify-end">
-                                            <IndianRupee className="h-5 w-5 mr-1" />
-                                            {room.rent}/mo
-                                        </div>
-                                        <div className="text-xs text-gray-500">Last updated: {new Date(room.updated_at).toLocaleDateString()}</div>
-                                    </div>
-                                    <div className="ml-4 flex gap-2">
-<Button variant="outline" size="sm" onClick={() => navigate(`/rooms/${room.room_id}`)}>
-                                    <Eye className="mr-1 h-4 w-4" />
-                                    View Details
-                                  </Button>
-                                  <Button variant="outline" size="sm" onClick={() => navigate(`/dashboard/create-room?edit=${room.room_id}`)}>
-                                            <Edit3 className="mr-1 h-4 w-4" />
-                                            Edit
-                                        </Button>
-                                        {displayStatus === 'available' ? (
-                                            <Button variant="destructive" size="sm" onClick={() => handleDeleteRoom(room.room_id)}>
-                                                <Trash2 className="mr-1 h-4 w-4" />
-                                                Delete
-                                            </Button>
-                                        ) : displayStatus === 'occupied' ? (
-                                            <Button variant="outline" size="sm" disabled>
-                                                <Users className="mr-1 h-4 w-4" />
-                                                Occupied
-                                            </Button>
-                                        ) : (
-                                            <Button variant="outline" size="sm" className="text-green-600 border-green-200 hover:bg-green-50" onClick={() => handleReactivateRoom(room.room_id)}>
-                                                <Check className="mr-1 h-4 w-4" />
-                                                Reactivate
-                                            </Button>
-                                        )}
-                                    </div>
-                                </div>
-                            </Card>
+                                </Card>
                             );
                         })
-                    ) : (
-                        <Card className="text-center py-12">
-                            <div className="mb-4">
-                                <Building className="mx-auto h-12 w-12 text-gray-400" />
-                            </div>
-                            <h3 className="text-xl font-semibold text-gray-800 mb-2">No Rooms Found</h3>
-                            <p className="text-gray-500 mb-4">You haven't added any rooms yet.</p>
-                            <Button onClick={() => navigate("/dashboard/create-room")} className="bg-green-600 hover:bg-green-700">
-                                <Plus className="mr-2 h-5 w-5" />
-                                Add Your First Room
-                            </Button>
-                        </Card>
-                    )}
+) : (
+        <Card className="text-center py-12">
+          <div className="mb-4">
+            <Building className="mx-auto h-12 w-12 text-gray-400" />
+          </div>
+          <h3 className="text-xl font-semibold text-gray-800 mb-2">No Rooms Found</h3>
+          <p className="text-gray-500 mb-4">You haven't added any rooms yet.</p>
+          {canCreateRoom && (
+            <Button onClick={() => navigate("/dashboard/create-room")} className="bg-green-600 hover:bg-green-700">
+              <Plus className="mr-2 h-5 w-5" />
+              Add Your First Room
+            </Button>
+          )}
+        </Card>
+      )}
                 </div>
 
                 {/* Pagination */}
