@@ -5,15 +5,129 @@ import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Button } from '../ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { Badge } from '../ui/badge';
-import { AlertTriangle, CheckCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle, Eye, IndianRupee } from 'lucide-react';
 import { toast } from "sonner";
 import Pagination from '../ui/Pagination';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '../ui/dialog';
+import { Separator } from '../ui/separator';
+
+const MessPricingModal = ({ listing, open, onClose, onApprove, onReject }) => {
+    if (!listing) return null;
+
+    const pricing = listing.pricing || {};
+    const pricingOptions = [
+        {
+            label: 'Full Tiffin (2 Times)',
+            description: 'Lunch & Dinner',
+            price: pricing.monthlyTwoTime?.fullTiffin,
+        },
+        {
+            label: 'Half Tiffin (2 Times)',
+            description: 'Lunch & Dinner',
+            price: pricing.monthlyTwoTime?.halfTiffin,
+        },
+        {
+            label: 'Full Tiffin (1 Time)',
+            description: 'Dinner Only',
+            price: pricing.monthlyOneTime?.fullTiffin,
+        },
+        {
+            label: 'Half Tiffin (1 Time)',
+            description: 'Lunch Only',
+            price: pricing.monthlyOneTime?.halfTiffin,
+        },
+    ];
+
+    return (
+        <Dialog open={open} onOpenChange={onClose}>
+            <DialogContent className="sm:max-w-lg">
+                <DialogHeader>
+                    <DialogTitle className="flex items-center gap-2">
+                        <Eye className="h-5 w-5 text-blue-600" />
+                        Mess Listing Details
+                    </DialogTitle>
+                    <DialogDescription>
+                        Review all pricing options before approving this mess service.
+                    </DialogDescription>
+                </DialogHeader>
+
+                <div className="space-y-4">
+                    <div className="space-y-2">
+                        <div className="flex justify-between">
+                            <span className="text-gray-600">Name</span>
+                            <span className="font-medium">{listing.name}</span>
+                        </div>
+                        <div className="flex justify-between">
+                            <span className="text-gray-600">Address</span>
+                            <span className="font-medium text-right max-w-[250px]">{listing.address || 'N/A'}</span>
+                        </div>
+                        <div className="flex justify-between">
+                            <span className="text-gray-600">Mess Type</span>
+                            <span className="font-medium capitalize">{listing.menu?.type || 'N/A'}</span>
+                        </div>
+                    </div>
+
+                    <Separator />
+
+                    <div>
+                        <h4 className="font-semibold text-gray-800 flex items-center gap-2 mb-3">
+                            <IndianRupee className="h-4 w-4 text-green-600" />
+                            Pricing Options
+                        </h4>
+                        <div className="grid grid-cols-1 gap-2">
+                            {pricingOptions.map((option) => (
+                                <div
+                                    key={option.label}
+                                    className={`flex items-center justify-between p-3 rounded-lg border ${
+                                        option.price ? 'bg-green-50 border-green-200' : 'bg-gray-50 border-gray-200'
+                                    }`}
+                                >
+                                    <div>
+                                        <p className="font-medium text-sm">{option.label}</p>
+                                        <p className="text-xs text-gray-500">{option.description}</p>
+                                    </div>
+                                    <div className="font-bold text-green-700">
+                                        {option.price ? `₹${option.price}/mo` : 'Not offered'}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    <Separator />
+
+                    <div className="flex justify-between text-sm">
+                        <span className="text-gray-600">Status</span>
+                        <Badge variant="warning" className="capitalize">{listing.status}</Badge>
+                    </div>
+                </div>
+
+                <DialogFooter className="gap-2 sm:gap-0">
+                    <Button
+                        variant="destructive"
+                        onClick={() => onReject(listing.mess_id, 'rejected', 'mess')}
+                    >
+                        Reject
+                    </Button>
+                    <Button
+                        className="bg-green-600 hover:bg-green-700"
+                        onClick={() => onApprove(listing.mess_id, 'approved', 'mess')}
+                    >
+                        <CheckCircle className="h-4 w-4 mr-1" />
+                        Approve
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+};
 
 const ApproveListings = () => {
     const [listings, setListings] = useState([]);
     const [loading, setLoading] = useState(true);
     const [message, setMessage] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
+    const [selectedListing, setSelectedListing] = useState(null);
     const itemsPerPage = 10;
 
     const fetchPendingListings = async () => {
@@ -102,13 +216,41 @@ const ApproveListings = () => {
                                             {listing.itemType}
                                         </Badge>
                                     </TableCell>
-                                    <TableCell>₹{listing.rent || listing.price_per_month}</TableCell>
+                                    <TableCell>
+                                        {listing.itemType === 'mess' && listing.pricing ? (
+                                            <div className="space-y-0.5">
+                                                <div className="text-sm font-medium text-green-700">
+                                                    ₹{listing.pricing.monthlyTwoTime?.fullTiffin || listing.pricing.monthlyOneTime?.fullTiffin || 'N/A'}/mo
+                                                </div>
+                                                <div className="text-xs text-gray-500">
+                                                    {[
+                                                        listing.pricing.monthlyTwoTime?.fullTiffin,
+                                                        listing.pricing.monthlyTwoTime?.halfTiffin,
+                                                        listing.pricing.monthlyOneTime?.fullTiffin,
+                                                        listing.pricing.monthlyOneTime?.halfTiffin,
+                                                    ].filter(Boolean).length} pricing tier{[listing.pricing.monthlyTwoTime?.fullTiffin, listing.pricing.monthlyTwoTime?.halfTiffin, listing.pricing.monthlyOneTime?.fullTiffin, listing.pricing.monthlyOneTime?.halfTiffin].filter(Boolean).length !== 1 ? 's' : ''}
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            <>₹{listing.rent || listing.price_per_month}</>
+                                        )}
+                                    </TableCell>
                                     <TableCell>
                                         <Badge variant="warning" className="capitalize">
                                             {listing.status}
                                         </Badge>
                                     </TableCell>
                                     <TableCell className="flex items-center gap-2">
+                                        {listing.itemType === 'mess' && (
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() => setSelectedListing(listing)}
+                                            >
+                                                <Eye className="h-4 w-4 mr-1" />
+                                                View Details
+                                            </Button>
+                                        )}
                                         <Button 
                                             variant="default" 
                                             size="sm"
@@ -146,6 +288,20 @@ const ApproveListings = () => {
                     />
                 </CardContent>
             </Card>
+
+            <MessPricingModal
+                listing={selectedListing}
+                open={!!selectedListing}
+                onClose={() => setSelectedListing(null)}
+                onApprove={(id, status, type) => {
+                    handleUpdateStatus(id, status, type);
+                    setSelectedListing(null);
+                }}
+                onReject={(id, status, type) => {
+                    handleUpdateStatus(id, status, type);
+                    setSelectedListing(null);
+                }}
+            />
         </div>
     );
 };

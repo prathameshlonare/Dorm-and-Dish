@@ -871,7 +871,7 @@ navigate('/owner/mess');
                                                             Mess Name <span className="text-red-500">*</span>
                                                         </label>
                                                         <Input
-                                                            placeholder="e.g., Sanchi's Homely Mess"
+                                                            placeholder="e.g., Homely Mess"
                                                             value={name}
                                                             onChange={e => setName(e.target.value)}
                                                             required
