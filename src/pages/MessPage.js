@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { getMess, getRecommendations, getProfile } from '../api/listingService';
 import MessCard from '../components/listings/MessCard';
@@ -242,6 +243,7 @@ const MessFilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, 
 };
 
 const MessPage = ({ headerContent }) => {
+    const [searchParams] = useSearchParams();
     const { user } = useAuth();
     const [messes, setMesses] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -258,13 +260,17 @@ const MessPage = ({ headerContent }) => {
 
     const { isLoaded: isMapLoaded } = useGoogleMaps();
 
-    const [filters, setFilters] = useState({
-        searchQuery: '',
-        maxPrice: '',
-        messType: 'all',
-        userLat: null,
-        userLng: null,
-        maxDistance: 5,
+    const [filters, setFilters] = useState(() => {
+        const urlSearch = searchParams.get('searchQuery') || '';
+        const urlMessType = searchParams.get('messType') || 'all';
+        return {
+            searchQuery: urlSearch,
+            maxPrice: '',
+            messType: urlMessType,
+            userLat: null,
+            userLng: null,
+            maxDistance: 5,
+        };
     });
 
     const [currentPage, setCurrentPage] = useState(1);

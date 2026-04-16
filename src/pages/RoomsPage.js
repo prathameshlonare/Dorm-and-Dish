@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { getRooms, getRecommendations, getProfile } from '../api/listingService';
 import { Input } from '../components/ui/input';
@@ -261,6 +262,7 @@ const FilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNe
 };
 
 const RoomsPage = ({ headerContent }) => {
+    const [searchParams] = useSearchParams();
     const { user } = useAuth();
     const [rooms, setRooms] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -276,14 +278,19 @@ const [nearMeActive, setNearMeActive] = useState(false);
 
     const { isLoaded: isMapLoaded } = useGoogleMaps();
 
-    const [filters, setFilters] = useState({
-        searchQuery: '',
-        maxPrice: '',
-        gender: 'any',
-        roomType: 'all',
-        userLat: null,
-        userLng: null,
-        maxDistance: 5,
+    const [filters, setFilters] = useState(() => {
+        const urlSearch = searchParams.get('searchQuery') || '';
+        const urlRoomType = searchParams.get('roomType') || 'all';
+        const urlGender = searchParams.get('gender') || 'any';
+        return {
+            searchQuery: urlSearch,
+            maxPrice: '',
+            gender: urlGender,
+            roomType: urlRoomType,
+            userLat: null,
+            userLng: null,
+            maxDistance: 5,
+        };
     });
 
     const [currentPage, setCurrentPage] = useState(1);

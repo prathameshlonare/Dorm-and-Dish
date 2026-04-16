@@ -110,12 +110,19 @@ const HomePage = () => {
 
     // Handle search
     const handleSearch = () => {
-        const queryParam = searchQuery.trim() ? `?searchQuery=${encodeURIComponent(searchQuery)}` : '';
+        const params = new URLSearchParams();
+        if (searchQuery.trim()) {
+            params.set('searchQuery', searchQuery.trim());
+        }
 
         if (searchType === 'mess') {
-            navigate(`/mess${queryParam}`);
+            if (messFilters.messType) params.set('messType', messFilters.messType);
+            if (messFilters.mealFrequency) params.set('mealFrequency', messFilters.mealFrequency);
+            navigate(`/mess?${params.toString()}`);
         } else {
-            navigate(`/rooms${queryParam}`);
+            if (roomFilters.roomType) params.set('roomType', roomFilters.roomType);
+            if (roomFilters.gender) params.set('gender', roomFilters.gender);
+            navigate(`/rooms?${params.toString()}`);
         }
     };
 
@@ -154,7 +161,7 @@ const HomePage = () => {
 
     const totalListings = rooms.length + messServices.length;
     const availableRooms = rooms.filter(room => room.is_available !== false && room.is_available !== 'false' && room.availability !== false && room.availability !== 'false').length;
-    const vegMessCount = messServices.filter(mess => mess.food_type === 'veg').length;
+    const MessCount = messServices.filter(mess => mess.is_available !== false && mess.is_available !== 'false' && mess.availability !== false && mess.availability !== 'false').length;
 
     // Skeleton components for loading state
     const RoomCardSkeleton = () => (
@@ -435,8 +442,8 @@ const HomePage = () => {
                                     <span className="text-xs opacity-90 text-white">Rooms</span>
                                 </div>
                                 <div className="bg-white/20 backdrop-blur-sm rounded-lg px-4 py-2 border border-white/20 flex items-center">
-                                    <span className="font-bold text-lg text-white mr-2">{vegMessCount}+</span>
-                                    <span className="text-xs opacity-90 text-white">Veg Mess</span>
+                                    <span className="font-bold text-lg text-white mr-2">{MessCount}+</span>
+                                    <span className="text-xs opacity-90 text-white">Available Messes</span>
                                 </div>
                             </div>
                         </motion.div>
