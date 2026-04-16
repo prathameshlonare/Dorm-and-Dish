@@ -857,6 +857,8 @@ const HomePage = () => {
                     </Accordion>
                 </div>
             </section>
+
+            <Footer />
         </div>
     );
 };
