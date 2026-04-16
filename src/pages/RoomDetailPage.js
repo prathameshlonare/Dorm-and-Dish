@@ -267,8 +267,12 @@ const [mapInstance, setMapInstance] = useState(null);
 const [mapError, setMapError] = useState(false);
 const [ratingStats, setRatingStats] = useState({ average: 0, total: 0 });
 
-const { isLoaded, loadError, isMapsAvailable } = useGoogleMaps();
+ const { isLoaded, loadError, isMapsAvailable } = useGoogleMaps();
 const [hasConfirmedBooking, setHasConfirmedBooking] = useState(false);
+
+    useEffect(() => {
+        window.scrollTo(0, 0);
+    }, []);
 
     useEffect(() => {
         const checkBookingStatus = async () => {
@@ -374,6 +378,7 @@ setBookingMessage('');
 const handleMapLoad = (map) => {
 setMapInstance(map);
 setMapError(false);
+window.scrollTo(0, 0);
 };
 
 const handleMapError = (error) => {
