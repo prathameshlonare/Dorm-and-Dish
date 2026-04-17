@@ -137,9 +137,6 @@ const LoginPage = () => {
         setIsLoading(true);
         try {
             const signInResult = await signIn({ username: email, password });
-
-            console.log("Sign-in result:", JSON.stringify(signInResult, null, 2));
-
             // Handle unconfirmed user — multiple possible nextStep values
             if (!signInResult.isSignedIn) {
                 const nextStep = signInResult.nextStep;

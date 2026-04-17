@@ -6,8 +6,8 @@ import CriteriaRating from './CriteriaRating';
 const RatingSummary = ({ summary, reviews }) => {
     if ((!summary || summary.total_reviews === 0) && (!reviews || reviews.length === 0)) {
         return (
-            <div className="flex items-center justify-center p-8 bg-slate-50 rounded-xl border border-slate-100">
-                <p className="text-slate-500">No reviews yet. Be the first to review!</p>
+            <div className="flex items-center justify-center p-4 bg-slate-50 rounded-xl border border-slate-100">
+                <p className="text-slate-500 text-sm">No reviews yet. Be the first to review!</p>
             </div>
         );
     }
@@ -18,14 +18,14 @@ const RatingSummary = ({ summary, reviews }) => {
         const sum = reviews.reduce((acc, curr) => acc + (Number(curr.rating) || 0), 0);
         const average_rating = (sum / total_reviews).toFixed(1);
         return (
-            <div className="flex flex-col justify-center items-center space-y-2 mb-8 pb-8 border-b border-slate-200">
-                <div className="flex items-center gap-3">
-                    <Star className="w-10 h-10 fill-amber-400 text-amber-400" />
-                    <span className="text-5xl font-bold tracking-tighter text-slate-900">
+            <div className="flex items-center justify-center space-2 mb-4 pb-1 border-b border-slate-200 gap-2">
+                <div className="flex items-center gap-2">
+                    <Star className="w-6 h-6 fill-amber-400 text-amber-400" />
+                    <span className="text-3xl font-bold tracking-tighter text-slate-900">
                         {average_rating}
                     </span>
                 </div>
-                <p className="text-slate-500 font-medium">Based on {total_reviews} review{total_reviews !== 1 ? 's' : ''}</p>
+                <p className="text-slate-500 text-sm">Based on {total_reviews} review{total_reviews !== 1 ? 's' : ''}</p>
             </div>
         );
     }
@@ -33,16 +33,16 @@ const RatingSummary = ({ summary, reviews }) => {
     const { average_rating, total_reviews, rating_distribution, criteria_averages } = summary;
 
     return (
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 mb-8 pb-8 border-b border-slate-200">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 mb-4 pb-4 border-b border-slate-200">
             {/* Overall Score Area */}
-            <div className="md:col-span-4 flex flex-col justify-center items-center md:items-start space-y-2">
-                <div className="flex items-center gap-3">
-                    <Star className="w-10 h-10 fill-amber-400 text-amber-400" />
-                    <span className="text-5xl font-bold tracking-tighter text-slate-900">
+            <div className="md:col-span-4 flex flex-col justify-center items-center md:items-start space-y-1">
+                <div className="flex items-center gap-2">
+                    <Star className="w-6 h-6 fill-amber-400 text-amber-400" />
+                    <span className="text-3xl font-bold tracking-tighter text-slate-900">
                         {Number(average_rating || 0).toFixed(1)}
                     </span>
                 </div>
-                <p className="text-slate-500 font-medium">Based on {total_reviews} review{total_reviews !== 1 ? 's' : ''}</p>
+                <p className="text-slate-500 text-sm">Based on {total_reviews} review{total_reviews !== 1 ? 's' : ''}</p>
             </div>
 
             {/* Distribution Bars */}

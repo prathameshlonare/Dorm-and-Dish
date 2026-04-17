@@ -122,15 +122,21 @@ const OwnerRoomsPage = () => {
         return matchesSearch && matchesStatus;
     });
 
+    const getRentValue = (rent) => {
+        if (!rent) return 0;
+        const parsed = parseFloat(String(rent).replace(/[^0-9.-]+/g, ""));
+        return isNaN(parsed) ? 0 : parsed;
+    };
+
     const sortedRooms = [...filteredRooms].sort((a, b) => {
         if (sortOrder === 'newest') {
             return new Date(b.created_at) - new Date(a.created_at);
         } else if (sortOrder === 'oldest') {
             return new Date(a.created_at) - new Date(b.created_at);
         } else if (sortOrder === 'price-high') {
-            return parseFloat(b.rent.replace(/[^0-9.-]+/g, "")) - parseFloat(a.rent.replace(/[^0-9.-]+/g, ""));
+            return getRentValue(b.rent) - getRentValue(a.rent);
         } else if (sortOrder === 'price-low') {
-            return parseFloat(a.rent.replace(/[^0-9.-]+/g, "")) - parseFloat(b.rent.replace(/[^0-9.-]+/g, ""));
+            return getRentValue(a.rent) - getRentValue(b.rent);
         }
         return 0;
     });

@@ -11,7 +11,7 @@ const ReviewBadge = ({ rating, count, className = '' }) => {
     const displayRating = isNaN(numRating) ? '0.0' : numRating.toFixed(1);
 
     return (
-        <Badge variant="secondary" className={`flex items-center gap-1 bg-white/90 backdrop-blur-sm text-slate-800 shadow-sm border border-slate-200/50 hover:bg-white ${className}`}>
+        <Badge variant="secondary" className={`flex items-center gap-2 bg-white/90 backdrop-blur-sm text-slate-800 shadow-sm border border-slate-200/50 hover:bg-white ${className}`}>
             <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
             <span className="font-semibold">{displayRating}</span>
             {count !== undefined && (

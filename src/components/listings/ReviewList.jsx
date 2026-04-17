@@ -122,16 +122,16 @@ const ReviewList = ({ itemId, currentUser, onStatsChange }) => {
     }
 
     return (
-        <div className="mt-12 pt-8 border-t border-slate-200">
-            <h3 className="text-2xl font-bold tracking-tight text-slate-900 mb-6">Guest Reviews</h3>
+        <div className="pt-2">
+            <h3 className="text-xl font-bold tracking-tight text-slate-900">Reviews</h3>
             
             {/* Loading Skeleton for initial load */}
             {loading ? (
-                <div className="space-y-8">
-                    <div className="h-48 bg-slate-100 animate-pulse rounded-xl"></div>
-                    <div className="space-y-4">
+                <div className="space-y-4">
+                    <div className="h-24 bg-slate-100 animate-pulse rounded-xl"></div>
+                    <div className="space-y-3">
                         {[1, 2].map(i => (
-                            <div key={i} className="h-32 bg-slate-100 animate-pulse rounded-xl"></div>
+                            <div key={i} className="h-20 bg-slate-100 animate-pulse rounded-xl"></div>
                         ))}
                     </div>
                 </div>

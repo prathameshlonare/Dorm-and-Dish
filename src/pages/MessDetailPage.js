@@ -120,39 +120,43 @@ const MessDetails = ({ item, ratingStats }) => {
                     )}
                 </div>
                 <Badge variant="secondary" className="flex items-center gap-1 text-sm">
-                    {messType === 'veg' ? <Leaf className="h-4 w-4 text-green-600" /> :
-                        messType === 'non-veg' ? <Drumstick className="h-4 w-4 text-red-600" /> :
+                    {(messType === 'veg' || messType === 'vegetarian') ? <Leaf className="h-4 w-4 text-green-600" /> :
+                        (messType === 'non-veg' || messType === 'non-vegetarian') ? <Drumstick className="h-4 w-4 text-red-600" /> :
                             <Utensils className="h-4 w-4" />}
-                    {messType === 'veg' ? 'Pure Veg' : messType === 'non-veg' ? 'Non-Veg' : 'Veg & Non-Veg'}
+                    {(messType === 'veg' || messType === 'vegetarian') ? 'Pure Veg' : (messType === 'non-veg' || messType === 'non-vegetarian') ? 'Non-Veg' : 'Veg & Non-Veg'}
                 </Badge>
             </div>
 
             <Separator />
 
-            <div className="space-y-2">
-                <h3 className="font-semibold text-gray-800">Menu Items</h3>
-                <div className="flex flex-wrap gap-2">
-                    {item.menu?.vegItems && item.menu.vegItems.length > 0 && (
-                        <>
-                            <span className="text-sm font-medium text-gray-700">Veg:</span>
+            <div className="space-y-4">
+                {item.menu?.vegItems && item.menu.vegItems.length > 0 && (
+                    <div className="space-y-2">
+                        <h3 className="font-semibold text-gray-800">Veg Menu Items</h3>
+                        <div className="flex flex-wrap gap-2">
                             {item.menu.vegItems.map((item, index) => (
-                                <Badge key={`veg-${index}`} variant="outline">{item}</Badge>
+                                <Badge key={`veg-${index}`} variant="outline" className="bg-green-50 border-green-200 text-green-700">{item}</Badge>
                             ))}
-                        </>
+                        </div>
+                    </div>
+                )}
+                {item.menu?.nonVegItems && item.menu.nonVegItems.length > 0 && (
+                    <>
+                        <Separator />
+                        <div className="space-y-2">
+                            <h3 className="font-semibold text-gray-800">Non-Veg Menu Items</h3>
+                            <div className="flex flex-wrap gap-2">
+                                {item.menu.nonVegItems.map((item, index) => (
+                                    <Badge key={`nonveg-${index}`} variant="outline" className="bg-red-50 border-red-200 text-red-700">{item}</Badge>
+                                ))}
+                            </div>
+                        </div>
+                    </>
+                )}
+                {(!item.menu?.vegItems || item.menu.vegItems.length === 0) &&
+                    (!item.menu?.nonVegItems || item.menu.nonVegItems.length === 0) && (
+                        <p className="text-gray-500 text-sm">No menu items listed</p>
                     )}
-                    {item.menu?.nonVegItems && item.menu.nonVegItems.length > 0 && (
-                        <>
-                            <span className="text-sm font-medium text-gray-700">Non-Veg:</span>
-                            {item.menu.nonVegItems.map((item, index) => (
-                                <Badge key={`nonveg-${index}`} variant="outline">{item}</Badge>
-                            ))}
-                        </>
-                    )}
-                    {(!item.menu?.vegItems || item.menu.vegItems.length === 0) &&
-                        (!item.menu?.nonVegItems || item.menu.nonVegItems.length === 0) && (
-                            <p className="text-gray-500 text-sm">No menu items listed</p>
-                        )}
-                </div>
             </div>
 
             <div className="space-y-2">
@@ -657,8 +661,8 @@ options={{ mapId: process.env.REACT_APP_GOOGLE_MAP_ID || 'DEMO_MAP_ID' }}
                             </TabsList>
                             <TabsContent value="reviews">
                                 <Card className="border-2 border-gray-200">
-                                    <CardContent className="p-0">
-                                <ReviewList itemId={itemId} currentUser={user} onStatsChange={setRatingStats} />
+                                    <CardContent className="p-4">
+                                        <ReviewList itemId={itemId} currentUser={user} onStatsChange={setRatingStats} />
                                     </CardContent>
                                 </Card>
                             </TabsContent>

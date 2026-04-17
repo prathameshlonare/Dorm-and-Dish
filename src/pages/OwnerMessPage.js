@@ -297,8 +297,8 @@ const OwnerMessPage = () => {
                                             <span className="line-clamp-1">{mess.address}</span>
                                         </div>
                                         <div className="flex items-center gap-2 mt-2">
-                                            {mess.menu?.type === 'vegetarian' && <Badge variant="secondary" className="bg-green-100 text-green-800">Pure Veg</Badge>}
-                                            {mess.menu?.type === 'non-vegetarian' && <Badge variant="secondary" className="bg-red-100 text-red-800">Non-Veg</Badge>}
+                                            {(mess.menu?.type === 'vegetarian' || mess.menu?.type === 'veg') && <Badge variant="secondary" className="bg-green-100 text-green-800">Pure Veg</Badge>}
+                                            {(mess.menu?.type === 'non-vegetarian' || mess.menu?.type === 'non-veg') && <Badge variant="secondary" className="bg-red-100 text-red-800">Non-Veg</Badge>}
                                             {mess.menu?.type === 'both' && <Badge variant="secondary" className="bg-yellow-100 text-yellow-800">Veg & Non-Veg</Badge>}
                                             {(mess.subscriberCount || 0) > 0 && <Badge variant="outline"><Users className="h-3 w-3 mr-1" />{mess.subscriberCount} subscriber{mess.subscriberCount > 1 ? 's' : ''}</Badge>}
                                         </div>

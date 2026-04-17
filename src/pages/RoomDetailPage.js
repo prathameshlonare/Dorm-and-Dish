@@ -504,7 +504,7 @@ const RoomDetailPage = () => {
                             </TabsList>
                             <TabsContent value="reviews">
                                 <Card className="border-2 border-gray-200">
-                                    <CardContent className="p-0">
+                                    <CardContent className="p-4">
                                         <ReviewList itemId={itemId} currentUser={user} onStatsChange={setRatingStats} />
                                     </CardContent>
                                 </Card>

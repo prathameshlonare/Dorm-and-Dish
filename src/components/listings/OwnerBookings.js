@@ -200,11 +200,11 @@ const OwnerBookings = () => {
         setCurrentPage(1);
     }, [activeFilter, searchQuery]);
 
-if (loading) return <Spinner />;
+    if (loading) return <Spinner />;
 
-  const rejectingBooking = bookings.find(b => b.booking_id === openReject);
+    const rejectingBooking = bookings.find(b => b.booking_id === openReject);
 
-  return (
+    return (
         <div className="bg-white p-6 shadow-lg rounded-lg border border-gray-200">
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
@@ -288,8 +288,8 @@ if (loading) return <Spinner />;
                             {/* Card Header - Student Info */}
                             <div className="flex items-start gap-3 mb-3">
                                 {booking.studentPhoto ? (
-                                    <img 
-                                        src={booking.studentPhoto} 
+                                    <img
+                                        src={booking.studentPhoto}
                                         alt={booking.studentName}
                                         className="w-12 h-12 rounded-full object-cover border-2 border-gray-200"
                                     />
@@ -379,7 +379,7 @@ if (loading) return <Spinner />;
                         </div>
                     ))
                 ) : (
-                        // Empty State - Replace table empty row
+                    // Empty State - Replace table empty row
                     <div className="col-span-full flex flex-col items-center justify-center text-center p-12">
                         <div className="relative mb-6">
                             <div className="absolute inset-0 bg-green-100 rounded-full animate-pulse"></div>
@@ -403,7 +403,7 @@ if (loading) return <Spinner />;
                             {activeFilter === 'all' ? 'No Booking Requests Yet' : `No ${activeFilter.charAt(0).toUpperCase() + activeFilter.slice(1)} Bookings`}
                         </h3>
                         <p className="text-gray-500 max-w-md mb-6">
-                            {activeFilter === 'all' 
+                            {activeFilter === 'all'
                                 ? "When students send booking requests for your listings, they'll appear here."
                                 : `You don't have any ${activeFilter} bookings at the moment.`}
                         </p>
@@ -419,56 +419,56 @@ if (loading) return <Spinner />;
                 )}
             </div>
 
-<Pagination
-  currentPage={currentPage}
-  totalItems={filteredBookings.length}
-  itemsPerPage={itemsPerPage}
-  onPageChange={handlePageChange}
-/>
+            <Pagination
+                currentPage={currentPage}
+                totalItems={filteredBookings.length}
+                itemsPerPage={itemsPerPage}
+                onPageChange={handlePageChange}
+            />
 
-{/* Rejection Confirmation Dialog - rendered alongside the list, not replacing it */}
-<Dialog open={!!openReject} onOpenChange={() => { setOpenReject(null); setRejectionReason(''); }}>
-  <DialogContent>
-    <DialogHeader>
-      <DialogTitle>Reject Booking</DialogTitle>
-    </DialogHeader>
-    <div className="py-4">
-      <p className="text-gray-600 mb-4">
-        Are you sure you want to reject the booking request from {rejectingBooking?.studentName || 'this student'}?
-      </p>
-      <div className="mb-4">
-        <Label className="block text-sm font-medium text-gray-700 mb-2">
-          Reason for rejection (optional):
-        </Label>
-        <Input
-          value={rejectionReason}
-          onChange={(e) => setRejectionReason(e.target.value)}
-          placeholder="Enter reason..."
-          className="w-full"
-        />
-      </div>
-    </div>
-    <DialogFooter>
-      <Button
-        variant="outline"
-        onClick={() => {
-          setOpenReject(null);
-          setRejectionReason('');
-        }}
-      >
-        Cancel
-      </Button>
-      <Button
-        onClick={() => handleUpdateStatus(openReject, 'rejected', rejectionReason)}
-        className="bg-red-600 hover:bg-red-700"
-      >
-        Reject Booking
-      </Button>
-    </DialogFooter>
-  </DialogContent>
-</Dialog>
-</div>
-);
+            {/* Rejection Confirmation Dialog - rendered alongside the list, not replacing it */}
+            <Dialog open={!!openReject} onOpenChange={() => { setOpenReject(null); setRejectionReason(''); }}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Reject Booking</DialogTitle>
+                    </DialogHeader>
+                    <div className="py-4">
+                        <p className="text-gray-600 mb-4">
+                            Are you sure you want to reject the booking request from {rejectingBooking?.studentName || 'this student'}?
+                        </p>
+                        <div className="mb-4">
+                            <Label className="block text-sm font-medium text-gray-700 mb-2">
+                                Reason for rejection (optional):
+                            </Label>
+                            <Input
+                                value={rejectionReason}
+                                onChange={(e) => setRejectionReason(e.target.value)}
+                                placeholder="Enter reason..."
+                                className="w-full"
+                            />
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button
+                            variant="outline"
+                            onClick={() => {
+                                setOpenReject(null);
+                                setRejectionReason('');
+                            }}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            onClick={() => handleUpdateStatus(openReject, 'rejected', rejectionReason)}
+                            className="bg-red-600 hover:bg-red-700"
+                        >
+                            Reject Booking
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </div>
+    );
 };
 
 export default OwnerBookings;

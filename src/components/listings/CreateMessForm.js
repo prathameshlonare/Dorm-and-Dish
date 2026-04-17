@@ -531,7 +531,7 @@ navigate('/owner/mess');
             toast.error('Please fill in all required fields, including Full Tiffin price for 2-times meal plan.');
             return;
         }
-        if (selectedMessType === 'both' && nonVegDays.length === 0) {
+        if ((selectedMessType === 'both' || selectedMessType === 'non-veg') && nonVegDays.length === 0) {
             toast.error('Please select at least one non-veg day.');
             return;
         }
@@ -590,8 +590,8 @@ navigate('/owner/mess');
             const menuData = {
                 type: selectedMessType,
                 vegItems: [...vegItems, ...customVegItems],
-                nonVegItems: selectedMessType === 'both' ? [...nonVegItems, ...customNonVegItems] : [],
-                nonVegDays: selectedMessType === 'both' ? nonVegDays : [],
+                nonVegItems: (selectedMessType === 'both' || selectedMessType === 'non-veg') ? [...nonVegItems, ...customNonVegItems] : [],
+                nonVegDays: (selectedMessType === 'both' || selectedMessType === 'non-veg') ? nonVegDays : [],
             };
 
             // Prepare pricing data
@@ -804,6 +804,12 @@ navigate('/owner/mess');
                                                     />
                                                     <MessTypeToggle
                                                         icon={FaDrumstickBite}
+                                                        title="Non-Veg Only"
+                                                        isActive={selectedMessType === 'non-veg'}
+                                                        onClick={() => setSelectedMessType('non-veg')}
+                                                    />
+                                                    <MessTypeToggle
+                                                        icon={FaUtensils}
                                                         title="Veg & Non-Veg"
                                                         isActive={selectedMessType === 'both'}
                                                         onClick={() => setSelectedMessType('both')}
@@ -1061,7 +1067,7 @@ navigate('/owner/mess');
                                     <div className="flex justify-between">
                                         <span className="font-medium">Type:</span>
                                         <span className={selectedMessType === 'veg' ? 'text-green-600' : 'text-red-600'}>
-                                            {selectedMessType === 'veg' ? 'Pure Vegetarian' : 'Veg & Non-Veg'}
+                                            {selectedMessType === 'veg' ? 'Pure Vegetarian' : selectedMessType === 'non-veg' ? 'Non-Veg Only' : 'Veg & Non-Veg'}
                                         </span>
                                     </div>
 

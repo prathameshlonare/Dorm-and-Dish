@@ -115,7 +115,7 @@ export const getMess = (filters = {}) => {
 export const getItemById = (itemType, itemId) => {
     const basePath = itemType === 'mess' ? 'mess' : `${itemType}s`;
     const path = `/${basePath}/${itemId}`;
-    return apiRequest('GET', path, null, false);
+    return apiRequest('GET', path, null, true);
 };
 
 // ===== PROTECTED REQUESTS (auth required) =====
@@ -245,11 +245,11 @@ export const deleteMess = (messId) => {
 
 // ===== ROOM FUNCTIONS =====
 export const editRoom = (roomData) => {
-    return apiRequest('PUT', '/rooms', roomData, true);
+    return apiRequest('PUT', '/rooms/edit', roomData, true);
 };
 
 export const editMess = (messData) => {
-    return apiRequest('PUT', '/mess', messData, true);
+    return apiRequest('PUT', '/mess/edit', messData, true);
 };
 
 export const getRoomsForOwner = () => {
