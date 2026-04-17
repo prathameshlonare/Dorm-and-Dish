@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { getRooms, getMess } from '../api/listingService';
-import { FaUtensils, FaBed, FaUsers, FaBuilding, FaSearch, FaFilter, FaMapMarkerAlt, FaStar, FaPhone, FaEnvelope } from 'react-icons/fa';
+import { FaUtensils, FaBed, FaUsers, FaBuilding, FaSearch, FaFilter, FaMapMarkerAlt, FaStar, FaPhone, FaEnvelope, FaChevronLeft, FaChevronRight } from 'react-icons/fa';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
@@ -38,7 +38,7 @@ const HomePage = () => {
     const [rooms, setRooms] = useState([]);
     const [messServices, setMessServices] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [initialLoad, setInitialLoad] = useState(true);
+    const [initialLoad, setInitialLoad] = useState(false);
     const [error, setError] = useState(null);
     const [searchQuery, setSearchQuery] = useState('');
     const [showFilters, setShowFilters] = useState(false);
@@ -52,6 +52,8 @@ const HomePage = () => {
         messType: '',
         mealFrequency: ''
     });
+    const roomsRef = useRef(null);
+    const messRef = useRef(null);
     const navigate = useNavigate();
 
     // Fetch listings with caching
@@ -161,7 +163,7 @@ const HomePage = () => {
 
     const totalListings = rooms.length + messServices.length;
     const availableRooms = rooms.filter(room => room.is_available !== false && room.is_available !== 'false' && room.availability !== false && room.availability !== 'false').length;
-    const MessCount = messServices.filter(mess => mess.is_available !== false && mess.is_available !== 'false' && mess.availability !== false && mess.availability !== 'false').length;
+    const messCount = messServices.filter(mess => mess.is_available !== false && mess.is_available !== 'false' && mess.availability !== false && mess.availability !== 'false').length;
 
     // Skeleton components for loading state
     const RoomCardSkeleton = () => (
@@ -442,7 +444,7 @@ const HomePage = () => {
                                     <span className="text-xs opacity-90 text-white">Rooms</span>
                                 </div>
                                 <div className="bg-white/20 backdrop-blur-sm rounded-lg px-4 py-2 border border-white/20 flex items-center">
-                                    <span className="font-bold text-lg text-white mr-2">{MessCount}+</span>
+                                    <span className="font-bold text-lg text-white mr-2">{messCount}+</span>
                                     <span className="text-xs opacity-90 text-white">Available Messes</span>
                                 </div>
                             </div>
@@ -521,10 +523,41 @@ const HomePage = () => {
                         </p>
                     </motion.div>
 
-                    {rooms.length > 0 ? (
-                        <div className="relative">
+                     {rooms.length > 0 ? (
+                         <div className="relative">
+                             {/* Scroll buttons */}
+                            <div className="absolute -top-4 right-0 flex space-x-2 z-10">
+                                <button
+                                    onClick={() => {
+                                        const container = roomsRef.current;
+                                        if (container) {
+                                            container.scrollBy({ left: -300, behavior: 'smooth' });
+                                        }
+                                    }}
+                                    className="bg-[#5D8C68] hover:bg-[#4A6F57] text-white rounded-full p-2 shadow-lg transition-all"
+                                    aria-label="Scroll left"
+                                >
+                                    <FaChevronLeft />
+                                </button>
+                                <button
+                                    onClick={() => {
+                                        const container = roomsRef.current;
+                                        if (container) {
+                                            container.scrollBy({ left: 300, behavior: 'smooth' });
+                                        }
+                                    }}
+                                    className="bg-[#5D8C68] hover:bg-[#4A6F57] text-white rounded-full p-2 shadow-lg transition-all"
+                                    aria-label="Scroll right"
+                                >
+                                    <FaChevronRight />
+                                </button>
+                            </div>
                             {/* Horizontal scroll container */}
-                            <div className="flex overflow-x-auto space-x-6 pb-4 hide-scrollbar" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+                            <div
+                                ref={roomsRef}
+                                className="mt-6 flex overflow-x-auto space-x-6 pb-4 hide-scrollbar"
+                                style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+                            >
                                 {rooms.slice(0, 6).map((room, index) => (
                                     <motion.div
                                         key={room.id || index}
@@ -542,10 +575,7 @@ const HomePage = () => {
                                                     alt={room.title || "Room"}
                                                     className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                                                     loading="lazy"
-                                                    onError={(e) => {
-                                                        e.target.src = '/images/room-placeholder.jpg';
-                                                        e.target.onerror = null;
-                                                    }}
+                                                    onError={(e) => { e.target.src = '/images/room-placeholder.jpg'; }}
                                                 />
                                             ) : (
                                                 <div className="w-full h-full bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center">
@@ -695,8 +725,39 @@ const HomePage = () => {
 
                     {messServices.length > 0 ? (
                         <div className="relative">
+                            {/* Scroll buttons */}
+                            <div className="absolute -top-4 right-0 flex space-x-2 z-10">
+                                <button
+                                    onClick={() => {
+                                        const container = messRef.current;
+                                        if (container) {
+                                            container.scrollBy({ left: -300, behavior: 'smooth' });
+                                        }
+                                    }}
+                                    className="bg-[#5D8C68] hover:bg-[#4A6F57] text-white rounded-full p-2 shadow-lg transition-all"
+                                    aria-label="Scroll left"
+                                >
+                                    <FaChevronLeft />
+                                </button>
+                                <button
+                                    onClick={() => {
+                                        const container = messRef.current;
+                                        if (container) {
+                                            container.scrollBy({ left: 300, behavior: 'smooth' });
+                                        }
+                                    }}
+                                    className="bg-[#5D8C68] hover:bg-[#4A6F57] text-white rounded-full p-2 shadow-lg transition-all"
+                                    aria-label="Scroll right"
+                                >
+                                    <FaChevronRight />
+                                </button>
+                            </div>
                             {/* Horizontal scroll container */}
-                            <div className="flex overflow-x-auto space-x-6 pb-4 hide-scrollbar" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+                            <div
+                                ref={messRef}
+                                className="flex overflow-x-auto space-x-6 pb-4 hide-scrollbar"
+                                style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+                            >
                                 {messServices.slice(0, 6).map((mess, index) => (
                                     <motion.div
                                         key={mess.id || index}
@@ -714,10 +775,7 @@ const HomePage = () => {
                                                     alt={mess.name || "Mess"}
                                                     className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                                                     loading="lazy"
-                                                    onError={(e) => {
-                                                        e.target.src = '/images/mess-placeholder.jpg';
-                                                        e.target.onerror = null;
-                                                    }}
+                                                    onError={(e) => { e.target.src = '/images/mess-placeholder.jpg'; }}
                                                 />
                                             ) : (
                                                 <div className="w-full h-full bg-gradient-to-br from-orange-200 to-red-200 flex items-center justify-center">
@@ -790,7 +848,7 @@ const HomePage = () => {
                                     </motion.div>
                                 ))}
                             </div>
-                        </div>
+                </div>
                     ) : (
                         <motion.div
                             initial={{ opacity: 0 }}
@@ -808,24 +866,27 @@ const HomePage = () => {
                                 </Button>
                             )}
                         </motion.div>
-                    )}
+                    )
+                    }
 
-                    {messServices.length > 0 && (
-                        <motion.div
-                            initial={{ opacity: 0 }}
-                            whileInView={{ opacity: 1 }}
-                            viewport={{ once: true }}
-                            className="text-center mt-10"
-                        >
-                            <Button
-                                variant="outline"
-                                className="border-[#5D8C68] text-[#5D8C68] hover:bg-[#5D8C68] hover:text-white px-8 py-3 rounded-xl"
-                                onClick={() => navigate('/mess')}
+                    {
+                        messServices.length > 0 && (
+                            <motion.div
+                                initial={{ opacity: 0 }}
+                                whileInView={{ opacity: 1 }}
+                                viewport={{ once: true }}
+                                className="text-center mt-10"
                             >
-                                View All Mess Services ({messServices.length})
-                            </Button>
-                        </motion.div>
-                    )}
+                                <Button
+                                    variant="outline"
+                                    className="border-[#5D8C68] text-[#5D8C68] hover:bg-[#5D8C68] hover:text-white px-8 py-3 rounded-xl"
+                                    onClick={() => navigate('/mess')}
+                                >
+                                    View All Mess Services ({messServices.length})
+                                </Button>
+                            </motion.div>
+                        )
+                    }
                 </div>
             </section>
 
@@ -855,10 +916,28 @@ const HomePage = () => {
                                 Yes, you can cancel or pause your tiffin service. Cancellation policies vary by provider, so please check the specific listing details.
                             </AccordionContent>
                         </AccordionItem>
-                        <AccordionItem value="item-4">
-                            <AccordionTrigger>Are the listings verified?</AccordionTrigger>
+                        <AccordionItem value="item-5">
+                            <AccordionTrigger>How do list ratings work?</AccordionTrigger>
                             <AccordionContent>
-                                We strive to verify all listings. Look for the "Verified" badge on property cards for verified accommodations.
+                                Ratings are based on user reviews and feedback. Each listing displays an average rating from 1-5 stars, helping you make informed decisions.
+                            </AccordionContent>
+                        </AccordionItem>
+                        <AccordionItem value="item-7">
+                            <AccordionTrigger>How can I list my property?</AccordionTrigger>
+                            <AccordionContent>
+                                Click on "List Your Property" in the navigation menu, fill in the details, upload photos, and submit for verification. Once approved, your listing will go live.
+                            </AccordionContent>
+                        </AccordionItem>
+                        <AccordionItem value="item-8">
+                            <AccordionTrigger>How do I contact the owner?</AccordionTrigger>
+                            <AccordionContent>
+                                Once you find a listing you're interested in, click the "View Details" button and use the "Contact Owner" form to send a message directly.
+                            </AccordionContent>
+                        </AccordionItem>
+                        <AccordionItem value="item-10">
+                            <AccordionTrigger>What is your cancellation policy?</AccordionTrigger>
+                            <AccordionContent>
+                                Cancellation policies are set by individual property owners. Please review the specific terms on each listing before booking.
                             </AccordionContent>
                         </AccordionItem>
                     </Accordion>

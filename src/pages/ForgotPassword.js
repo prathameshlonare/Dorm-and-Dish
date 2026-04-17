@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { resetPassword, confirmResetPassword } from 'aws-amplify/auth';
 import { toast } from "sonner";
 
@@ -10,44 +10,113 @@ import { Card } from "../components/ui/card";
 import { FaHome } from 'react-icons/fa';
 import forgotPasswordImage from "../assets/forget_password.png";
 
+const validateEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+const validatePassword = (password) => password.length >= 8 && /[A-Z]/.test(password) && /[a-z]/.test(password) && /\d/.test(password);
+
+const getPasswordChecks = (pw) => [
+    { label: "At least 8 characters", met: pw.length >= 8 },
+    { label: "One uppercase letter", met: /[A-Z]/.test(pw) },
+    { label: "One lowercase letter", met: /[a-z]/.test(pw) },
+    { label: "One number", met: /\d/.test(pw) },
+];
+
+const getFriendlyResetError = (err) => {
+    const code = err.name || err.code || "";
+    const msg = (err.message || "").toLowerCase();
+    if (code === "CodeMismatchException" || msg.includes("invalid code") || msg.includes("verification code")) {
+        return "Invalid verification code. Please check your email and try again.";
+    }
+    if (code === "ExpiredCodeException" || msg.includes("expired")) {
+        return "Verification code has expired. Please request a new one.";
+    }
+    if (code === "InvalidPasswordException" || msg.includes("password")) {
+        return "Password does not meet requirements. Must be 8+ chars with upper, lower, and number.";
+    }
+    if (code === "TooManyRequestsException" || msg.includes("limit exceeded") || msg.includes("attempt limit exceeded")) {
+        return "Too many attempts. Please wait and try again.";
+    }
+    if (msg.includes("password reset")) {
+        return "Unable to reset password. Please try again or contact support.";
+    }
+    return err.message || "An error occurred. Please try again.";
+};
+
 const ForgotPassword = () => {
     const [step, setStep] = useState(1);
     const [email, setEmail] = useState('');
     const [verificationCode, setVerificationCode] = useState('');
     const [newPassword, setNewPassword] = useState('');
+    const [confirmNewPassword, setConfirmNewPassword] = useState('');
     const [logoFailed, setLogoFailed] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
     const navigate = useNavigate();
 
     const handleSendCode = async (e) => {
         e.preventDefault();
-        if (!email) {
-            toast.error('Please enter your email to reset the password.');
+        toast.dismiss();
+
+        if (!email.trim()) {
+            toast.error('Please enter your email address.');
+            return;
+        }
+        if (!validateEmail(email)) {
+            toast.error('Please enter a valid email address.');
             return;
         }
 
         try {
+            setIsLoading(true);
             await resetPassword({ username: email });
-            toast.success(`A verification code has been sent to your email: ${email}.`);
+            toast.success(`If an account exists for ${email}, a verification code has been sent.`);
             setStep(2);
         } catch (err) {
-            toast.error(err.message || 'Error sending password reset code.');
+            const code = err.name || err.code || "";
+            if (code === "UserNotFoundException") {
+                toast.success(`If an account exists for ${email}, a verification code has been sent.`);
+                setStep(2);
+            } else {
+                toast.error(getFriendlyResetError(err));
+            }
+        } finally {
+            setIsLoading(false);
         }
     };
 
     const handleConfirmNewPassword = async (e) => {
         e.preventDefault();
+        toast.dismiss();
+
+        if (!verificationCode.trim()) {
+            toast.error('Please enter the verification code.');
+            return;
+        }
+        if (!newPassword) {
+            toast.error('Please enter a new password.');
+            return;
+        }
+        if (!validatePassword(newPassword)) {
+            toast.error('Password must be 8+ characters with uppercase, lowercase, and number.');
+            return;
+        }
+        if (newPassword !== confirmNewPassword) {
+            toast.error('Passwords do not match.');
+            return;
+        }
 
         try {
+            setIsLoading(true);
             await confirmResetPassword({
                 username: email,
                 confirmationCode: verificationCode,
                 newPassword: newPassword
             });
 
+            toast.success('Password reset successfully! Please sign in with your new password.');
             navigate('/login');
-            toast.success('Your password has been successfully reset. Please login with your new password.');
         } catch (err) {
-            toast.error(err.message || 'Error resetting password. Check the code and try again.');
+            toast.error(getFriendlyResetError(err));
+        } finally {
+            setIsLoading(false);
         }
     };
 
@@ -110,23 +179,23 @@ const ForgotPassword = () => {
                                         onChange={(e) => setEmail(e.target.value)}
                                         required
                                         placeholder="Enter your registered email"
-                                        className="h-10 px-4 py-0 text-sm bg-gray-100 border-gray-300 text-gray-800 rounded-lg"
+                                        className={`h-10 px-4 py-0 text-sm bg-gray-100 text-gray-800 rounded-lg ${
+                                            email && !validateEmail(email) ? 'border-red-500' : 'border-gray-300'
+                                        }`}
                                     />
+                                    {email && !validateEmail(email) && (
+                                        <p className="text-xs text-red-500 mt-1">Please enter a valid email address</p>
+                                    )}
                                 </div>
 
-                                <Button type="submit" className="w-full h-10 font-medium text-sm rounded-lg mt-4">
-                                    SEND VERIFICATION CODE
+                                <Button type="submit" disabled={isLoading} className="w-full h-10 font-medium text-sm rounded-lg mt-4">
+                                    {isLoading ? 'Sending...' : 'SEND VERIFICATION CODE'}
                                 </Button>
 
                                 <p className="text-center text-xs text-muted-foreground mt-4">
-                                    <Button
-                                        type="button"
-                                        variant="link"
-                                        onClick={() => navigate('/login')}
-                                        className="text-primary p-0 h-auto"
-                                    >
+                                    <Link to="/login" className="text-primary hover:text-primary/80 font-medium">
                                         ← Back to Sign in
-                                    </Button>
+                                    </Link>
                                 </p>
                             </form>
                         ) : (
@@ -157,12 +226,44 @@ const ForgotPassword = () => {
                                         onChange={(e) => setNewPassword(e.target.value)}
                                         required
                                         placeholder="Enter new password"
-                                        className="h-10 px-4 py-0 text-sm bg-gray-100 border-gray-300 text-gray-800 rounded-lg"
+                                        className={`h-10 px-4 py-0 text-sm bg-gray-100 text-gray-800 rounded-lg ${
+                                            newPassword && !validatePassword(newPassword) ? 'border-red-500' : 'border-gray-300'
+                                        }`}
                                     />
                                 </div>
 
-                                <Button type="submit" className="w-full h-10 font-medium text-sm rounded-lg mt-4">
-                                    CONFIRM & RESET
+                                {newPassword && !validatePassword(newPassword) && (
+                                    <div className="space-y-1">
+                                        {getPasswordChecks(newPassword).map((check) => (
+                                            <p key={check.label} className={`text-xs flex items-center gap-1 ${check.met ? 'text-green-600' : 'text-red-500'}`}>
+                                                <span>{check.met ? '✓' : '✗'}</span> {check.label}
+                                            </p>
+                                        ))}
+                                    </div>
+                                )}
+
+                                <div>
+                                    <Label htmlFor="confirmNewPassword" className="text-xs font-medium text-gray-600 uppercase block mb-1">
+                                        Confirm New Password
+                                    </Label>
+                                    <Input
+                                        id="confirmNewPassword"
+                                        type="password"
+                                        value={confirmNewPassword}
+                                        onChange={(e) => setConfirmNewPassword(e.target.value)}
+                                        required
+                                        placeholder="Re-enter new password"
+                                        className={`h-10 px-4 py-0 text-sm bg-gray-100 text-gray-800 rounded-lg ${
+                                            confirmNewPassword && newPassword !== confirmNewPassword ? 'border-red-500' : 'border-gray-300'
+                                        }`}
+                                    />
+                                    {confirmNewPassword && newPassword !== confirmNewPassword && (
+                                        <p className="text-xs text-red-500 mt-1">Passwords do not match</p>
+                                    )}
+                                </div>
+
+                                <Button type="submit" disabled={isLoading} className="w-full h-10 font-medium text-sm rounded-lg mt-4">
+                                    {isLoading ? 'Resetting...' : 'CONFIRM & RESET'}
                                 </Button>
 
                                 <div className="flex justify-between text-xs">

@@ -197,6 +197,7 @@ function App() {
           </Routes>
         </Suspense>
       </ErrorBoundary>
+      <Toaster richColors position="bottom-right" />
     </AuthProvider>
   );
 }

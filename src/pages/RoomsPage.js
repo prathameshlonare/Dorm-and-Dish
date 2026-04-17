@@ -15,12 +15,13 @@ import { useGoogleMaps } from '../context/GoogleMapsContext';
 import { Autocomplete } from '@react-google-maps/api';
 import { useAuth } from '../context/AuthContext';
 import useDebounce from '../hooks/useDebounce';
+import { toast } from "sonner";
 
 // Filter Controls Component (Mobile & Desktop)
 const FilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNearMe, onClearNearMe, onPlaceSelected, onClearSearch, isMapLoaded, autocompleteRef, selectedPlace, setSelectedPlace, showMobileFilters, setShowMobileFilters }) => {
-  const handleFilterChange = (key, value) => {
-    setFilters(prev => ({ ...prev, [key]: value }));
-  };
+    const handleFilterChange = (key, value) => {
+        setFilters(prev => ({ ...prev, [key]: value }));
+    };
 
     return (
         <div className="mb-6">
@@ -138,6 +139,18 @@ const FilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNe
                         <SelectItem value="triple">Triple</SelectItem>
                     </SelectContent>
                 </Select>
+
+                {/* Gender */}
+                <Select value={filters.gender} onValueChange={(value) => handleFilterChange('gender', value)}>
+                    <SelectTrigger className="w-[130px] h-10">
+                        <SelectValue placeholder="All Genders" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="any">Any Gender</SelectItem>
+                        <SelectItem value="boys">Boys Only</SelectItem>
+                        <SelectItem value="girls">Girls Only</SelectItem>
+                    </SelectContent>
+                </Select>
             </div>
 
             {/* Mobile Filters */}
@@ -159,13 +172,13 @@ const FilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNe
                         {nearMeLoading ? 'Locating...' : nearMeActive ? 'Clear' : 'Near Me'}
                     </Button>
 
-<Sheet open={showMobileFilters} onOpenChange={setShowMobileFilters}>
-            <SheetTrigger asChild>
-              <Button variant="outline" className="ml-2">
-                <FaFilter className="mr-2" /> Filters
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="bottom" className="h-[80vh] overflow-y-auto">
+                    <Sheet open={showMobileFilters} onOpenChange={setShowMobileFilters}>
+                        <SheetTrigger asChild>
+                            <Button variant="outline" className="ml-2">
+                                <FaFilter className="mr-2" /> Filters
+                            </Button>
+                        </SheetTrigger>
+                        <SheetContent side="bottom" className="h-[80vh] overflow-y-auto">
                             <SheetTitle className="mb-4">Filter Rooms</SheetTitle>
 
                             <div className="space-y-4">
@@ -248,13 +261,27 @@ const FilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNe
                                         </SelectContent>
                                     </Select>
                                 </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium mb-1">Gender</label>
+                                    <Select value={filters.gender} onValueChange={(value) => handleFilterChange('gender', value)}>
+                                        <SelectTrigger>
+                                            <SelectValue placeholder="Select Gender" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="any">Any Gender</SelectItem>
+                                            <SelectItem value="boys">Boys Only</SelectItem>
+                                            <SelectItem value="girls">Girls Only</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
                             </div>
                         </SheetContent>
                     </Sheet>
-                    
-<Button variant="outline" size="sm" className="ml-2" onClick={() => setShowMobileFilters(true)}>
-            <FaBars className="text-green-700" />
-          </Button>
+
+                    <Button variant="outline" size="sm" className="ml-2" onClick={() => setShowMobileFilters(true)}>
+                        <FaBars className="text-green-700" />
+                    </Button>
                 </div>
             </div>
         </div>
@@ -267,10 +294,10 @@ const RoomsPage = ({ headerContent }) => {
     const [rooms, setRooms] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
-const [nearMeActive, setNearMeActive] = useState(false);
-  const [nearMeLoading, setNearMeLoading] = useState(false);
-  const [showMobileFilters, setShowMobileFilters] = useState(false);
-  const [selectedPlace, setSelectedPlace] = useState('');
+    const [nearMeActive, setNearMeActive] = useState(false);
+    const [nearMeLoading, setNearMeLoading] = useState(false);
+    const [showMobileFilters, setShowMobileFilters] = useState(false);
+    const [selectedPlace, setSelectedPlace] = useState('');
     const autocompleteRef = useRef(null);
     const recommendedScrollRef = useRef(null);
     const [recommendedRooms, setRecommendedRooms] = useState([]);
@@ -304,7 +331,7 @@ const [nearMeActive, setNearMeActive] = useState(false);
             setFilters(prev => ({ ...prev, userLat: loc.lat, userLng: loc.lng }));
             setNearMeActive(true);
         } catch (err) {
-            alert(err.message || 'Could not get your location. Please try again.');
+            toast.error(err.message || 'Could not get your location. Please try again.');
         } finally {
             setNearMeLoading(false);
         }
@@ -410,14 +437,14 @@ const [nearMeActive, setNearMeActive] = useState(false);
             try {
                 const data = await getRecommendations('room', 8);
                 let recs = data?.recommendations || [];
-                
+
                 // Fetch user's college location to get accurate road distances
                 if (recs.length > 0) {
                     try {
                         const profileData = await getProfile();
                         const collegeLat = profileData?.personal?.collegeLat;
                         const collegeLng = profileData?.personal?.collegeLng;
-                        
+
                         if (collegeLat && collegeLng) {
                             recs = await applyRoadDistances(recs, collegeLat, collegeLng);
                         }
@@ -425,7 +452,7 @@ const [nearMeActive, setNearMeActive] = useState(false);
                         console.error("Failed to fetch accurate road distances:", e);
                     }
                 }
-                
+
                 setRecommendedRooms(recs);
             } catch (err) {
                 console.error("Error fetching recommendations:", err);
@@ -453,7 +480,7 @@ const [nearMeActive, setNearMeActive] = useState(false);
     return (
         <div className="min-h-screen bg-gray-50">
             {headerContent}
-            
+
             {/* Green Header Banner */}
             <div className="bg-green-900 py-12 px-4 text-white">
                 <div className="container mx-auto px-4">
@@ -465,7 +492,7 @@ const [nearMeActive, setNearMeActive] = useState(false);
                     </p>
                 </div>
             </div>
-            
+
             <div className="container mx-auto px-4 py-8">
                 <FilterControls filters={filters} setFilters={setFilters} nearMeActive={nearMeActive} nearMeLoading={nearMeLoading} onNearMe={handleNearMe} onClearNearMe={handleClearNearMe} onPlaceSelected={handlePlaceSelected} onClearSearch={handleClearSearch} isMapLoaded={isMapLoaded} autocompleteRef={autocompleteRef} selectedPlace={selectedPlace} setSelectedPlace={setSelectedPlace} showMobileFilters={showMobileFilters} setShowMobileFilters={setShowMobileFilters} />
 

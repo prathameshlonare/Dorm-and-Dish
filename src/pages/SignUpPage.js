@@ -13,6 +13,46 @@ const validateEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 const validatePassword = (password) => password.length >= 8 && /[A-Z]/.test(password) && /[a-z]/.test(password) && /\d/.test(password);
 const validateName = (name) => name.length >= 2 && /^[a-zA-Z\s-]+$/.test(name);
 
+const getPasswordChecks = (pw) => [
+    { label: "At least 8 characters", met: pw.length >= 8 },
+    { label: "One uppercase letter", met: /[A-Z]/.test(pw) },
+    { label: "One lowercase letter", met: /[a-z]/.test(pw) },
+    { label: "One number", met: /\d/.test(pw) },
+];
+
+const getFriendlySignUpError = (err) => {
+    const code = err.name || err.code || "";
+    const msg = (err.message || "").toLowerCase();
+    if (code === "UsernameExistsException" || msg.includes("already exists") || msg.includes("already registered")) {
+        return "An account with this email already exists. Please sign in instead.";
+    }
+    if (code === "InvalidPasswordException" || msg.includes("password")) {
+        return "Password does not meet requirements. Must be 8+ chars with upper, lower, and number.";
+    }
+    if (code === "TooManyRequestsException" || msg.includes("limit exceeded")) {
+        return "Too many attempts. Please wait and try again.";
+    }
+    return err.message || "Failed to create account. Please try again.";
+};
+
+const getFriendlyConfirmError = (err) => {
+    const code = err.name || err.code || "";
+    const msg = (err.message || "").toLowerCase();
+    if (code === "CodeMismatchException" || msg.includes("invalid code") || msg.includes("verification code")) {
+        return "Invalid confirmation code. Please check your email and try again.";
+    }
+    if (code === "ExpiredCodeException" || msg.includes("expired")) {
+        return "Confirmation code has expired. Please request a new one.";
+    }
+    if (code === "TooManyRequestsException" || msg.includes("limit exceeded")) {
+        return "Too many attempts. Please wait and try again.";
+    }
+    if (code === "NotAuthorizedException" || msg.includes("already confirmed")) {
+        return "Your account is already confirmed. Please sign in.";
+    }
+    return err.message || "Confirmation failed. Please try again.";
+};
+
 const SignUpPage = () => {
     const [step, setStep] = useState(1);
     const [firstName, setFirstName] = useState('');
@@ -23,6 +63,7 @@ const SignUpPage = () => {
     const [role, setRole] = useState('student');
     const [confirmationCode, setConfirmationCode] = useState('');
     const [logoFailed, setLogoFailed] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
     const navigate = useNavigate();
 
     const handleSignUp = async (e) => {
@@ -41,6 +82,7 @@ const SignUpPage = () => {
         if (password !== confirmPassword) return toast.error('Passwords do not match');
 
         try {
+            setIsLoading(true);
             await signUp({
                 username: email,
                 password,
@@ -56,19 +98,31 @@ const SignUpPage = () => {
             setStep(2);
             toast.success('Account created! Check your email for confirmation code.');
         } catch (err) {
-            toast.error(err.message || 'Failed to create account.');
+            toast.error(getFriendlySignUpError(err));
+        } finally {
+            setIsLoading(false);
         }
     };
 
     const handleConfirmation = async (e) => {
         e.preventDefault();
+        toast.dismiss();
+
+        if (!confirmationCode.trim()) {
+            toast.error("Please enter the confirmation code sent to your email.");
+            return;
+        }
+
         try {
+            setIsLoading(true);
             await confirmSignUp({ username: email, confirmationCode });
             await fetchAuthSession();
-            toast.success('Account confirmed. You can now log in.');
+            toast.success('Account confirmed! You can now log in.');
             navigate('/login');
         } catch (err) {
-            toast.error(err.message);
+            toast.error(getFriendlyConfirmError(err));
+        } finally {
+            setIsLoading(false);
         }
     };
 
@@ -178,7 +232,9 @@ const SignUpPage = () => {
                                             type="password"
                                             value={password}
                                             onChange={(e) => setPassword(e.target.value)}
-                                            className="h-10 px-4 py-0 text-sm bg-gray-100 border-gray-300 text-gray-800 rounded-lg"
+                                            className={`h-10 px-4 py-0 text-sm bg-gray-100 text-gray-800 rounded-lg ${
+                                                password && !validatePassword(password) ? 'border-red-500' : 'border-gray-300'
+                                            }`}
                                         />
                                     </div>
                                     <div>
@@ -190,12 +246,24 @@ const SignUpPage = () => {
                                             type="password"
                                             value={confirmPassword}
                                             onChange={(e) => setConfirmPassword(e.target.value)}
-                                            className={`h-10 px-4 py-0 text-sm bg-gray-100 border-gray-300 text-gray-800 rounded-lg ${
-                                                confirmPassword && password !== confirmPassword ? 'border-red-500' : ''
+                                            className={`h-10 px-4 py-0 text-sm bg-gray-100 text-gray-800 rounded-lg ${
+                                                confirmPassword && password !== confirmPassword ? 'border-red-500' : 'border-gray-300'
                                             }`}
                                         />
                                     </div>
                                 </div>
+                                {password && !validatePassword(password) && (
+                                    <div className="space-y-1">
+                                        {getPasswordChecks(password).map((check) => (
+                                            <p key={check.label} className={`text-xs flex items-center gap-1 ${check.met ? 'text-green-600' : 'text-red-500'}`}>
+                                                <span>{check.met ? '✓' : '✗'}</span> {check.label}
+                                            </p>
+                                        ))}
+                                    </div>
+                                )}
+                                {confirmPassword && password !== confirmPassword && (
+                                    <p className="text-xs text-red-500">Passwords do not match</p>
+                                )}
 
                                 <div className="mt-4">
                                     <Label className="text-xs font-medium text-gray-600 uppercase block mb-2">
@@ -216,8 +284,8 @@ const SignUpPage = () => {
                                     </div>
                                 </div>
 
-                                <Button type="submit" className="w-full h-10 font-medium text-sm rounded-lg mt-4">
-                                    CREATE ACCOUNT
+                                <Button type="submit" disabled={isLoading} className="w-full h-10 font-medium text-sm rounded-lg mt-4">
+                                    {isLoading ? 'Creating Account...' : 'CREATE ACCOUNT'}
                                 </Button>
 
                                 <p className="text-center text-xs text-muted-foreground mt-4">
@@ -238,12 +306,13 @@ const SignUpPage = () => {
                                         type="text"
                                         value={confirmationCode}
                                         onChange={(e) => setConfirmationCode(e.target.value)}
+                                        placeholder="Enter the code from your email"
                                         className="h-10 px-4 py-0 text-sm bg-gray-100 border-gray-300 text-gray-800 rounded-lg"
                                     />
                                 </div>
 
-                                <Button type="submit" className="w-full h-10 font-medium text-sm rounded-lg mt-4">
-                                    Confirm Account
+                                <Button type="submit" disabled={isLoading} className="w-full h-10 font-medium text-sm rounded-lg mt-4">
+                                    {isLoading ? 'Confirming...' : 'Confirm Account'}
                                 </Button>
                             </form>
                         )}

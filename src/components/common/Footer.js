@@ -1,9 +1,23 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { FaBuilding, FaPhone, FaEnvelope, FaUsers } from 'react-icons/fa';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
+
+const ScrollLink = ({ to, children, className }) => {
+  const navigate = useNavigate();
+  const handleClick = (e) => {
+    e.preventDefault();
+    window.scrollTo(0, 0);
+    navigate(to);
+  };
+  return (
+    <a href={to} onClick={handleClick} className={className}>
+      {children}
+    </a>
+  );
+};
 
 const Footer = () => {
   return (
@@ -46,8 +60,8 @@ const Footer = () => {
           <div>
             <h4 className="font-semibold mb-4">Quick Links</h4>
             <ul className="space-y-2">
-              <li><Link to="/rooms" className="text-gray-400 hover:text-white transition-colors">Find Rooms</Link></li>
-              <li><Link to="/mess" className="text-gray-400 hover:text-white transition-colors">Find Tiffin</Link></li>
+              <li><ScrollLink to="/rooms" className="text-gray-400 hover:text-white transition-colors">Find Rooms</ScrollLink></li>
+              <li><ScrollLink to="/mess" className="text-gray-400 hover:text-white transition-colors">Find Tiffin</ScrollLink></li>
               <li><Link to="/dashboard/create-room" className="text-gray-400 hover:text-white transition-colors">List Your Property</Link></li>
               <li><Link to="/dashboard/create-mess" className="text-gray-400 hover:text-white transition-colors">Register Mess</Link></li>
             </ul>

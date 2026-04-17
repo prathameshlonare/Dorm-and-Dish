@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { getAllUsers, updateUserStatus } from '../../api/listingService';
+import { useAuth } from '../../context/AuthContext';
 import Spinner from '../common/Spinner';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Button } from '../ui/button';
@@ -11,8 +12,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import Pagination from '../ui/Pagination';
 
 const UserManagement = () => {
+    const { user } = useAuth();
     const [users, setUsers] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [actionLoading, setActionLoading] = useState(false);
     const [selectedUser, setSelectedUser] = useState(null);
     const [showBanDialog, setShowBanDialog] = useState(false);
     const [showDeleteDialog, setShowDeleteDialog] = useState(false);
@@ -38,17 +41,23 @@ const UserManagement = () => {
     }, []);
 
     const handleUpdateUserStatus = async (username, displayName, action) => {
+        if (action === 'delete' && user?.username === username) {
+            toast.error("You cannot delete your own account.");
+            return;
+        }
+
         const toastId = toast.loading(`Requesting to ${action} user '${displayName}'...`);
+        setActionLoading(true);
 
         try {
             await updateUserStatus(username, action);
-            
+
             if (action === 'delete') {
                 toast.success(`User '${displayName}' has been deleted successfully.`, { id: toastId });
             } else {
                 toast.success(`User '${displayName}' has been successfully ${action === 'suspend' ? 'suspended' : 'activated'}.`, { id: toastId });
             }
-            
+
             fetchAllUsers();
 
             if (action === 'suspend') {
@@ -56,6 +65,8 @@ const UserManagement = () => {
             }
         } catch (error) {
             toast.error(error.message || 'Failed to update user status.', { id: toastId });
+        } finally {
+            setActionLoading(false);
         }
     };
 
@@ -108,9 +119,9 @@ const UserManagement = () => {
                                     <TableCell className="font-medium">#{user.userId?.slice(0, 4).toUpperCase()}</TableCell>
                                     <TableCell className="flex items-center gap-3">
                                         {user.profilePhoto ? (
-                                            <img 
-                                                src={user.profilePhoto} 
-                                                alt={user.name} 
+                                            <img
+                                                src={user.profilePhoto}
+                                                alt={user.name}
                                                 className="h-10 w-10 rounded-full object-cover"
                                             />
                                         ) : (
@@ -122,24 +133,23 @@ const UserManagement = () => {
                                     </TableCell>
                                     <TableCell>{user.email}</TableCell>
                                     <TableCell>
-                                        <Badge 
-                                            className={`flex items-center gap-1 whitespace-nowrap ${
-                                                user.role === 'admin' ? 'bg-purple-100 text-purple-800 hover:bg-purple-100' : 
-                                                user.role === 'owner' ? 'bg-blue-100 text-blue-800 hover:bg-blue-100' : 
-                                                'bg-green-100 text-green-800 hover:bg-green-100'
-                                            }`}
+                                        <Badge
+                                            className={`flex items-center gap-1 whitespace-nowrap ${user.role === 'admin' ? 'bg-purple-100 text-purple-800 hover:bg-purple-100' :
+                                                    user.role === 'owner' ? 'bg-blue-100 text-blue-800 hover:bg-blue-100' :
+                                                        'bg-green-100 text-green-800 hover:bg-green-100'
+                                                }`}
                                         >
-                                            {user.role === 'admin' ? <Shield className="h-3 w-3" /> : 
-                                             user.role === 'owner' ? <Building className="h-3 w-3" /> : 
-                                             <User className="h-3 w-3" />}
+                                            {user.role === 'admin' ? <Shield className="h-3 w-3" /> :
+                                                user.role === 'owner' ? <Building className="h-3 w-3" /> :
+                                                    <User className="h-3 w-3" />}
                                             <span className="capitalize">{user.role}</span>
                                         </Badge>
                                     </TableCell>
                                     <TableCell>
-                                        <Badge 
-                                            variant={user.status === 'CONFIRMED' || user.status === 'EXTERNAL_PROVIDER' ? 'default' : 
-                                                   user.status === 'DISABLED' ? 'destructive' : 
-                                                   'secondary'}
+                                        <Badge
+                                            variant={user.status === 'CONFIRMED' || user.status === 'EXTERNAL_PROVIDER' ? 'default' :
+                                                user.status === 'DISABLED' ? 'destructive' :
+                                                    'secondary'}
                                             className="capitalize"
                                         >
                                             {user.status.toLowerCase()}
@@ -152,11 +162,14 @@ const UserManagement = () => {
                                         </div>
                                     </TableCell>
                                     <TableCell className="flex items-center gap-2">
-                                        {user.status === 'CONFIRMED' || user.status === 'EXTERNAL_PROVIDER' ? (
+                                        {user.role === 'admin' ? (
+                                            <Badge variant="secondary" className="text-xs">Protected</Badge>
+                                        ) : user.status === 'CONFIRMED' || user.status === 'EXTERNAL_PROVIDER' ? (
                                             <>
-                                                <Button 
-                                                    variant="destructive" 
+                                                <Button
+                                                    variant="destructive"
                                                     size="sm"
+                                                    disabled={actionLoading}
                                                     onClick={() => {
                                                         setSelectedUser(user);
                                                         setShowBanDialog(true);
@@ -165,10 +178,11 @@ const UserManagement = () => {
                                                     <XCircle className="h-4 w-4 mr-1" />
                                                     Ban
                                                 </Button>
-                                                <Button 
-                                                    variant="outline" 
+                                                <Button
+                                                    variant="outline"
                                                     size="sm"
                                                     className="text-red-600 border-red-200 hover:bg-red-50"
+                                                    disabled={actionLoading}
                                                     onClick={() => {
                                                         setSelectedUser(user);
                                                         setShowDeleteDialog(true);
@@ -180,13 +194,14 @@ const UserManagement = () => {
                                             </>
                                         ) : user.status === 'DISABLED' ? (
                                             <>
-                                                <Button 
-                                                    variant="default" 
+                                                <Button
+                                                    variant="default"
                                                     size="sm"
+                                                    disabled={actionLoading}
                                                     onClick={() => {
                                                         handleUpdateUserStatus(
-                                                            user.username, 
-                                                            user.name, 
+                                                            user.username,
+                                                            user.name,
                                                             'activate'
                                                         );
                                                     }}
@@ -194,10 +209,11 @@ const UserManagement = () => {
                                                     <CheckCircle className="h-4 w-4 mr-1" />
                                                     Activate
                                                 </Button>
-                                                <Button 
-                                                    variant="outline" 
+                                                <Button
+                                                    variant="outline"
                                                     size="sm"
                                                     className="text-red-600 border-red-200 hover:bg-red-50"
+                                                    disabled={actionLoading}
                                                     onClick={() => {
                                                         setSelectedUser(user);
                                                         setShowDeleteDialog(true);
@@ -240,7 +256,7 @@ const UserManagement = () => {
                             Confirm Ban
                         </DialogTitle>
                         <DialogDescription className="mt-2">
-                            Are you sure you want to ban <span className="font-semibold">{selectedUser?.name || 'this user'}</span>? 
+                            Are you sure you want to ban <span className="font-semibold">{selectedUser?.name || 'this user'}</span>?
                             This action will restrict their access to the platform.
                         </DialogDescription>
                     </DialogHeader>
@@ -248,20 +264,21 @@ const UserManagement = () => {
                         <Button variant="outline" onClick={() => setShowBanDialog(false)}>
                             Cancel
                         </Button>
-                        <Button 
+                        <Button
                             variant="destructive"
+                            disabled={actionLoading}
                             onClick={() => {
                                 if (selectedUser) {
                                     handleUpdateUserStatus(
-                                        selectedUser.username, 
-                                        selectedUser.name, 
+                                        selectedUser.username,
+                                        selectedUser.name,
                                         'suspend'
                                     );
                                     setShowBanDialog(false);
                                 }
                             }}
                         >
-                            Confirm Ban
+                            {actionLoading ? 'Banning...' : 'Confirm Ban'}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
@@ -276,7 +293,7 @@ const UserManagement = () => {
                             Confirm Delete User
                         </DialogTitle>
                         <DialogDescription className="mt-2">
-                            Are you sure you want to delete <span className="font-semibold">{selectedUser?.name || 'this user'}</span>? 
+                            Are you sure you want to delete <span className="font-semibold">{selectedUser?.name || 'this user'}</span>?
                             This action cannot be undone.
                         </DialogDescription>
                     </DialogHeader>
@@ -293,13 +310,14 @@ const UserManagement = () => {
                         <Button variant="outline" onClick={() => setShowDeleteDialog(false)}>
                             Cancel
                         </Button>
-                        <Button 
+                        <Button
                             variant="destructive"
+                            disabled={actionLoading}
                             onClick={() => {
                                 if (selectedUser) {
                                     handleUpdateUserStatus(
-                                        selectedUser.username, 
-                                        selectedUser.name, 
+                                        selectedUser.username,
+                                        selectedUser.name,
                                         'delete'
                                     );
                                     setShowDeleteDialog(false);
@@ -307,7 +325,7 @@ const UserManagement = () => {
                             }}
                         >
                             <Trash2 className="h-4 w-4 mr-1" />
-                            Delete User
+                            {actionLoading ? 'Deleting...' : 'Delete User'}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
@@ -335,12 +353,12 @@ const UserManagement = () => {
                                 </p>
                                 <div className="mt-2 bg-blue-50 p-3 rounded-md">
                                     <p className="text-sm text-blue-800">Admin Name: Admin User</p>
-                                    <p className="text-sm text-blue-800">Email: admin@homestay.com</p>
+                                    <p className="text-sm text-blue-800">Email: admin@dormanddish.com</p>
                                     <p className="text-sm text-blue-800">Phone: +91 9876543210</p>
                                 </div>
                             </div>
                         </div>
-                        
+
                         <div className="flex items-start gap-3">
                             <CheckCircle className="h-5 w-5 text-green-500 mt-0.5" />
                             <div>

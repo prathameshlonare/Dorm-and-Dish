@@ -16,6 +16,7 @@ import { useGoogleMaps } from '../context/GoogleMapsContext';
 import { Autocomplete } from '@react-google-maps/api';
 import useDebounce from '../hooks/useDebounce';
 import { useAuth } from '../context/AuthContext';
+import { toast } from "sonner";
 
 // Filter Controls Component
 const MessFilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNearMe, onClearNearMe, onPlaceSelected, onClearSearch, isMapLoaded, autocompleteRef, selectedPlace, setSelectedPlace }) => {
@@ -276,19 +277,19 @@ const MessPage = ({ headerContent }) => {
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 12;
 
-    // Near Me handler
-    const handleNearMe = async () => {
-        setNearMeLoading(true);
-        try {
-            const loc = await getUserLocation();
-            setFilters(prev => ({ ...prev, userLat: loc.lat, userLng: loc.lng }));
-            setNearMeActive(true);
-        } catch (err) {
-            alert(err.message || 'Could not get your location. Please try again.');
-        } finally {
-            setNearMeLoading(false);
-        }
-    };
+     // Near Me handler
+     const handleNearMe = async () => {
+         setNearMeLoading(true);
+         try {
+             const loc = await getUserLocation();
+             setFilters(prev => ({ ...prev, userLat: loc.lat, userLng: loc.lng }));
+             setNearMeActive(true);
+         } catch (err) {
+             toast.error(err.message || 'Could not get your location. Please try again.');
+         } finally {
+             setNearMeLoading(false);
+         }
+     };
 
     const handleClearNearMe = () => {
         setSelectedPlace('');

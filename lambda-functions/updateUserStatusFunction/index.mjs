@@ -1,6 +1,6 @@
-import { CognitoIdentityProviderClient, AdminDisableUserCommand, AdminEnableUserCommand, AdminDeleteUserCommand } from "@aws-sdk/client-cognito-identity-provider";
+import { CognitoIdentityProviderClient, AdminDisableUserCommand, AdminEnableUserCommand, AdminDeleteUserCommand, AdminGetUserCommand } from "@aws-sdk/client-cognito-identity-provider";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import { DynamoDBDocumentClient, ScanCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { DynamoDBDocumentClient, ScanCommand, UpdateCommand, DeleteCommand, BatchWriteCommand } from "@aws-sdk/lib-dynamodb";
 
 const cognitoClient = new CognitoIdentityProviderClient({ region: "eu-north-1" });
 const dynamoClient = new DynamoDBClient({ region: "eu-north-1" });
@@ -54,58 +54,12 @@ export const handler = async (event) => {
             successMessage = `User ${username} has been activated.`;
         } 
         else if (action === 'delete') {
-            // Mark all owner's Rooms as unavailable
-            const roomsScan = await docClient.send(new ScanCommand({
-                TableName: "Rooms",
-                FilterExpression: "owner_id = :ownerId",
-                ExpressionAttributeValues: { ":ownerId": username }
-            }));
-            
-            if (roomsScan.Items && roomsScan.Items.length > 0) {
-                for (const room of roomsScan.Items) {
-                    await docClient.send(new UpdateCommand({
-                        TableName: "Rooms",
-                        Key: { room_id: room.room_id },
-                        UpdateExpression: "SET availability = :availability, #status = :status",
-                        ExpressionAttributeNames: { "#status": "status" },
-                        ExpressionAttributeValues: {
-                            ":availability": false,
-                            ":status": "unavailable"
-                        }
-                    }));
-                }
-            }
-
-            // Mark all owner's Mess as unavailable
-            const messScan = await docClient.send(new ScanCommand({
-                TableName: "Mess",
-                FilterExpression: "owner_id = :ownerId",
-                ExpressionAttributeValues: { ":ownerId": username }
-            }));
-            
-            if (messScan.Items && messScan.Items.length > 0) {
-                for (const mess of messScan.Items) {
-                    await docClient.send(new UpdateCommand({
-                        TableName: "Mess",
-                        Key: { mess_id: mess.mess_id },
-                        UpdateExpression: "SET availability = :availability, #status = :status",
-                        ExpressionAttributeNames: { "#status": "status" },
-                        ExpressionAttributeValues: {
-                            ":availability": false,
-                            ":status": "unavailable"
-                        }
-                    }));
-                }
-            }
-
-            // Delete user from Cognito
             const deleteCommand = new AdminDeleteUserCommand({
                 UserPoolId: USER_POOL_ID,
                 Username: username,
             });
             await cognitoClient.send(deleteCommand);
-            
-            successMessage = `User ${username} deleted. ${roomsScan.Items?.length || 0} rooms and ${messScan.Items?.length || 0} mess listings marked unavailable.`;
+            successMessage = `User ${username} deleted from Cognito. All database records preserved.`;
         }
 
         return {

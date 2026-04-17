@@ -57,9 +57,14 @@ export function getUserLocation() {
                     lng: position.coords.longitude,
                 });
             },
-            () => {
-                // Browser geolocation failed — fall back to IP-based location
-                getLocationByIP().then(resolve).catch(reject);
+            (error) => {
+                // If user denied permission, reject without fallback
+                if (error.code === error.PERMISSION_DENIED) {
+                    reject(new Error('Could not get your location. Please try again.'));
+                } else {
+                    // For other errors (unavailable, timeout), fall back to IP
+                    getLocationByIP().then(resolve).catch(reject);
+                }
             }
         );
     });

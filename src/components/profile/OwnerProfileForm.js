@@ -822,27 +822,52 @@ const OwnerProfileForm = ({ onComplete, user }) => {
 
                                 {/* ─── Service Type Selection ─── */}
                                 <div>
-                                    <Label className="text-gray-700 font-medium text-base">Which service are you going to provide? *</Label>
+                                    <Label className="text-gray-700 font-medium text-base">
+                                        Which service are you going to provide? *
+                                        {hasExistingData && formData.serviceType && formData.serviceType !== 'both' && (
+                                            <span className="ml-2 text-xs text-gray-500 font-normal">(Your current service: {formData.serviceType === 'room' ? 'Room Provider' : 'Mess Provider'})</span>
+                                        )}
+                                    </Label>
                                     <div className="grid grid-cols-3 gap-4 mt-3">
-                                        {[
-                                            { id: 'room', label: 'Room Provider', desc: 'List rooms & PGs', icon: FaHome, color: 'blue' },
-                                            { id: 'mess', label: 'Mess Provider', desc: 'List meal services', icon: FaUtensils, color: 'orange' },
-                                            { id: 'both', label: 'Both', desc: 'Rooms & Mess', icon: FaUsers, color: 'purple' },
-                                        ].map((service) => (
+                                        {(() => {
+                                            const allServices = [
+                                                { id: 'room', label: 'Room Provider', desc: 'List rooms & PGs', icon: FaHome, color: 'blue' },
+                                                { id: 'mess', label: 'Mess Provider', desc: 'List meal services', icon: FaUtensils, color: 'orange' },
+                                                { id: 'both', label: 'Both', desc: 'Rooms & Mess', icon: FaUsers, color: 'purple' },
+                                            ];
+                                            
+                                            if (hasExistingData && formData.serviceType && formData.serviceType !== 'both') {
+                                                const currentService = formData.serviceType;
+                                                return allServices.filter(service => 
+                                                    service.id === currentService || service.id === 'both'
+                                                );
+                                            }
+                                            return allServices;
+                                        })().map((service) => {
+                                            const isCurrentService = hasExistingData && formData.serviceType && formData.serviceType !== 'both' && service.id === formData.serviceType;
+                                            return (
                                             <div
                                                 key={service.id}
-                                                onClick={() => setFormData(prev => ({ ...prev, serviceType: service.id }))}
-                                                className={`cursor-pointer rounded-xl border-2 p-4 text-center transition-all duration-200 ${formData.serviceType === service.id
-                                                        ? `border-[#5D8C68] bg-[#5D8C68]/5 shadow-md`
-                                                        : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                                                onClick={() => !isCurrentService && setFormData(prev => ({ ...prev, serviceType: service.id }))}
+                                                className={`rounded-xl border-2 p-4 text-center transition-all duration-200 ${isCurrentService
+                                                        ? 'border-gray-300 bg-gray-100 cursor-not-allowed opacity-60'
+                                                        : formData.serviceType === service.id
+                                                            ? `border-[#5D8C68] bg-[#5D8C68]/5 shadow-md cursor-pointer`
+                                                            : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50 cursor-pointer'
                                                     }`}
                                             >
                                                 <service.icon className={`mx-auto h-8 w-8 mb-2 ${formData.serviceType === service.id ? 'text-[#5D8C68]' : 'text-gray-400'}`} />
                                                 <p className="font-semibold text-sm">{service.label}</p>
                                                 <p className="text-xs text-gray-500 mt-1">{service.desc}</p>
                                             </div>
-                                        ))}
+                                            );
+                                        })}
                                     </div>
+                                    {hasExistingData && formData.serviceType && formData.serviceType !== 'both' && (
+                                        <p className="text-xs text-gray-500 mt-2">
+                                            You can keep your current service or switch to "Both" to offer both rooms and mess services.
+                                        </p>
+                                    )}
                                 </div>
 
                                 {/* ─── Conditional Documents (only show after service type selected) ─── */}
