@@ -55,7 +55,7 @@ const OwnerRoomsPage = () => {
     const [statusFilter, setStatusFilter] = useState('all');
     const [sortOrder, setSortOrder] = useState('newest');
     const [currentPage, setCurrentPage] = useState(1);
-    const itemsPerPage = 10;
+    const itemsPerPage = 8;
 
     // Dialog states
     const [deleteDialog, setDeleteDialog] = useState({ open: false, roomId: null });
@@ -244,11 +244,11 @@ const OwnerRoomsPage = () => {
                             <Input
                                 placeholder="Search your rooms by name, number, or location..."
                                 value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
+                                onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
                                 className="pl-10"
                             />
                         </div>
-                        <Select value={statusFilter} onValueChange={setStatusFilter}>
+                        <Select value={statusFilter} onValueChange={(value) => { setStatusFilter(value); setCurrentPage(1); }}>
                             <SelectTrigger className="w-[180px]">
                                 <SelectValue placeholder="All Statuses" />
                             </SelectTrigger>
@@ -259,7 +259,7 @@ const OwnerRoomsPage = () => {
                                 <SelectItem value="maintenance">Maintenance</SelectItem>
                             </SelectContent>
                         </Select>
-                        <Select value={sortOrder} onValueChange={setSortOrder}>
+                        <Select value={sortOrder} onValueChange={(value) => { setSortOrder(value); setCurrentPage(1); }}>
                             <SelectTrigger className="w-[200px]">
                                 <SelectValue placeholder="Sort by: Newest" />
                             </SelectTrigger>

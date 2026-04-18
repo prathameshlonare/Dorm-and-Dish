@@ -19,9 +19,10 @@ import { useAuth } from '../context/AuthContext';
 import { toast } from "sonner";
 
 // Filter Controls Component
-const MessFilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNearMe, onClearNearMe, onPlaceSelected, onClearSearch, isMapLoaded, autocompleteRef, selectedPlace, setSelectedPlace }) => {
+const MessFilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNearMe, onClearNearMe, onPlaceSelected, onClearSearch, isMapLoaded, autocompleteRef, selectedPlace, setSelectedPlace, onFilterChange }) => {
     const handleFilterChange = (key, value) => {
         setFilters(prev => ({ ...prev, [key]: value }));
+        if (onFilterChange) onFilterChange();
     };
 
     return (
@@ -335,6 +336,10 @@ const MessPage = ({ headerContent }) => {
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
+    const handleFilterChange = () => {
+        setCurrentPage(1);
+    };
+
     // Debounced search query
     const debouncedSearchQuery = useDebounce(filters.searchQuery, 500);
     const debouncedMaxDistance = useDebounce(filters.maxDistance, 300);
@@ -443,7 +448,7 @@ const MessPage = ({ headerContent }) => {
             </div>
 
             <div className="container mx-auto px-4 py-8">
-                <MessFilterControls filters={filters} setFilters={setFilters} nearMeActive={nearMeActive} nearMeLoading={nearMeLoading} onNearMe={handleNearMe} onClearNearMe={handleClearNearMe} onPlaceSelected={handlePlaceSelected} onClearSearch={handleClearSearch} isMapLoaded={isMapLoaded} autocompleteRef={autocompleteRef} selectedPlace={selectedPlace} setSelectedPlace={setSelectedPlace} />
+                <MessFilterControls filters={filters} setFilters={setFilters} nearMeActive={nearMeActive} nearMeLoading={nearMeLoading} onNearMe={handleNearMe} onClearNearMe={handleClearNearMe} onPlaceSelected={handlePlaceSelected} onClearSearch={handleClearSearch} isMapLoaded={isMapLoaded} autocompleteRef={autocompleteRef} selectedPlace={selectedPlace} setSelectedPlace={setSelectedPlace} onFilterChange={handleFilterChange} />
 
                 {/* ── Recommended For You ── skeleton while loading */}
                 {loadingRecommendations && (

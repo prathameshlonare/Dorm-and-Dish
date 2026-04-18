@@ -33,7 +33,7 @@ const RoomCard = ({ room, showAvailability = false, recommendationScore = null, 
     const remainingCount = facilities.length - mainFacilities.length;
 
     return (
-        <Card className="relative overflow-hidden shadow-md hover:shadow-lg transition-shadow duration-300 group border border-gray-200 bg-white h-full flex flex-col py-0">
+        <Card className="relative overflow-hidden shadow-md hover:shadow-lg transition-shadow duration-300 group border border-gray-200 bg-white h-[460px] flex flex-col py-0">
             {/* Image container — no overflow-hidden so RecommendationBadge tooltip can float freely */}
             <div className="relative h-52">
                 <Link to={`/rooms/${room_id}`} className="block h-full">
@@ -88,11 +88,11 @@ const RoomCard = ({ room, showAvailability = false, recommendationScore = null, 
 
                 {/* Description */}
                 {description && (
-                    <p className="text-sm text-gray-600 line-clamp-2">{description}</p>
+                    <p className="text-sm text-gray-600 line-clamp-2 min-h-[2.5rem]">{description}</p>
                 )}
 
                 {/* Location */}
-                <div className="flex items-start gap-1 text-gray-600 text-sm">
+                <div className="flex items-start gap-1 text-gray-600 text-sm min-h-[2.5rem]">
                     <FaMapMarkerAlt className="w-4 h-4 text-green-700 flex-shrink-0 mt-0.5" />
                     <span className="break-words line-clamp-2 flex-1">
                         {address || "Near Campus"}
@@ -128,7 +128,7 @@ const RoomCard = ({ room, showAvailability = false, recommendationScore = null, 
                 </div>
 
                 {/* View Details Button */}
-                <Link to={`/rooms/${room_id}`} className="block w-full mt-auto pt-2">
+                <Link to={`/rooms/${room_id}`} className="block w-full mt-auto pt-2 pb-2">
                     <Button
                         variant="default"
                         className={`w-full font-semibold rounded-lg py-2 flex items-center justify-center gap-2 ${isAvailable ? 'bg-green-700 hover:bg-green-800 text-white' : 'bg-gray-400 hover:bg-gray-500 text-white'}`}

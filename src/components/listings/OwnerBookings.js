@@ -25,7 +25,7 @@ const OwnerBookings = () => {
     const [openReject, setOpenReject] = useState(null);
     const [rejectionReason, setRejectionReason] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
-    const itemsPerPage = 9;
+    const itemsPerPage = 8;
 
     const fetchBookings = async () => {
         try {

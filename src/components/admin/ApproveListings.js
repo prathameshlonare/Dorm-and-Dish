@@ -5,11 +5,146 @@ import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Button } from '../ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { Badge } from '../ui/badge';
-import { AlertTriangle, CheckCircle, Eye, IndianRupee } from 'lucide-react';
+import { AlertTriangle, CheckCircle, Eye, IndianRupee, X } from 'lucide-react';
 import { toast } from "sonner";
 import Pagination from '../ui/Pagination';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '../ui/dialog';
 import { Separator } from '../ui/separator';
+
+const RoomDetailsModal = ({ room, open, onClose, onApprove, onReject }) => {
+    if (!room) return null;
+
+    const formatFacilities = (facilities) => {
+        if (!facilities || !Array.isArray(facilities)) return [];
+        return facilities.join(', ');
+    };
+
+    return (
+        <Dialog open={open} onOpenChange={onClose}>
+            <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                    <DialogTitle className="flex items-center gap-2 text-lg">
+                        <Eye className="h-5 w-5 text-blue-600" />
+                        Room Listing Details
+                    </DialogTitle>
+                    <DialogDescription>
+                        Review all room details before approving this listing
+                    </DialogDescription>
+                </DialogHeader>
+
+                <div className="space-y-6 mt-4">
+                    {/* 1. Title, Address, Room Type, Availability */}
+                    <div className="space-y-2">
+                        <div className="flex justify-between">
+                            <span className="text-gray-600">Title</span>
+                            <span className="font-medium max-w-[200px] text-right">{room.title}</span>
+                        </div>
+                        <div className="flex justify-between">
+                            <span className="text-gray-600">Address</span>
+                            <span className="font-medium text-right max-w-[250px]">{room.address || 'N/A'}</span>
+                        </div>
+                        <div className="flex justify-between">
+                            <span className="text-gray-600">Room Type</span>
+                            <Badge variant="outline" className="capitalize">
+                                {room.roomType || 'N/A'}
+                            </Badge>
+                        </div>
+                        <div className="flex justify-between">
+                            <span className="text-gray-600">Availability</span>
+                            <Badge variant={room.availability ? "success" : "secondary"}>
+                                {room.availability ? 'Available' : 'Occupied'}
+                            </Badge>
+                        </div>
+                    </div>
+
+                    <Separator />
+
+                    {/* 2. Cover Photo */}
+                    {room.cover_photo_url && (
+                        <div>
+                            <h4 className="font-semibold text-gray-800 mb-2">Cover Photo</h4>
+                            <div className="border rounded-lg overflow-hidden">
+                                <img
+                                    src={room.cover_photo_url}
+                                    alt={room.title}
+                                    className="w-full h-48 object-cover"
+                                />
+                            </div>
+                        </div>
+                    )}
+
+                    <Separator />
+
+                    {/* 3. Monthly Rent */}
+                    <div>
+                        <h4 className="font-semibold text-gray-800 flex items-center gap-2 mb-3">
+                            <IndianRupee className="h-4 w-4 text-green-600" />
+                            Monthly Rent
+                        </h4>
+                        <div className="bg-green-50 border border-green-200 rounded-lg p-4 text-center">
+                            <div className="text-2xl font-bold text-green-700">₹{Number(room.rent).toLocaleString('en-IN')}</div>
+                            <div className="text-sm text-green-600">per month</div>
+                        </div>
+                    </div>
+
+                    <Separator />
+
+                    {/* 4. Amenities */}
+                    {room.facilities && room.facilities.length > 0 && (
+                        <div>
+                            <h4 className="font-semibold text-gray-800 mb-3">Amenities & Facilities</h4>
+                            <div className="grid grid-cols-2 gap-2">
+                                {room.facilities.map((facility, index) => (
+                                    <div key={index} className="bg-blue-50 border border-blue-200 p-2 rounded-md text-sm">
+                                        <span className="text-blue-800">{facility}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    <Separator />
+
+                    {/* 5. Description */}
+                    {room.description && (
+                        <div>
+                            <h4 className="font-semibold text-gray-800 mb-2">Description</h4>
+                            <p className="text-sm text-gray-600 bg-gray-50 p-3 rounded-md">
+                                {room.description}
+                            </p>
+                        </div>
+                    )}
+
+                    <Separator />
+
+                    <div className="flex justify-between text-sm">
+                        <span className="text-gray-600">Status</span>
+                        <Badge variant="warning" className="capitalize">{room.status}</Badge>
+                    </div>
+                </div>
+
+                <DialogFooter className="gap-3 sm:gap-4 mt-6">
+                    <Button
+                        variant="destructive"
+                        onClick={() => onReject(room.room_id, 'rejected', 'room')}
+                        className="flex items-center gap-2"
+                    >
+                        <X className="h-4 w-4" />
+                        Reject
+                    </Button>
+                    <Button
+                        variant="default"
+                        className="flex items-center gap-2"
+                        onClick={() => onApprove(room.room_id, 'approved', 'room')}
+                    >
+                        <CheckCircle className="h-4 w-4" />
+                        Approve
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+};
 
 const MessPricingModal = ({ listing, open, onClose, onApprove, onReject }) => {
     if (!listing) return null;
@@ -78,9 +213,8 @@ const MessPricingModal = ({ listing, open, onClose, onApprove, onReject }) => {
                             {pricingOptions.map((option) => (
                                 <div
                                     key={option.label}
-                                    className={`flex items-center justify-between p-3 rounded-lg border ${
-                                        option.price ? 'bg-green-50 border-green-200' : 'bg-gray-50 border-gray-200'
-                                    }`}
+                                    className={`flex items-center justify-between p-3 rounded-lg border ${option.price ? 'bg-green-50 border-green-200' : 'bg-gray-50 border-gray-200'
+                                        }`}
                                 >
                                     <div>
                                         <p className="font-medium text-sm">{option.label}</p>
@@ -102,12 +236,22 @@ const MessPricingModal = ({ listing, open, onClose, onApprove, onReject }) => {
                     </div>
                 </div>
 
-                <DialogFooter className="gap-2 sm:gap-0">
+                <DialogFooter className="gap-2">
                     <Button
                         variant="destructive"
+                        className="flex items-center gap-2"
                         onClick={() => onReject(listing.mess_id, 'rejected', 'mess')}
                     >
+                        <X className="h-4 w-4" />
                         Reject
+                    </Button>
+                    <Button
+                        variant="default"
+                        className="flex items-center gap-2"
+                        onClick={() => onApprove(listing.mess_id, 'approved', 'mess')}
+                    >
+                        <CheckCircle className="h-4 w-4" />
+                        Approve
                     </Button>
                     <Button
                         className="bg-green-600 hover:bg-green-700"
@@ -128,7 +272,8 @@ const ApproveListings = () => {
     const [message, setMessage] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const [selectedListing, setSelectedListing] = useState(null);
-    const itemsPerPage = 10;
+    const [selectedRoom, setSelectedRoom] = useState(null);
+    const itemsPerPage = 8;
 
     const fetchPendingListings = async () => {
         try {
@@ -241,26 +386,30 @@ const ApproveListings = () => {
                                         </Badge>
                                     </TableCell>
                                     <TableCell className="flex items-center gap-2">
-                                        {listing.itemType === 'mess' && (
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                onClick={() => setSelectedListing(listing)}
-                                            >
-                                                <Eye className="h-4 w-4 mr-1" />
-                                                View Details
-                                            </Button>
-                                        )}
-                                        <Button 
-                                            variant="default" 
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => {
+                                                if (listing.itemType === 'room') {
+                                                    setSelectedRoom(listing);
+                                                } else {
+                                                    setSelectedListing(listing);
+                                                }
+                                            }}
+                                        >
+                                            <Eye className="h-4 w-4 mr-1" />
+                                            View Details
+                                        </Button>
+                                        <Button
+                                            variant="default"
                                             size="sm"
                                             onClick={() => handleUpdateStatus(listing.room_id || listing.mess_id, 'approved', listing.itemType)}
                                         >
                                             <CheckCircle className="h-4 w-4 mr-1" />
                                             Approve
                                         </Button>
-                                        <Button 
-                                            variant="destructive" 
+                                        <Button
+                                            variant="destructive"
                                             size="sm"
                                             onClick={() => handleUpdateStatus(listing.room_id || listing.mess_id, 'rejected', listing.itemType)}
                                         >
@@ -300,6 +449,20 @@ const ApproveListings = () => {
                 onReject={(id, status, type) => {
                     handleUpdateStatus(id, status, type);
                     setSelectedListing(null);
+                }}
+            />
+
+            <RoomDetailsModal
+                room={selectedRoom}
+                open={!!selectedRoom}
+                onClose={() => setSelectedRoom(null)}
+                onApprove={(id, status, type) => {
+                    handleUpdateStatus(id, status, type);
+                    setSelectedRoom(null);
+                }}
+                onReject={(id, status, type) => {
+                    handleUpdateStatus(id, status, type);
+                    setSelectedRoom(null);
                 }}
             />
         </div>

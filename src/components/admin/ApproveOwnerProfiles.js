@@ -385,7 +385,7 @@ const ApproveOwnerProfiles = () => {
     const [loading, setLoading] = useState(true);
     const [message, setMessage] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
-    const itemsPerPage = 10;
+    const itemsPerPage = 8;
 
     const [selectedProfile, setSelectedProfile] = useState(null);
     const [detailModalOpen, setDetailModalOpen] = useState(false);

@@ -469,7 +469,33 @@ const { isLoaded: isMapsLoaded } = useGoogleMaps();
                             </div>
 
                             <div className="mt-6">
-                                <Label className="mb-3">Amenities Required</Label>
+                                <div className="flex items-center justify-between mb-3">
+                                    <Label className="mb-0">Amenities Required</Label>
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-sm text-muted-foreground">
+                                            {formData.room.amenities.length} selected
+                                        </span>
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="sm"
+                                            className="text-xs h-7 px-2"
+                                            onClick={() => setFormData((prev) => ({ ...prev, room: { ...prev.room, amenities: ROOM_AMENITIES.map(a => a.id) } }))}
+                                        >
+                                            Select All
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="sm"
+                                            className="text-xs h-7 px-2"
+                                            onClick={() => setFormData((prev) => ({ ...prev, room: { ...prev.room, amenities: [] } }))}
+                                            disabled={formData.room.amenities.length === 0}
+                                        >
+                                            Clear All
+                                        </Button>
+                                    </div>
+                                </div>
                                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                                     {ROOM_AMENITIES.map((amenity) => (
                                         <div key={amenity.id} className="flex items-center space-x-2 p-2 border rounded cursor-pointer hover:bg-gray-50">

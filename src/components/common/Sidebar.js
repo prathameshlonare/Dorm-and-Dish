@@ -22,7 +22,6 @@ const getNavItems = (userRole) => {
             { title: 'Approve Owner Profiles', path: '/admin/owners', icon: FaIdCard },
             { title: 'User Management', path: '/admin/users', icon: FaUsers },
             { title: 'Bookings Management', path: '/admin/bookings', icon: FaCalendarAlt },
-            ...commonItems,
         ];
     }
 

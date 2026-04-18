@@ -152,12 +152,15 @@ const Layout = () => {
                                         <div className="ml-3">
                                             <p className="font-medium">{userName}</p>
                                             <p className="text-xs text-gray-500">{userRole} Member</p>
-                                            <Link to="/profile/view" className="text-green-600 text-xs">View Profile →</Link>
+                                            {role !== 'admin' && (
+                                                <Link to="/profile/view" className="text-green-600 text-xs">View Profile →</Link>
+                                            )}
                                         </div>
                                     </div>
                                     <DropdownMenuSeparator />
 
                                     {/* Menu Items */}
+                                    {role !== 'admin' && (
                                     <DropdownMenuItem asChild>
                                         <Link to="/profile/view" className="flex items-center w-full">
                                             <div className="w-5 h-5 mr-2">
@@ -166,6 +169,7 @@ const Layout = () => {
                                             <span>My Profile</span>
                                         </Link>
                                     </DropdownMenuItem>
+                                    )}
                                     {role === 'student' && (
                                         <DropdownMenuItem asChild>
                                             <Link to="/student/bookings" className="flex items-center w-full">
@@ -176,6 +180,7 @@ const Layout = () => {
                                             </Link>
                                         </DropdownMenuItem>
                                     )}
+                                    {role !== 'admin' && (
                                     <DropdownMenuItem asChild>
                                         <Link to="/settings" className="flex items-center w-full">
                                             <div className="w-5 h-5 mr-2">
@@ -184,6 +189,7 @@ const Layout = () => {
                                             <span>Settings</span>
                                         </Link>
                                     </DropdownMenuItem>
+                                    )}
                                     <DropdownMenuSeparator />
 
                                     {/* Help & Logout */}
@@ -208,10 +214,10 @@ const Layout = () => {
                         </>
                     ) : (
                         <>
-                            <Link to="/login" className={cn("text-sm font-medium transition-colors duration-200", isHomepage ? "text-white/80 hover:text-white" : "text-gray-600 hover:text-gray-900")}>
+                            <Link to="/login" className="text-sm font-medium text-white hover:text-white/80 transition-colors duration-200">
                                 Login / Signup
                             </Link>
-                            <Badge className="px-3 py-1 text-xs font-semibold rounded-full bg-gray-600 text-white hidden sm:inline-block">
+                            <Badge className="px-3 py-1 text-xs font-semibold rounded-full bg-white/20 text-white hidden sm:inline-block">
                                 GUEST
                             </Badge>
                         </>

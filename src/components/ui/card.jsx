@@ -1,13 +1,12 @@
 import * as React from "react"
-// NOTE: cn function la import karnyachi path barobar asayla pahije
-import { cn } from "../../lib/utils.js"
+import { cn } from "../../lib/utils"
 
 const Card = React.forwardRef(({ className, ...props }, ref) => (
     <div
         ref={ref}
         data-slot="card"
         className={cn(
-            "bg-card text-card-foreground flex flex-col gap-0 rounded-xl border py-2 shadow-sm",
+            "bg-card text-card-foreground flex flex-col gap-0 rounded-xl border shadow-sm",
             className
         )}
         {...props}

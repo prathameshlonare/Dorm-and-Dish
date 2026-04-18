@@ -20,7 +20,7 @@ const MyListingsPage = () => {
     const [searchQuery, setSearchQuery] = useState('');
     const [deleteDialog, setDeleteDialog] = useState({ open: false, listingId: null });
     const [currentPage, setCurrentPage] = useState(1);
-    const itemsPerPage = 10;
+    const itemsPerPage = 8;
     const navigate = useNavigate();
 
     const fetchListings = async () => {
@@ -129,7 +129,7 @@ const MyListingsPage = () => {
                     <Input
                         placeholder="Search listings..."
                         value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
+                        onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
                         className="pl-10 max-w-xs"
                     />
                 </div>
@@ -146,7 +146,7 @@ const MyListingsPage = () => {
                                 ? "bg-green-600 hover:bg-green-700 text-white"
                                 : "border-green-300 text-green-700 hover:bg-green-50"
                         )}
-                        onClick={() => setActiveFilter(status.toLowerCase())}
+                        onClick={() => { setActiveFilter(status.toLowerCase()); setCurrentPage(1); }}
                     >
                         {status}
                     </Button>

@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Button } from '../ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { Badge } from '../ui/badge';
-import { User, Calendar, XCircle, CheckCircle, AlertTriangle, Trash2, Building, Shield } from 'lucide-react';
+import { User, Calendar, XCircle, CheckCircle, AlertTriangle, Trash2, Building, Shield, Search } from 'lucide-react';
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog';
 import Pagination from '../ui/Pagination';
@@ -21,7 +21,8 @@ const UserManagement = () => {
     const [showDeleteDialog, setShowDeleteDialog] = useState(false);
     const [showUnbanInfo, setShowUnbanInfo] = useState(false);
     const [currentPage, setCurrentPage] = useState(1);
-    const itemsPerPage = 10;
+    const [searchQuery, setSearchQuery] = useState('');
+    const itemsPerPage = 8;
 
     const fetchAllUsers = async () => {
         try {
@@ -75,6 +76,20 @@ const UserManagement = () => {
         return users.slice(startIndex, startIndex + itemsPerPage);
     }, [users, currentPage]);
 
+    const filteredUsers = useMemo(() => {
+        if (!searchQuery.trim()) return users;
+        const query = searchQuery.toLowerCase();
+        return users.filter(user => 
+            user.name?.toLowerCase().includes(query) || 
+            user.email?.toLowerCase().includes(query)
+        );
+    }, [users, searchQuery]);
+
+    const paginatedFilteredUsers = useMemo(() => {
+        const startIndex = (currentPage - 1) * itemsPerPage;
+        return filteredUsers.slice(startIndex, startIndex + itemsPerPage);
+    }, [filteredUsers, currentPage]);
+
     const handlePageChange = (page) => {
         setCurrentPage(page);
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -101,10 +116,24 @@ const UserManagement = () => {
                     </p>
                 </CardHeader>
                 <CardContent>
+                    <div className="mb-4">
+                        <div className="relative">
+                            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                            <input
+                                type="text"
+                                placeholder="Search by name or email..."
+                                value={searchQuery}
+                                onChange={(e) => {
+                                    setSearchQuery(e.target.value);
+                                    setCurrentPage(1);
+                                }}
+                                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            />
+                        </div>
+                    </div>
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead>User ID</TableHead>
                                 <TableHead>Profile</TableHead>
                                 <TableHead>Email</TableHead>
                                 <TableHead>Role</TableHead>
@@ -114,9 +143,8 @@ const UserManagement = () => {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {paginatedUsers.length > 0 ? paginatedUsers.map(user => (
+                            {paginatedFilteredUsers.length > 0 ? paginatedFilteredUsers.map(user => (
                                 <TableRow key={user.userId}>
-                                    <TableCell className="font-medium">#{user.userId?.slice(0, 4).toUpperCase()}</TableCell>
                                     <TableCell className="flex items-center gap-3">
                                         {user.profilePhoto ? (
                                             <img
@@ -228,10 +256,10 @@ const UserManagement = () => {
                                 </TableRow>
                             )) : (
                                 <TableRow>
-                                    <TableCell colSpan={7} className="text-center py-8">
+                                    <TableCell colSpan={6} className="text-center py-8">
                                         <div className="flex flex-col items-center justify-center">
                                             <User className="h-8 w-8 text-gray-400 mb-2" />
-                                            <p className="text-gray-500">No users found</p>
+                                            <p className="text-gray-500">{searchQuery ? 'No users found matching your search' : 'No users found'}</p>
                                         </div>
                                     </TableCell>
                                 </TableRow>
@@ -240,7 +268,7 @@ const UserManagement = () => {
                     </Table>
                     <Pagination
                         currentPage={currentPage}
-                        totalItems={users.length}
+                        totalItems={filteredUsers.length}
                         itemsPerPage={itemsPerPage}
                         onPageChange={handlePageChange}
                     />

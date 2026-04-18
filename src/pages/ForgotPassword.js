@@ -73,7 +73,7 @@ const ForgotPassword = () => {
             const code = err.name || err.code || "";
             if (code === "UserNotFoundException") {
                 toast.success(`If an account exists for ${email}, a verification code has been sent.`);
-                setStep(2);
+                // Removed setStep(2) to prevent email enumeration
             } else {
                 toast.error(getFriendlyResetError(err));
             }

@@ -28,7 +28,7 @@ const StudentBookings = () => {
     const [reviewModalOpen, setReviewModalOpen] = useState(false);
     const [bookingToReview, setBookingToReview] = useState(null);
     const [isSubmittingReview, setIsSubmittingReview] = useState(false);
-    const itemsPerPage = 10;
+    const itemsPerPage = 8;
 
     const fetchBookings = async () => {
         try {

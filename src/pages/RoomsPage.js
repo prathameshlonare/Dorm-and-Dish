@@ -18,9 +18,10 @@ import useDebounce from '../hooks/useDebounce';
 import { toast } from "sonner";
 
 // Filter Controls Component (Mobile & Desktop)
-const FilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNearMe, onClearNearMe, onPlaceSelected, onClearSearch, isMapLoaded, autocompleteRef, selectedPlace, setSelectedPlace, showMobileFilters, setShowMobileFilters }) => {
+const FilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNearMe, onClearNearMe, onPlaceSelected, onClearSearch, isMapLoaded, autocompleteRef, selectedPlace, setSelectedPlace, showMobileFilters, setShowMobileFilters, onFilterChange }) => {
     const handleFilterChange = (key, value) => {
         setFilters(prev => ({ ...prev, [key]: value }));
+        if (onFilterChange) onFilterChange();
     };
 
     return (
@@ -381,6 +382,10 @@ const RoomsPage = ({ headerContent }) => {
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
+    const handleFilterChange = () => {
+        setCurrentPage(1);
+    };
+
     // Debounced searchQuery
     const debouncedSearchQuery = useDebounce(filters.searchQuery, 500);
     const debouncedMaxDistance = useDebounce(filters.maxDistance, 300);
@@ -494,7 +499,7 @@ const RoomsPage = ({ headerContent }) => {
             </div>
 
             <div className="container mx-auto px-4 py-8">
-                <FilterControls filters={filters} setFilters={setFilters} nearMeActive={nearMeActive} nearMeLoading={nearMeLoading} onNearMe={handleNearMe} onClearNearMe={handleClearNearMe} onPlaceSelected={handlePlaceSelected} onClearSearch={handleClearSearch} isMapLoaded={isMapLoaded} autocompleteRef={autocompleteRef} selectedPlace={selectedPlace} setSelectedPlace={setSelectedPlace} showMobileFilters={showMobileFilters} setShowMobileFilters={setShowMobileFilters} />
+                <FilterControls filters={filters} setFilters={setFilters} nearMeActive={nearMeActive} nearMeLoading={nearMeLoading} onNearMe={handleNearMe} onClearNearMe={handleClearNearMe} onPlaceSelected={handlePlaceSelected} onClearSearch={handleClearSearch} isMapLoaded={isMapLoaded} autocompleteRef={autocompleteRef} selectedPlace={selectedPlace} setSelectedPlace={setSelectedPlace} showMobileFilters={showMobileFilters} setShowMobileFilters={setShowMobileFilters} onFilterChange={handleFilterChange} />
 
                 {/* Recommended For You Section */}
                 {loadingRecommendations && (

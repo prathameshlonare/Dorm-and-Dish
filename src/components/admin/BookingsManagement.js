@@ -17,7 +17,7 @@ const BookingsManagement = () => {
     const [showActionDialog, setShowActionDialog] = useState(false);
     const [actionType, setActionType] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
-    const itemsPerPage = 10;
+    const itemsPerPage = 8;
 
     const fetchBookings = async () => {
         try {
@@ -105,7 +105,6 @@ const BookingsManagement = () => {
                                 <TableHead>Type</TableHead>
                                 <TableHead>Start Date</TableHead>
                                 <TableHead>Status</TableHead>
-                                <TableHead>Actions</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -161,40 +160,10 @@ const BookingsManagement = () => {
                                             {booking.status}
                                         </Badge>
                                     </TableCell>
-                                    <TableCell className="w-[180px]">
-                                        {booking.status === 'pending' && (
-                                            <>
-                                                <Button
-                                                    variant="default"
-                                                    size="sm"
-                                                    onClick={() => {
-                                                        setSelectedBooking(booking);
-                                                        setActionType('approve');
-                                                        setShowActionDialog(true);
-                                                    }}
-                                                >
-                                                    <CheckCircle className="h-4 w-4 mr-1" />
-                                                    Approve
-                                                </Button>
-                                                <Button
-                                                    variant="destructive"
-                                                    size="sm"
-                                                    onClick={() => {
-                                                        setSelectedBooking(booking);
-                                                        setActionType('reject');
-                                                        setShowActionDialog(true);
-                                                    }}
-                                                >
-                                                    <XCircle className="h-4 w-4 mr-1" />
-                                                    Reject
-                                                </Button>
-                                            </>
-                                        )}
-                                    </TableCell>
                                 </TableRow>
                             )) : (
                                 <TableRow>
-                                    <TableCell colSpan="6" className="text-center py-8">
+                                    <TableCell colSpan="5" className="text-center py-8">
                                         <div className="flex flex-col items-center justify-center">
                                             <CalendarCheck className="h-8 w-8 text-gray-400 mb-2" />
                                             <p className="text-gray-500">No bookings found</p>
