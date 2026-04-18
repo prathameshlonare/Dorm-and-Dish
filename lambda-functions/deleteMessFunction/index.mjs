@@ -1,5 +1,5 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import { DynamoDBDocumentClient, DeleteCommand, GetCommand } from "@aws-sdk/client-dynamodb";
+import { DynamoDBDocumentClient, DeleteCommand, GetCommand } from "@aws-sdk/lib-dynamodb";
 
 const client = new DynamoDBClient({ region: "eu-north-1" });
 const docClient = DynamoDBDocumentClient.from(client);
@@ -7,21 +7,25 @@ const docClient = DynamoDBDocumentClient.from(client);
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token",
-  "Access-Control-Allow-Methods": "DELETE,OPTIONS"
+  "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE,OPTIONS"
 };
 
 export const handler = async (event) => {
+  console.log("Event:", JSON.stringify(event, null, 2));
+
   try {
-    // Handle CORS preflight
     if (event.httpMethod === 'OPTIONS') {
       return { statusCode: 200, headers: corsHeaders, body: '' };
     }
 
-    // Get owner ID from token
-    const ownerId = event.requestContext.authorizer.claims.sub;
+    const claims = event.requestContext?.authorizer?.claims || event.requestContext || {};
+    const ownerId = claims.sub;
 
-    // Get mess ID from path
-    const messId = event.pathParameters.messId;
+    if (!ownerId) {
+      return { statusCode: 401, headers: corsHeaders, body: JSON.stringify({ message: "Unauthorized" }) };
+    }
+
+    const messId = event.pathParameters?.messId || event.pathParameters?.id;
 
     if (!messId) {
       return {
