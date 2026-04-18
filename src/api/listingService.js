@@ -115,7 +115,7 @@ export const getMess = (filters = {}) => {
 export const getItemById = (itemType, itemId) => {
     const basePath = itemType === 'mess' ? 'mess' : `${itemType}s`;
     const path = `/${basePath}/${itemId}`;
-    return apiRequest('GET', path, null, true);
+    return apiRequest('GET', path, null, false);
 };
 
 // ===== PROTECTED REQUESTS (auth required) =====
