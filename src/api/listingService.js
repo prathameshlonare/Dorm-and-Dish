@@ -19,7 +19,12 @@ async function getJwtToken() {
 // ===== 2. UNIVERSAL API REQUEST HANDLER =====
 // Uses native fetch for authenticated requests (avoids Amplify SigV4 conflict)
 // Uses Amplify REST API for public requests
-async function apiRequest(httpMethod, path, body = null, requireAuth = true) {
+const MAX_RETRIES = 3;
+const RETRY_DELAY = 1000;
+
+const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+async function apiRequest(httpMethod, path, body = null, requireAuth = true, retryCount = 0) {
     const url = `${API_ENDPOINT}${path}`;
 
     if (requireAuth) {
@@ -41,20 +46,28 @@ async function apiRequest(httpMethod, path, body = null, requireAuth = true) {
             options.body = JSON.stringify(body);
         }
 
-        const response = await fetch(url, options);
-        if (response.status === 204) {
-            return null;
-        }
-        const data = await response.json();
+        try {
+            const response = await fetch(url, options);
+            if (response.status === 204) {
+                return null;
+            }
+            const data = await response.json();
 
-        if (!response.ok) {
-            throw new Error(data.message || `Server error: ${response.status}`);
-        }
+            if (!response.ok) {
+                throw new Error(data.message || `Server error: ${response.status}`);
+            }
 
-        if (data.body && typeof data.body === 'string') {
-            return JSON.parse(data.body);
+            if (data.body && typeof data.body === 'string') {
+                return JSON.parse(data.body);
+            }
+            return data;
+        } catch (error) {
+            if (retryCount < MAX_RETRIES && (error.message?.includes('network') || error.message?.includes('fetch') || error.message?.includes('Failed to fetch'))) {
+                await sleep(RETRY_DELAY * Math.pow(2, retryCount));
+                return apiRequest(httpMethod, path, body, requireAuth, retryCount + 1);
+            }
+            throw error;
         }
-        return data;
     } else {
         // Public request — use native fetch (no auth)
         const options = {
@@ -68,20 +81,28 @@ async function apiRequest(httpMethod, path, body = null, requireAuth = true) {
             options.body = JSON.stringify(body);
         }
 
-        const response = await fetch(url, options);
-        if (response.status === 204) {
-            return null;
-        }
-        const data = await response.json();
+        try {
+            const response = await fetch(url, options);
+            if (response.status === 204) {
+                return null;
+            }
+            const data = await response.json();
 
-        if (!response.ok) {
-            throw new Error(data.message || `Server error: ${response.status}`);
-        }
+            if (!response.ok) {
+                throw new Error(data.message || `Server error: ${response.status}`);
+            }
 
-        if (data.body && typeof data.body === 'string') {
-            return JSON.parse(data.body);
+            if (data.body && typeof data.body === 'string') {
+                return JSON.parse(data.body);
+            }
+            return data;
+        } catch (error) {
+            if (retryCount < MAX_RETRIES && (error.message?.includes('network') || error.message?.includes('fetch') || error.message?.includes('Failed to fetch'))) {
+                await sleep(RETRY_DELAY * Math.pow(2, retryCount));
+                return apiRequest(httpMethod, path, body, requireAuth, retryCount + 1);
+            }
+            throw error;
         }
-        return data;
     }
 }
 

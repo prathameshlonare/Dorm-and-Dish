@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useTransition, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { getRooms, getRecommendations, getProfile } from '../api/listingService';
@@ -18,16 +18,20 @@ import useDebounce from '../hooks/useDebounce';
 import { toast } from "sonner";
 
 // Filter Controls Component (Mobile & Desktop)
-const FilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNearMe, onClearNearMe, onPlaceSelected, onClearSearch, isMapLoaded, autocompleteRef, selectedPlace, setSelectedPlace, showMobileFilters, setShowMobileFilters, onFilterChange }) => {
+const FilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNearMe, onClearNearMe, onPlaceSelected, onClearSearch, isMapLoaded, autocompleteRef, selectedPlace, setSelectedPlace, showMobileFilters, setShowMobileFilters, onFilterChange, isPending, setFiltersOptimized }) => {
     const handleFilterChange = (key, value) => {
-        setFilters(prev => ({ ...prev, [key]: value }));
+        if (setFiltersOptimized) {
+            setFiltersOptimized(key, value);
+        } else {
+            setFilters(prev => ({ ...prev, [key]: value }));
+        }
         if (onFilterChange) onFilterChange();
     };
 
     return (
         <div className="mb-6">
             {/* Desktop Filters - Single Line Layout */}
-            <div className="hidden md:flex items-center gap-3 p-4 bg-white rounded-xl border border-gray-200 shadow-sm">
+            <div className={`hidden md:flex items-center gap-3 p-4 bg-white rounded-xl border border-gray-200 shadow-sm ${isPending ? 'opacity-70' : ''}`}>
                 {/* Search Bar — bigger and wider */}
                 <div className="flex-1 flex items-center gap-2 bg-gray-50 rounded-lg px-4 py-3 border border-gray-200 min-w-[400px]">
                     <FaSearch className="text-gray-400 flex-shrink-0 text-xl" />
@@ -303,6 +307,7 @@ const RoomsPage = ({ headerContent }) => {
     const recommendedScrollRef = useRef(null);
     const [recommendedRooms, setRecommendedRooms] = useState([]);
     const [loadingRecommendations, setLoadingRecommendations] = useState(false);
+    const [isPending, startTransition] = useTransition();
 
     const { isLoaded: isMapLoaded } = useGoogleMaps();
 
@@ -386,6 +391,12 @@ const RoomsPage = ({ headerContent }) => {
         setCurrentPage(1);
     };
 
+    const setFiltersOptimized = (key, value) => {
+        startTransition(() => {
+            setFilters(prev => ({ ...prev, [key]: value }));
+        });
+    };
+
     // Debounced searchQuery
     const debouncedSearchQuery = useDebounce(filters.searchQuery, 500);
     const debouncedMaxDistance = useDebounce(filters.maxDistance, 300);
@@ -440,21 +451,21 @@ const RoomsPage = ({ headerContent }) => {
             }
             setLoadingRecommendations(true);
             try {
-                const data = await getRecommendations('room', 8);
-                let recs = data?.recommendations || [];
+                // Fetch recommendations first
+                const recommendationsData = await getRecommendations('room', 8);
+                let recs = recommendationsData?.recommendations || [];
 
-                // Fetch user's college location to get accurate road distances
+                // Only fetch profile if we have recommendations to process
+                let profileData = null;
                 if (recs.length > 0) {
-                    try {
-                        const profileData = await getProfile();
-                        const collegeLat = profileData?.personal?.collegeLat;
-                        const collegeLng = profileData?.personal?.collegeLng;
+                    profileData = await getProfile().catch(() => null);
+                }
 
-                        if (collegeLat && collegeLng) {
-                            recs = await applyRoadDistances(recs, collegeLat, collegeLng);
-                        }
-                    } catch (e) {
-                        console.error("Failed to fetch accurate road distances:", e);
+                if (recs.length > 0 && profileData) {
+                    const collegeLat = profileData?.personal?.collegeLat;
+                    const collegeLng = profileData?.personal?.collegeLng;
+                    if (collegeLat && collegeLng) {
+                        recs = await applyRoadDistances(recs, collegeLat, collegeLng);
                     }
                 }
 
@@ -471,7 +482,7 @@ const RoomsPage = ({ headerContent }) => {
     }, [user, isMapLoaded]);
 
     // Scroll handlers for recommendations
-    const scrollRecommendations = (direction) => {
+    const scrollRecommendations = useCallback((direction) => {
         const container = recommendedScrollRef.current;
         if (container) {
             const scrollAmount = 340;
@@ -480,7 +491,7 @@ const RoomsPage = ({ headerContent }) => {
                 behavior: 'smooth'
             });
         }
-    };
+    }, [recommendedScrollRef]);
 
     return (
         <div className="min-h-screen bg-gray-50">
@@ -499,7 +510,7 @@ const RoomsPage = ({ headerContent }) => {
             </div>
 
             <div className="container mx-auto px-4 py-8">
-                <FilterControls filters={filters} setFilters={setFilters} nearMeActive={nearMeActive} nearMeLoading={nearMeLoading} onNearMe={handleNearMe} onClearNearMe={handleClearNearMe} onPlaceSelected={handlePlaceSelected} onClearSearch={handleClearSearch} isMapLoaded={isMapLoaded} autocompleteRef={autocompleteRef} selectedPlace={selectedPlace} setSelectedPlace={setSelectedPlace} showMobileFilters={showMobileFilters} setShowMobileFilters={setShowMobileFilters} onFilterChange={handleFilterChange} />
+                <FilterControls filters={filters} setFilters={setFilters} nearMeActive={nearMeActive} nearMeLoading={nearMeLoading} onNearMe={handleNearMe} onClearNearMe={handleClearNearMe} onPlaceSelected={handlePlaceSelected} onClearSearch={handleClearSearch} isMapLoaded={isMapLoaded} autocompleteRef={autocompleteRef} selectedPlace={selectedPlace} setSelectedPlace={setSelectedPlace} showMobileFilters={showMobileFilters} setShowMobileFilters={setShowMobileFilters} onFilterChange={handleFilterChange} isPending={isPending} setFiltersOptimized={setFiltersOptimized} />
 
                 {/* Recommended For You Section */}
                 {loadingRecommendations && (

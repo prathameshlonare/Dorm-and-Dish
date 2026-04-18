@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { getItemById, createBooking, getBookingsForStudent } from '../api/listingService';
 import { GoogleMap } from '@react-google-maps/api';
 import { useGoogleMaps } from '../context/GoogleMapsContext';
-import Spinner from '../components/common/Spinner';
+import RoomDetailSkeleton from '../components/listings/RoomDetailSkeleton';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '../components/ui/card';
 import { Badge } from '../components/ui/badge';
@@ -393,8 +393,8 @@ const RoomDetailPage = () => {
 
     if (loading) {
         return (
-            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-                <Spinner />
+            <div className="min-h-screen bg-gray-50">
+                <RoomDetailSkeleton />
             </div>
         );
     }

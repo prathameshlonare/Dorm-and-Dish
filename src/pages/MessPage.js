@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useTransition, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { getMess, getRecommendations, getProfile } from '../api/listingService';
@@ -19,16 +19,20 @@ import { useAuth } from '../context/AuthContext';
 import { toast } from "sonner";
 
 // Filter Controls Component
-const MessFilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNearMe, onClearNearMe, onPlaceSelected, onClearSearch, isMapLoaded, autocompleteRef, selectedPlace, setSelectedPlace, onFilterChange }) => {
+const MessFilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNearMe, onClearNearMe, onPlaceSelected, onClearSearch, isMapLoaded, autocompleteRef, selectedPlace, setSelectedPlace, onFilterChange, isPending, setFiltersOptimized }) => {
     const handleFilterChange = (key, value) => {
-        setFilters(prev => ({ ...prev, [key]: value }));
+        if (setFiltersOptimized) {
+            setFiltersOptimized(key, value);
+        } else {
+            setFilters(prev => ({ ...prev, [key]: value }));
+        }
         if (onFilterChange) onFilterChange();
     };
 
     return (
         <div className="mb-6">
             {/* Desktop Filters - Single Line Layout */}
-            <div className="hidden md:flex items-center gap-3 p-4 bg-white rounded-xl border border-gray-200 shadow-sm">
+            <div className={`hidden md:flex items-center gap-3 p-4 bg-white rounded-xl border border-gray-200 shadow-sm ${isPending ? 'opacity-70' : ''}`}>
                 {/* Search Bar — bigger and wider */}
                 <div className="flex-1 flex items-center gap-2 bg-gray-50 rounded-lg px-4 py-3 border border-gray-200 min-w-[400px]">
                     <FaSearch className="text-gray-400 flex-shrink-0 text-xl" />
@@ -259,6 +263,7 @@ const MessPage = ({ headerContent }) => {
     const [recommendedMesses, setRecommendedMesses] = useState([]);
     const [loadingRecommendations, setLoadingRecommendations] = useState(false);
     const recommendedScrollRef = useRef(null);
+    const [isPending, startTransition] = useTransition();
 
     const { isLoaded: isMapLoaded } = useGoogleMaps();
 
@@ -337,7 +342,15 @@ const MessPage = ({ headerContent }) => {
     };
 
     const handleFilterChange = () => {
-        setCurrentPage(1);
+        startTransition(() => {
+            setCurrentPage(1);
+        });
+    };
+
+    const setFiltersOptimized = (key, value) => {
+        startTransition(() => {
+            setFilters(prev => ({ ...prev, [key]: value }));
+        });
     };
 
     // Debounced search query
@@ -389,21 +402,21 @@ const MessPage = ({ headerContent }) => {
             if (!user || user.role !== 'student' || !user.profileComplete) return;
             setLoadingRecommendations(true);
             try {
-                const data = await getRecommendations('mess', 8);
-                let recs = data?.recommendations || [];
+                // Fetch recommendations first
+                const recommendationsData = await getRecommendations('mess', 8);
+                let recs = recommendationsData?.recommendations || [];
 
-                // Apply accurate road distances from student's college location
+                // Only fetch profile if we have recommendations to process
+                let profileData = null;
                 if (recs.length > 0) {
-                    try {
-                        const profileData = await getProfile();
-                        const collegeLat = profileData?.personal?.collegeLat;
-                        const collegeLng = profileData?.personal?.collegeLng;
+                    profileData = await getProfile().catch(() => null);
+                }
 
-                        if (collegeLat && collegeLng) {
-                            recs = await applyRoadDistances(recs, collegeLat, collegeLng);
-                        }
-                    } catch (e) {
-                        console.error('Failed to fetch accurate road distances for mess:', e);
+                if (recs.length > 0 && profileData) {
+                    const collegeLat = profileData?.personal?.collegeLat;
+                    const collegeLng = profileData?.personal?.collegeLng;
+                    if (collegeLat && collegeLng) {
+                        recs = await applyRoadDistances(recs, collegeLat, collegeLng);
                     }
                 }
 
@@ -419,7 +432,7 @@ const MessPage = ({ headerContent }) => {
     }, [user, isMapLoaded]);
 
     // Scroll handler for recommendations carousel
-    const scrollRecommendations = (direction) => {
+    const scrollRecommendations = useCallback((direction) => {
         const container = recommendedScrollRef.current;
         if (container) {
             container.scrollTo({
@@ -427,7 +440,7 @@ const MessPage = ({ headerContent }) => {
                 behavior: 'smooth',
             });
         }
-    };
+    }, [recommendedScrollRef]);
 
     return (
         <div className="min-h-screen bg-gray-50">
@@ -448,7 +461,7 @@ const MessPage = ({ headerContent }) => {
             </div>
 
             <div className="container mx-auto px-4 py-8">
-                <MessFilterControls filters={filters} setFilters={setFilters} nearMeActive={nearMeActive} nearMeLoading={nearMeLoading} onNearMe={handleNearMe} onClearNearMe={handleClearNearMe} onPlaceSelected={handlePlaceSelected} onClearSearch={handleClearSearch} isMapLoaded={isMapLoaded} autocompleteRef={autocompleteRef} selectedPlace={selectedPlace} setSelectedPlace={setSelectedPlace} onFilterChange={handleFilterChange} />
+                <MessFilterControls filters={filters} setFilters={setFilters} nearMeActive={nearMeActive} nearMeLoading={nearMeLoading} onNearMe={handleNearMe} onClearNearMe={handleClearNearMe} onPlaceSelected={handlePlaceSelected} onClearSearch={handleClearSearch} isMapLoaded={isMapLoaded} autocompleteRef={autocompleteRef} selectedPlace={selectedPlace} setSelectedPlace={setSelectedPlace} onFilterChange={handleFilterChange} isPending={isPending} setFiltersOptimized={setFiltersOptimized} />
 
                 {/* ── Recommended For You ── skeleton while loading */}
                 {loadingRecommendations && (

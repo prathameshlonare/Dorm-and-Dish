@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Users, CalendarCheck, Clock, Home, TrendingUp, Utensils } from 'lucide-react';
 import { Bar } from 'react-chartjs-2';
 import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend } from 'chart.js';
+import SkeletonCard from '../listings/SkeletonCard';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
 
@@ -57,7 +58,11 @@ const AdminDashboard = () => {
     if (loading) {
         return (
             <div className="w-full h-[calc(100vh-200px)] flex items-center justify-center">
-                <Spinner />
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 p-4">
+                    {Array.from({ length: 4 }).map((_, index) => (
+                        <SkeletonCard key={index} className="w-full h-[calc(100vh-200px)]" />
+                    ))}
+                </div>
             </div>
         );
     }
