@@ -11,7 +11,7 @@ import { Switch } from "../components/ui/switch";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
 import { Separator } from "../components/ui/separator";
 import { Badge } from "../components/ui/badge";
-import { User, Bell, Settings, Lock, ShieldCheck, EyeOff } from 'lucide-react';
+import { User, Bell, Settings, Lock, ShieldCheck } from 'lucide-react';
 import Spinner from '../components/common/Spinner';
 
 const SettingsPage = () => {
@@ -39,6 +39,7 @@ const SettingsPage = () => {
         confirmPassword: "",
         verificationCode: "",
     });
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -188,6 +189,7 @@ const SettingsPage = () => {
         setChangingPassword(true);
         try {
             await confirmResetPassword({
+                username: user?.email,
                 confirmationCode: formData.verificationCode,
                 newPassword: formData.newPassword,
             });
@@ -338,11 +340,10 @@ const SettingsPage = () => {
                                             <div>
                                                 <p className="text-sm text-amber-800">
                                                     Verification Status:
-                                                    <Badge variant="outline" className={`ml-2 capitalize ${
-                                                        user?.verificationStatus === 'approved' ? 'border-green-500 text-green-700' :
+                                                    <Badge variant="outline" className={`ml-2 capitalize ${user?.verificationStatus === 'approved' ? 'border-green-500 text-green-700' :
                                                         user?.verificationStatus === 'rejected' ? 'border-red-500 text-red-700' :
-                                                        'border-amber-500 text-amber-700'
-                                                    }`}>
+                                                            'border-amber-500 text-amber-700'
+                                                        }`}>
                                                         {user?.verificationStatus || 'pending'}
                                                     </Badge>
                                                 </p>
@@ -496,21 +497,32 @@ const SettingsPage = () => {
                                                             className="absolute right-0 top-0 h-full px-3"
                                                             onClick={() => setShowNewPassword(!showNewPassword)}
                                                         >
-                                                            <EyeOff className="h-4 w-4 text-gray-400" />
+                                                            {showNewPassword ? 'Hide' : 'Show'}
                                                         </Button>
                                                     </div>
                                                 </div>
                                                 <div>
                                                     <Label htmlFor="confirmPassword">Confirm New Password</Label>
-                                                    <Input
-                                                        id="confirmPassword"
-                                                        type="password"
-                                                        name="confirmPassword"
-                                                        value={formData.confirmPassword}
-                                                        onChange={handleInputChange}
-                                                        className="mt-1"
-                                                        placeholder="Re-enter new password"
-                                                    />
+                                                    <div className="relative mt-1">
+                                                        <Input
+                                                            id="confirmPassword"
+                                                            type={showConfirmPassword ? "text" : "password"}
+                                                            name="confirmPassword"
+                                                            value={formData.confirmPassword}
+                                                            onChange={handleInputChange}
+                                                            className="mt-1"
+                                                            placeholder="Re-enter new password"
+                                                        />
+                                                        <Button
+                                                            type="button"
+                                                            variant="ghost"
+                                                            size="sm"
+                                                            className="absolute right-0 top-0 h-full px-3"
+                                                            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                                        >
+                                                            {showConfirmPassword ? 'Hide' : 'Show'}
+                                                        </Button>
+                                                    </div>
                                                 </div>
                                             </div>
                                             <div className="flex items-center gap-3">

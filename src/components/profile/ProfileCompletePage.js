@@ -11,13 +11,12 @@ import Spinner from "../../components/common/Spinner";
 
 import {
     FaUser, FaHome, FaUtensils,
-    FaLeaf, FaDrumstickBite, FaTruck, FaUtensilSpoon, FaRandom
+    FaLeaf, FaDrumstickBite, FaTruck, FaUtensilSpoon, FaRandom, FaCheck
 } from "react-icons/fa";
 
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Button } from "../ui/button";
-import { Checkbox } from "../ui/checkbox";
 import { Card, CardContent } from "../ui/card";
 import { Slider } from "../ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
@@ -72,7 +71,7 @@ const ProfileCompletePage = () => {
             phone: "",
             college: "",
             address: "",
-            gender: "male",
+            gender: "",
             altPhone: "",
             collegeAddress: "",
             collegeLat: null,
@@ -85,8 +84,8 @@ const ProfileCompletePage = () => {
         },
         mess: {
             budget: 3500,
-            foodPref: "vegetarian",
-            serviceType: "tiffin",
+            foodPref: "",
+            serviceType: "",
         },
     });
 
@@ -101,7 +100,7 @@ const ProfileCompletePage = () => {
         { id: "review", title: "Review" },
     ];
 
-const { isLoaded: isMapsLoaded } = useGoogleMaps();
+    const { isLoaded: isMapsLoaded } = useGoogleMaps();
 
     const collegeAutocompleteRef = useRef(null);
 
@@ -183,8 +182,8 @@ const { isLoaded: isMapsLoaded } = useGoogleMaps();
     };
 
     const validatePersonal = () => {
-        const { firstName, lastName, email, phone, college, collegeAddress } = formData.personal;
-        if (!firstName || !lastName || !email || !phone || !college || !collegeAddress) {
+        const { firstName, lastName, email, phone, college, collegeAddress, gender } = formData.personal;
+        if (!firstName || !lastName || !email || !phone || !college || !collegeAddress || !gender) {
             toast.error("Please fill all required fields");
             return false;
         }
@@ -375,20 +374,30 @@ const { isLoaded: isMapsLoaded } = useGoogleMaps();
                             </div>
                             <div className="mt-4">
                                 <Label className="mb-2">Gender</Label>
-                                <RadioGroup
-                                    value={formData.personal.gender}
-                                    onValueChange={(val) => setFormData((prev) => ({ ...prev, personal: { ...prev.personal, gender: val } }))}
-                                    className="flex gap-4"
-                                >
+                                <div className="flex gap-4">
                                     {["male", "female", "other"].map((gender) => (
-                                        <div key={gender} className="flex items-center space-x-2">
-                                            <RadioGroupItem value={gender} id={`gender-${gender}`} />
-                                            <Label htmlFor={`gender-${gender}`} className="font-normal cursor-pointer">
-                                                {gender.charAt(0).toUpperCase() + gender.slice(1)}
+                                        <div
+                                            key={gender}
+                                            className={`flex items-center space-x-2 p-2 border rounded cursor-pointer hover:bg-gray-50 ${formData.personal.gender === gender ? "border-blue-500 bg-blue-50" : ""}`}
+                                            onClick={() => setFormData((prev) => ({
+                                                ...prev,
+                                                personal: {
+                                                    ...prev.personal,
+                                                    gender: formData.personal.gender === gender ? "" : gender,
+                                                },
+                                            }))}
+                                        >
+                                            {formData.personal.gender === gender && (
+                                                <span className="w-4 h-4 flex items-center justify-center">
+                                                    <FaCheck className="h-3 w-3 text-blue-600" />
+                                                </span>
+                                            )}
+                                            <Label htmlFor={`gender-${gender}`} className="font-normal cursor-pointer capitalize">
+                                                {gender}
                                             </Label>
                                         </div>
                                     ))}
-                                </RadioGroup>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -405,14 +414,28 @@ const { isLoaded: isMapsLoaded } = useGoogleMaps();
                             </h3>
                             <div className="mt-6">
                                 <Label className="mb-3">Preferred Room Type</Label>
-                                <RadioGroup value={formData.room.roomType} onValueChange={(val) => setFormData((prev) => ({ ...prev, room: { ...prev.room, roomType: val } }))} className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                                <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                                     {ROOM_TYPES.map((roomType) => (
-                                        <div key={roomType.id} className="flex items-center space-x-2 p-3 border rounded cursor-pointer hover:bg-gray-50">
-                                            <RadioGroupItem value={roomType.id} id={`roomtype-${roomType.id}`} />
+                                        <div
+                                            key={roomType.id}
+                                            className={`flex items-center space-x-2 p-3 border rounded cursor-pointer hover:bg-gray-50 ${formData.room.roomType === roomType.id ? "border-blue-500 bg-blue-50" : ""}`}
+                                            onClick={() => setFormData((prev) => ({
+                                                ...prev,
+                                                room: {
+                                                    ...prev.room,
+                                                    roomType: formData.room.roomType === roomType.id ? "" : roomType.id,
+                                                },
+                                            }))}
+                                        >
+                                            {formData.room.roomType === roomType.id && (
+                                                <span className="w-4 h-4 flex items-center justify-center">
+                                                    <FaCheck className="h-3 w-3 text-blue-600" />
+                                                </span>
+                                            )}
                                             <Label htmlFor={`roomtype-${roomType.id}`} className="text-sm font-normal cursor-pointer">{roomType.label}</Label>
                                         </div>
                                     ))}
-                                </RadioGroup>
+                                </div>
                             </div>
 
                             <div className="mt-6">
@@ -498,22 +521,24 @@ const { isLoaded: isMapsLoaded } = useGoogleMaps();
                                 </div>
                                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                                     {ROOM_AMENITIES.map((amenity) => (
-                                        <div key={amenity.id} className="flex items-center space-x-2 p-2 border rounded cursor-pointer hover:bg-gray-50">
-                                            <Checkbox
-                                                id={`amenity-${amenity.id}`}
-                                                checked={formData.room.amenities.includes(amenity.id)}
-                                                onCheckedChange={(checked) => {
-                                                    setFormData((prev) => ({
-                                                        ...prev,
-                                                        room: {
-                                                            ...prev.room,
-                                                            amenities: checked
-                                                                ? [...prev.room.amenities, amenity.id]
-                                                                : prev.room.amenities.filter((item) => item !== amenity.id),
-                                                        },
-                                                    }));
-                                                }}
-                                            />
+                                        <div
+                                            key={amenity.id}
+                                            className={`flex items-center space-x-2 p-2 border rounded cursor-pointer hover:bg-gray-50 ${formData.room.amenities.includes(amenity.id) ? "border-blue-500 bg-blue-50" : ""}`}
+                                            onClick={() => setFormData((prev) => ({
+                                                ...prev,
+                                                room: {
+                                                    ...prev.room,
+                                                    amenities: formData.room.amenities.includes(amenity.id)
+                                                        ? prev.room.amenities.filter((item) => item !== amenity.id)
+                                                        : [...prev.room.amenities, amenity.id],
+                                                },
+                                            }))}
+                                        >
+                                            {formData.room.amenities.includes(amenity.id) && (
+                                                <span className="w-4 h-4 flex items-center justify-center">
+                                                    <FaCheck className="h-3 w-3 text-blue-600" />
+                                                </span>
+                                            )}
                                             <Label htmlFor={`amenity-${amenity.id}`} className="text-sm font-normal cursor-pointer">{amenity.label}</Label>
                                         </div>
                                     ))}
@@ -595,21 +620,30 @@ const { isLoaded: isMapsLoaded } = useGoogleMaps();
                                     { id: "non-veg", label: "Non-Veg", desc: "Includes Meat" },
                                     { id: "both", label: "Both", desc: "Flexible Options" },
                                 ].map((pref) => (
-                                    <Card
+                                    <div
                                         key={pref.id}
-                                        className={`cursor-pointer transition-all duration-200 ${formData.mess.foodPref === pref.id ? "border-green-500 bg-green-50 shadow-md" : "hover:border-green-300"}`}
-                                        onClick={() => setFormData((prev) => ({ ...prev, mess: { ...prev.mess, foodPref: pref.id } }))}
+                                        className={`flex flex-col items-center p-4 border rounded cursor-pointer transition-all duration-200 hover:border-green-300 ${formData.mess.foodPref === pref.id ? "border-green-500 bg-green-50" : ""}`}
+                                        onClick={() => setFormData((prev) => ({
+                                            ...prev,
+                                            mess: {
+                                                ...prev.mess,
+                                                foodPref: formData.mess.foodPref === pref.id ? "" : pref.id,
+                                            },
+                                        }))}
                                     >
-                                        <CardContent className="pt-4 pb-4">
-                                            <div className="flex justify-center mb-2">
-                                                {pref.id === "vegetarian" && <FaLeaf className="w-8 h-8 text-green-600" />}
-                                                {pref.id === "non-veg" && <FaDrumstickBite className="w-8 h-8 text-red-500" />}
-                                                {pref.id === "both" && <FaUtensils className="w-8 h-8 text-yellow-500" />}
-                                            </div>
-                                            <p className="text-center font-medium">{pref.label}</p>
-                                            <p className="text-center text-sm text-muted-foreground mt-1">{pref.desc}</p>
-                                        </CardContent>
-                                    </Card>
+                                        <div className="flex justify-center mb-2">
+                                            {pref.id === "vegetarian" && <FaLeaf className="w-8 h-8 text-green-600" />}
+                                            {pref.id === "non-veg" && <FaDrumstickBite className="w-8 h-8 text-red-500" />}
+                                            {pref.id === "both" && <FaUtensils className="w-8 h-8 text-yellow-500" />}
+                                        </div>
+                                        {formData.mess.foodPref === pref.id && (
+                                            <span className="w-4 h-4 flex items-center justify-center mt-2">
+                                                <FaCheck className="h-3 w-3 text-green-600" />
+                                            </span>
+                                        )}
+                                        <p className="text-center font-medium">{pref.label}</p>
+                                        <p className="text-center text-sm text-muted-foreground mt-1">{pref.desc}</p>
+                                    </div>
                                 ))}
                             </div>
                         </div>
@@ -626,21 +660,30 @@ const { isLoaded: isMapsLoaded } = useGoogleMaps();
                                     { id: "dine-in", label: "Dine-in", desc: "Eat at Mess" },
                                     { id: "any", label: "Any", desc: "No Preference" },
                                 ].map((service) => (
-                                    <Card
+                                    <div
                                         key={service.id}
-                                        className={`cursor-pointer transition-all duration-200 ${formData.mess.serviceType === service.id ? "border-purple-500 bg-purple-50 shadow-md font-semibold" : "hover:border-purple-300"}`}
-                                        onClick={() => setFormData((prev) => ({ ...prev, mess: { ...prev.mess, serviceType: service.id } }))}
+                                        className={`flex flex-col items-center p-4 border rounded cursor-pointer transition-all duration-200 hover:border-purple-300 ${formData.mess.serviceType === service.id ? "border-purple-500 bg-purple-50" : ""}`}
+                                        onClick={() => setFormData((prev) => ({
+                                            ...prev,
+                                            mess: {
+                                                ...prev.mess,
+                                                serviceType: formData.mess.serviceType === service.id ? "" : service.id,
+                                            },
+                                        }))}
                                     >
-                                        <CardContent className="pt-4 pb-4">
-                                            <div className="flex justify-center mb-2">
-                                                {service.id === "tiffin" && <FaTruck className="w-8 h-8 text-purple-600" />}
-                                                {service.id === "dine-in" && <FaUtensilSpoon className="w-8 h-8 text-purple-600" />}
-                                                {service.id === "any" && <FaRandom className="w-8 h-8 text-purple-600" />}
-                                            </div>
-                                            <p className="text-center font-medium">{service.label}</p>
-                                            <p className="text-center text-sm text-muted-foreground mt-1">{service.desc}</p>
-                                        </CardContent>
-                                    </Card>
+                                        <div className="flex justify-center mb-2">
+                                            {service.id === "tiffin" && <FaTruck className="w-8 h-8 text-purple-600" />}
+                                            {service.id === "dine-in" && <FaUtensilSpoon className="w-8 h-8 text-purple-600" />}
+                                            {service.id === "any" && <FaRandom className="w-8 h-8 text-purple-600" />}
+                                        </div>
+                                        {formData.mess.serviceType === service.id && (
+                                            <span className="w-4 h-4 flex items-center justify-center mt-2">
+                                                <FaCheck className="h-3 w-3 text-purple-600" />
+                                            </span>
+                                        )}
+                                        <p className="text-center font-medium">{service.label}</p>
+                                        <p className="text-center text-sm text-muted-foreground mt-1">{service.desc}</p>
+                                    </div>
                                 ))}
                             </div>
                         </div>
