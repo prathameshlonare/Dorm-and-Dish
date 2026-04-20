@@ -278,7 +278,12 @@ const SettingsPage = () => {
                 <div className="flex justify-between items-center mb-6">
                     <h1 className="text-2xl font-bold text-gray-800">Account Settings</h1>
                     <Button onClick={handleSaveChanges} disabled={saving} className="bg-[#5D8C68] hover:bg-[#4A6F57]">
-                        {saving ? 'Saving...' : 'Save Changes'}
+                        {saving ? (
+                            <>
+                                <span className="mr-2 h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                Saving...
+                            </>
+                        ) : 'Save Changes'}
                     </Button>
                 </div>
 

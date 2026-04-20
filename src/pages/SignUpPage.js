@@ -285,7 +285,12 @@ const SignUpPage = () => {
                                 </div>
 
                                 <Button type="submit" disabled={isLoading} className="w-full h-10 font-medium text-sm rounded-lg mt-4">
-                                    {isLoading ? 'Creating Account...' : 'CREATE ACCOUNT'}
+                                    {isLoading ? (
+                                        <>
+                                            <span className="mr-2 h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                            Creating Account...
+                                        </>
+                                    ) : 'CREATE ACCOUNT'}
                                 </Button>
 
                                 <p className="text-center text-xs text-muted-foreground mt-4">
@@ -312,7 +317,12 @@ const SignUpPage = () => {
                                 </div>
 
                                 <Button type="submit" disabled={isLoading} className="w-full h-10 font-medium text-sm rounded-lg mt-4">
-                                    {isLoading ? 'Confirming...' : 'Confirm Account'}
+                                    {isLoading ? (
+                                        <>
+                                            <span className="mr-2 h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                            Confirming...
+                                        </>
+                                    ) : 'Confirm Account'}
                                 </Button>
                             </form>
                         )}

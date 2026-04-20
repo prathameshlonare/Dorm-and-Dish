@@ -189,7 +189,12 @@ const ForgotPassword = () => {
                                 </div>
 
                                 <Button type="submit" disabled={isLoading} className="w-full h-10 font-medium text-sm rounded-lg mt-4">
-                                    {isLoading ? 'Sending...' : 'SEND VERIFICATION CODE'}
+                                    {isLoading ? (
+                                        <>
+                                            <span className="mr-2 h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                            Sending...
+                                        </>
+                                    ) : 'SEND VERIFICATION CODE'}
                                 </Button>
 
                                 <p className="text-center text-xs text-muted-foreground mt-4">
@@ -263,7 +268,12 @@ const ForgotPassword = () => {
                                 </div>
 
                                 <Button type="submit" disabled={isLoading} className="w-full h-10 font-medium text-sm rounded-lg mt-4">
-                                    {isLoading ? 'Resetting...' : 'CONFIRM & RESET'}
+                                    {isLoading ? (
+                                        <>
+                                            <span className="mr-2 h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                            Resetting...
+                                        </>
+                                    ) : 'CONFIRM & RESET'}
                                 </Button>
 
                                 <div className="flex justify-between text-xs">

@@ -307,13 +307,18 @@ const LoginPage = () => {
                                 </div>
                             </div>
 
-                             <Button
-                                 type="submit"
-                                 disabled={isLoading}
-                                 className="w-full h-10 font-medium text-sm rounded-lg mt-4"
-                             >
-                                 {isLoading ? "Signing In..." : loginButtonText}
-                             </Button>
+<Button
+                                  type="submit"
+                                  disabled={isLoading}
+                                  className="w-full h-10 font-medium text-sm rounded-lg mt-4"
+                              >
+                                  {isLoading ? (
+                                      <>
+                                          <span className="mr-2 h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                          Signing In...
+                                      </>
+                                  ) : loginButtonText}
+                              </Button>
 
                               {showResendButton && (
                                   <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
@@ -337,7 +342,12 @@ const LoginPage = () => {
                                               disabled={isConfirming || !confirmationCode.trim()}
                                               className="h-10 px-6 font-medium text-sm rounded-lg whitespace-nowrap"
                                           >
-                                              {isConfirming ? "Confirming..." : "Confirm"}
+                                              {isConfirming ? (
+                                                  <>
+                                                      <span className="mr-2 h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                                      Confirming...
+                                                  </>
+                                              ) : "Confirm"}
                                           </Button>
                                       </div>
 
