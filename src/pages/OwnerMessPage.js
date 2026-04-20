@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { getMessForOwner, deleteMess, updateMessStatus, getBookingsForOwner } from '../api/listingService';
-import Spinner from '../components/common/Spinner';
 import { toast } from "sonner";
 import {
     Card,
@@ -148,7 +147,42 @@ const OwnerMessPage = () => {
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
-    if (loading) return <Spinner />;
+    if (loading) {
+        return (
+            <div className="min-h-screen bg-gray-50 p-4 sm:p-6">
+                <div className="max-w-7xl mx-auto">
+                    <div className="flex justify-between items-center mb-6">
+                        <div className="h-8 w-48 bg-gray-200 rounded animate-pulse"></div>
+                        <div className="h-10 w-36 bg-gray-200 rounded animate-pulse"></div>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                        {[1, 2, 3].map(i => (
+                            <div key={i} className="bg-white rounded-xl p-6 border border-gray-200">
+                                <div className="h-6 w-40 bg-gray-200 rounded mb-2 animate-pulse"></div>
+                                <div className="h-10 w-24 bg-gray-200 rounded animate-pulse"></div>
+                            </div>
+                        ))}
+                    </div>
+                    <div className="bg-white p-4 rounded-xl shadow-sm mb-6">
+                        <div className="h-10 w-full bg-gray-200 rounded animate-pulse"></div>
+                    </div>
+                    <div className="space-y-4">
+                        {[1, 2, 3, 4].map(i => (
+                            <div key={i} className="bg-white rounded-xl p-4 border border-gray-200 flex items-center animate-pulse">
+                                <div className="w-20 h-20 bg-gray-200 rounded-lg mr-4"></div>
+                                <div className="flex-grow">
+                                    <div className="h-5 w-40 bg-gray-200 rounded mb-2"></div>
+                                    <div className="h-4 w-56 bg-gray-200 rounded mb-2"></div>
+                                    <div className="h-5 w-20 bg-gray-200 rounded"></div>
+                                </div>
+                                <div className="h-8 w-20 bg-gray-200 rounded"></div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="min-h-screen bg-gray-50 p-4 sm:p-6">

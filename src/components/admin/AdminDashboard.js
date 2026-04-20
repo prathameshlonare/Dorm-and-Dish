@@ -1,13 +1,11 @@
 // src/components/admin/AdminDashboard.js
 import React, { useState, useEffect } from 'react';
 import { getAdminStats, getUserGrowth, getListingsBreakdown } from '../../api/listingService';
-import Spinner from '../common/Spinner';
 import StatsCard from '../ui/StatsCard';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Users, CalendarCheck, Clock, Home, TrendingUp, Utensils } from 'lucide-react';
 import { Bar } from 'react-chartjs-2';
 import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend } from 'chart.js';
-import SkeletonCard from '../listings/SkeletonCard';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
 
@@ -57,11 +55,25 @@ const AdminDashboard = () => {
 
     if (loading) {
         return (
-            <div className="w-full h-[calc(100vh-200px)] flex items-center justify-center">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 p-4">
-                    {Array.from({ length: 4 }).map((_, index) => (
-                        <SkeletonCard key={index} className="w-full h-[calc(100vh-200px)]" />
+            <div className="container mx-auto px-4 py-8">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    {[1, 2, 3, 4, 5, 6, 7, 8].map(i => (
+                        <div key={i} className="bg-white rounded-xl p-6 border border-gray-200">
+                            <div className="h-5 w-28 bg-gray-200 rounded animate-pulse mb-2"></div>
+                            <div className="h-8 w-16 bg-gray-200 rounded animate-pulse mb-2"></div>
+                            <div className="h-4 w-24 bg-gray-200 rounded animate-pulse"></div>
+                        </div>
                     ))}
+                </div>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div className="bg-white rounded-xl p-6 border border-gray-200">
+                        <div className="h-6 w-40 bg-gray-200 rounded animate-pulse mb-4"></div>
+                        <div className="h-64 bg-gray-100 rounded-lg animate-pulse"></div>
+                    </div>
+                    <div className="bg-white rounded-xl p-6 border border-gray-200">
+                        <div className="h-6 w-44 bg-gray-200 rounded animate-pulse mb-4"></div>
+                        <div className="h-64 bg-gray-100 rounded-lg animate-pulse"></div>
+                    </div>
                 </div>
             </div>
         );

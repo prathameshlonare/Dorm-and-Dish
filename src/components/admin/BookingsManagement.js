@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { getAdminBookings, updateAdminBookingStatus } from '../../api/listingService';
-import Spinner from '../common/Spinner';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Button } from '../ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
@@ -78,8 +77,22 @@ const BookingsManagement = () => {
 
     if (loading) {
         return (
-            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-                <Spinner />
+            <div className="container mx-auto px-4 py-8">
+                <div className="bg-white rounded-xl border-2 border-gray-200 p-6">
+                    <div className="h-8 w-44 bg-gray-200 rounded animate-pulse mb-2"></div>
+                    <div className="h-5 w-56 bg-gray-200 rounded animate-pulse mb-6"></div>
+                    <div className="h-10 w-full bg-gray-200 rounded animate-pulse mb-6"></div>
+                    <div className="space-y-3">
+                        {[1, 2, 3, 4, 5, 6, 7, 8].map(i => (
+                            <div key={i} className="h-16 w-full bg-gray-100 rounded-lg flex items-center px-4 animate-pulse">
+                                <div className="w-32 bg-gray-200 rounded mb-2"></div>
+                                <div className="w-40 bg-gray-200 rounded mb-2 ml-4"></div>
+                                <div className="w-24 bg-gray-200 rounded ml-4"></div>
+                                <div className="w-20 bg-gray-200 rounded ml-auto"></div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
             </div>
         );
     }

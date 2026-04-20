@@ -5,7 +5,6 @@ import { toast } from "sonner";
 import { getProfile } from "../../api/listingService";
 import { useAuth } from "../../context/AuthContext";
 import { FaUser, FaCreditCard, FaHome, FaUtensils, FaEdit, FaCheckCircle, FaShieldAlt, FaImage, FaTimesCircle } from "react-icons/fa";
-import Spinner from "../../components/common/Spinner";
 import { Button } from "../ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../ui/dialog";
 
@@ -93,8 +92,47 @@ const ProfileViewPage = () => {
 
     if (loading) {
         return (
-            <div className="flex justify-center items-center h-screen bg-gray-50">
-                <Spinner />
+            <div className="max-w-6xl mx-auto p-4 sm:p-6 bg-gray-50 min-h-screen">
+                <div className="flex justify-between items-center mb-6 bg-white p-4 rounded-xl shadow-sm border border-gray-200">
+                    <div className="flex items-center gap-3">
+                        <div className="w-12 h-12 bg-gray-200 rounded-full animate-pulse"></div>
+                        <div>
+                            <div className="h-7 w-32 bg-gray-200 rounded animate-pulse mb-1"></div>
+                            <div className="h-4 w-24 bg-gray-200 rounded animate-pulse"></div>
+                        </div>
+                    </div>
+                    <div className="h-9 w-28 bg-gray-200 rounded animate-pulse"></div>
+                </div>
+                <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 mb-6">
+                    <div className="h-6 w-32 bg-gray-200 rounded mb-4 animate-pulse"></div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {[1, 2, 3, 4, 5, 6, 7, 8].map(i => (
+                            <div key={i}>
+                                <div className="h-4 w-24 bg-gray-200 rounded mb-1 animate-pulse"></div>
+                                <div className="h-5 w-32 bg-gray-200 rounded animate-pulse"></div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+                <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                    <div className="h-6 w-40 bg-gray-200 rounded mb-4 animate-pulse"></div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {[1, 2, 3, 4].map(i => (
+                            <div key={i}>
+                                <div className="h-4 w-20 bg-gray-200 rounded mb-1 animate-pulse"></div>
+                                <div className="h-5 w-28 bg-gray-200 rounded animate-pulse"></div>
+                            </div>
+                        ))}
+                        <div className="col-span-2">
+                            <div className="h-4 w-28 bg-gray-200 rounded mb-2 animate-pulse"></div>
+                            <div className="flex flex-wrap gap-2">
+                                {[1, 2, 3].map(i => (
+                                    <div key={i} className="h-7 w-20 bg-gray-200 rounded-full animate-pulse"></div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         );
     }

@@ -12,7 +12,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { Separator } from "../components/ui/separator";
 import { Badge } from "../components/ui/badge";
 import { User, Bell, Settings, Lock, ShieldCheck } from 'lucide-react';
-import Spinner from '../components/common/Spinner';
 
 const SettingsPage = () => {
     const { user, refreshProfileStatus } = useAuth();
@@ -214,7 +213,57 @@ const SettingsPage = () => {
         }
     };
 
-    if (loading) return <Spinner />;
+    if (loading) {
+        return (
+            <div className="min-h-screen bg-gray-50 py-6 px-4 sm:py-8 sm:px-6">
+                <div className="max-w-6xl mx-auto">
+                    <div className="flex justify-between items-center mb-6">
+                        <div className="h-8 w-40 bg-gray-200 rounded animate-pulse"></div>
+                        <div className="h-10 w-28 bg-gray-200 rounded animate-pulse"></div>
+                    </div>
+                    <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                        <div className="lg:col-span-1">
+                            <div className="bg-white rounded-xl p-4 border border-gray-200 sticky top-4">
+                                <div className="flex items-center mb-4">
+                                    <div className="w-10 h-10 bg-gray-200 rounded-full mr-3 animate-pulse"></div>
+                                    <div>
+                                        <div className="h-5 w-24 bg-gray-200 rounded mb-1 animate-pulse"></div>
+                                        <div className="h-4 w-16 bg-gray-200 rounded animate-pulse"></div>
+                                    </div>
+                                </div>
+                                <div className="space-y-2">
+                                    {[1, 2, 3, 4].map(i => (
+                                        <div key={i} className="h-9 w-full bg-gray-200 rounded animate-pulse"></div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                        <div className="lg:col-span-3 space-y-6">
+                            <div className="bg-white rounded-xl p-6 border border-gray-200">
+                                <div className="h-6 w-40 bg-gray-200 rounded mb-4 animate-pulse"></div>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    {[1, 2, 3, 4, 5, 6, 7, 8].map(i => (
+                                        <div key={i}>
+                                            <div className="h-4 w-20 bg-gray-200 rounded mb-2 animate-pulse"></div>
+                                            <div className="h-10 w-full bg-gray-200 rounded animate-pulse"></div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                            <div className="bg-white rounded-xl p-6 border border-gray-200">
+                                <div className="h-6 w-48 bg-gray-200 rounded mb-4 animate-pulse"></div>
+                                <div className="space-y-4">
+                                    {[1, 2, 3].map(i => (
+                                        <div key={i} className="h-12 w-full bg-gray-200 rounded animate-pulse"></div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+    }
 
     const sidebarItems = [
         { id: 'profile', label: 'Profile Details', icon: User },

@@ -7,7 +7,6 @@ import { StepProgress } from "../ui/StepProgress";
 import { Progress } from "../ui/progress";
 import { saveProfile, getProfile } from "../../api/listingService";
 import OwnerProfileForm from "./OwnerProfileForm";
-import Spinner from "../../components/common/Spinner";
 
 import {
     FaUser, FaHome, FaUtensils,
@@ -158,7 +157,14 @@ const ProfileCompletePage = () => {
     }, [user, isOwner]);
 
     if (isOwner) {
-        if (isInitialLoad) return <Spinner />;
+        if (isInitialLoad) return (
+            <div className="min-h-screen bg-muted flex items-center justify-center">
+                <div className="space-y-4 w-full max-w-md">
+                    <div className="h-8 w-48 bg-gray-200 rounded animate-pulse mx-auto"></div>
+                    <div className="h-64 bg-gray-200 rounded-xl animate-pulse"></div>
+                </div>
+            </div>
+        );
 
         return (
             <div className="min-h-screen bg-muted">
@@ -795,7 +801,14 @@ const ProfileCompletePage = () => {
         }
     };
 
-    if (isInitialLoad) return <div className="flex justify-center items-center h-screen"><Spinner /></div>;
+    if (isInitialLoad) return (
+        <div className="min-h-screen bg-muted flex items-center justify-center">
+            <div className="space-y-4 w-full max-w-md">
+                <div className="h-8 w-48 bg-gray-200 rounded animate-pulse mx-auto"></div>
+                <div className="h-64 bg-gray-200 rounded-xl animate-pulse"></div>
+            </div>
+        </div>
+    );
 
     return (
         <div className="min-h-screen bg-muted p-4 sm:p-6">

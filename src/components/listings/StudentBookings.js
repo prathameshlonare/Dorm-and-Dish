@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { getBookingsForStudent, updateBookingStatus, reviewService } from '../../api/listingService';
-import Spinner from '../common/Spinner';
 import { toast } from "sonner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../components/ui/table";
 import { Button } from "../../components/ui/button";
@@ -231,7 +230,45 @@ const CountdownTimer = ({ expiryTime, bookingId, onExpired }) => {
         setCurrentPage(1);
     }, [activeFilter, searchQuery]);
 
-    if (loading) return <Spinner />;
+    if (loading) {
+        return (
+            <div className="bg-white p-6 shadow-lg rounded-lg border border-gray-200">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+                    <div className="flex items-center gap-3">
+                        <div className="w-12 h-12 bg-gray-200 rounded-lg animate-pulse"></div>
+                        <div>
+                            <div className="h-7 w-32 bg-gray-200 rounded animate-pulse mb-1"></div>
+                            <div className="h-4 w-48 bg-gray-200 rounded animate-pulse"></div>
+                        </div>
+                    </div>
+                    <div className="h-10 w-36 bg-gray-200 rounded animate-pulse"></div>
+                </div>
+                <div className="flex flex-wrap gap-2 mb-6">
+                    {[1, 2, 3, 4, 5, 6, 7].map(i => (
+                        <div key={i} className="h-9 w-20 bg-gray-200 rounded animate-pulse"></div>
+                    ))}
+                </div>
+                <div className="space-y-4">
+                    {[1, 2, 3, 4, 5].map(i => (
+                        <div key={i} className="border rounded-xl p-4 bg-gray-50 animate-pulse">
+                            <div className="flex items-start gap-4">
+                                <div className="w-16 h-16 bg-gray-200 rounded-lg"></div>
+                                <div className="flex-1">
+                                    <div className="h-5 w-36 bg-gray-200 rounded mb-2"></div>
+                                    <div className="h-4 w-48 bg-gray-200 rounded mb-2"></div>
+                                    <div className="h-4 w-28 bg-gray-200 rounded"></div>
+                                </div>
+                            </div>
+                            <div className="flex gap-2 mt-4">
+                                <div className="h-9 flex-1 bg-gray-200 rounded"></div>
+                                <div className="h-9 w-20 bg-gray-200 rounded"></div>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        );
+    }
 
     if (error) {
         return (

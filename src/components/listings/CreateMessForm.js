@@ -15,7 +15,6 @@ import { Checkbox } from "../../components/ui/checkbox";
 import { Label } from "../../components/ui/label";
 import { cn } from "../../lib/utils";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "../../components/ui/dialog";
-import Spinner from "../common/Spinner";
 
 
 
@@ -651,7 +650,10 @@ navigate('/owner/mess');
             {/* Loading State */}
             {isLoadingData ? (
                 <div className="flex justify-center items-center min-h-[50vh]">
-                    <Spinner />
+                    <div className="space-y-4 w-full max-w-lg">
+                        <div className="h-10 w-64 bg-gray-200 rounded animate-pulse mx-auto"></div>
+                        <div className="h-80 bg-gray-200 rounded-xl animate-pulse"></div>
+                    </div>
                 </div>
             ) : (
                 <>
