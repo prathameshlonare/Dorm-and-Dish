@@ -1,11 +1,11 @@
 /**
  * Haversine distance between two lat/lng points (in km)
  */
-/* ─── CORRECTION FACTOR ─────────────────────────────────────────────────────
- * Indian urban roads are typically 1.25–1.35× longer than straight-line.
- * Using 1.3 brings haversine within ~10% of actual Google Maps road distance.
- * Applied only to haversine-sourced distances (Near Me results from backend).
- * Road distances from Google Distance Matrix (recommendations) are kept exact.
+/* ─── DISTANCE STRATEGY ──────────────────────────────────────────────────────
+ * All distances start as haversine (straight-line) from the backend.
+ * The frontend then upgrades them to Google Maps road distances via
+ * applyRoadDistances() when the Maps SDK is available.
+ * If the SDK is unavailable, displayDistance() applies a 1.3× fallback correction.
  * ─────────────────────────────────────────────────────────────────────────── */
 export function haversineDistance(lat1, lng1, lat2, lng2) {
     const toRad = (deg) => (deg * Math.PI) / 180;
@@ -26,7 +26,7 @@ export function haversineDistance(lat1, lng1, lat2, lng2) {
 /**
  * Convert a raw distance value for display.
  * - If isExact (came from Google Distance Matrix): return as-is, no ~
- * - If haversine (came from backend Near Me filter): apply 1.3× road correction
+ * - If haversine (SDK unavailable fallback): apply 1.3× road correction
  * @param {number} km - raw distance value
  * @param {boolean} isExact - true = skip correction (already a road distance)
  * @returns {number | null}
@@ -45,7 +45,6 @@ export function displayDistance(km, isExact = false) {
 export function getUserLocation() {
     return new Promise((resolve, reject) => {
         if (!navigator.geolocation) {
-            // No browser geolocation support — try IP fallback directly
             getLocationByIP().then(resolve).catch(reject);
             return;
         }
@@ -58,11 +57,9 @@ export function getUserLocation() {
                 });
             },
             (error) => {
-                // If user denied permission, reject without fallback
                 if (error.code === error.PERMISSION_DENIED) {
                     reject(new Error('Could not get your location. Please try again.'));
                 } else {
-                    // For other errors (unavailable, timeout), fall back to IP
                     getLocationByIP().then(resolve).catch(reject);
                 }
             }
@@ -70,10 +67,6 @@ export function getUserLocation() {
     });
 }
 
-/**
- * Get approximate location via IP address (city-level accuracy)
- * Uses free ip-api.com — no API key needed
- */
 async function getLocationByIP() {
     const response = await fetch('https://ipapi.co/json/');
     const data = await response.json();
@@ -83,12 +76,6 @@ async function getLocationByIP() {
     return { lat: data.latitude, lng: data.longitude };
 }
 
-/**
- * Update an array of items (rooms/messes) with accurate road distances using Google Maps Distance Matrix API
- */
-// ── Helper: extract { lat, lng } from any coordinate shape used in the project ──
-// Supports: nested location.lat/lng, nested location.lat/long,
-//           top-level lat/lng, top-level latitude/longitude
 function extractCoords(item) {
     let lat =
         item.location?.lat ??
@@ -102,12 +89,17 @@ function extractCoords(item) {
         item.longitude ??
         null;
 
-    return { 
-        lat: lat ? Number(lat) : null, 
-        lng: lng ? Number(lng) : null 
+    return {
+        lat: lat ? Number(lat) : null,
+        lng: lng ? Number(lng) : null
     };
 }
 
+/**
+ * Upgrade haversine distances to actual Google Maps road distances.
+ * Used for both Near Me results and Recommendations.
+ * Falls back to haversine × 1.3 if the Maps SDK is unavailable.
+ */
 export async function applyRoadDistances(items, originLat, originLng) {
     if (!originLat || !originLng || !items || items.length === 0) {
         return items;
@@ -116,14 +108,14 @@ export async function applyRoadDistances(items, originLat, originLng) {
     const oLat = Number(originLat);
     const oLng = Number(originLng);
 
-    // Fallback function: apply Haversine straight-line distance
     const applyHaversineFallback = (collection) => {
         return collection.map(item => {
             const { lat, lng } = extractCoords(item);
             if (lat && lng) {
                 return {
                     ...item,
-                    distance: haversineDistance(oLat, oLng, lat, lng),
+                    // Preserve existing backend distance if available, otherwise compute
+                    distance: item.distance ?? haversineDistance(oLat, oLng, lat, lng),
                     distanceIsExact: false
                 };
             }
@@ -132,14 +124,13 @@ export async function applyRoadDistances(items, originLat, originLng) {
     };
 
     if (!window.google || !window.google.maps || !window.google.maps.DistanceMatrixService) {
-        // Map SDK not ready, fallback to Haversine instantly
         return applyHaversineFallback(items);
     }
 
     const destinations = items
         .map(item => extractCoords(item))
         .filter(loc => loc.lat && loc.lng)
-        .slice(0, 25); // Google limits Distance Matrix to 25 destinations per request
+        .slice(0, 25);
 
     if (destinations.length === 0) {
         return items;
@@ -160,29 +151,27 @@ export async function applyRoadDistances(items, originLat, originLng) {
             return items.map(item => {
                 const { lat, lng } = extractCoords(item);
                 const hasLocation = lat && lng;
-                
+
                 if (hasLocation && destIndex < elements.length) {
                     const element = elements[destIndex];
                     destIndex++;
 
                     if (element.status === 'OK' && element.distance) {
-                        // distance.value is in meters → convert to km (1 decimal)
-                        // distanceIsExact = true ⟹ skip the 1.3× road-correction factor on display
                         return {
                             ...item,
                             distance: Math.round((element.distance.value / 1000) * 10) / 10,
                             distanceIsExact: true,
                         };
                     } else {
-                        // Google couldn't find a driving route for these coordinates
                         return {
                             ...item,
-                            distance: haversineDistance(oLat, oLng, lat, lng),
+                            // Preserve backend distance instead of recomputing
+                            distance: item.distance ?? haversineDistance(oLat, oLng, lat, lng),
                             distanceIsExact: false,
                         };
                     }
                 }
-                
+
                 return item;
             });
         }
@@ -190,6 +179,7 @@ export async function applyRoadDistances(items, originLat, originLng) {
         console.error('Error fetching Distance Matrix:', error);
     }
 
-    // If API failed entirely, use fallback
     return applyHaversineFallback(items);
 }
+
+

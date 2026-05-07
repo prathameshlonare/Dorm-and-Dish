@@ -276,16 +276,14 @@ export const handler = async (event) => {
         isEligible: result.isEligible !== false // Preserve eligibility flag
       };
 
-      // Add distance from college for rooms
-      if (type === "room") {
-        const collegeLat = profile.personal?.collegeLat;
-        const collegeLng = profile.personal?.collegeLng;
-        const itemLat = item.location?.lat;
-        const itemLng = item.location?.lng ?? item.location?.long;
-        if (collegeLat != null && collegeLng != null && itemLat != null && itemLng != null) {
-          const distance = haversineDistance(collegeLat, collegeLng, itemLat, itemLng);
-          enriched.distance = Math.round(distance * 10) / 10;
-        }
+      // Add distance from college for rooms and messes
+      const collegeLat = profile.personal?.collegeLat;
+      const collegeLng = profile.personal?.collegeLng;
+      const itemLat = item.location?.lat;
+      const itemLng = item.location?.lng ?? item.location?.long;
+      if (collegeLat != null && collegeLng != null && itemLat != null && itemLng != null) {
+        const distance = haversineDistance(collegeLat, collegeLng, itemLat, itemLng);
+        enriched.distance = Math.round(distance * 10) / 10;
       }
 
       return enriched;

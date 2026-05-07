@@ -101,7 +101,7 @@ const RoomCard = ({ room, showAvailability = false, recommendationScore = null, 
                         const dist = displayDistance(room.distance, room.distanceIsExact);
                         return dist !== null ? (
                             <Badge variant="outline" className="ml-1 py-0.5 px-1.5 text-xs whitespace-nowrap flex-shrink-0 text-green-700 border-green-300 mt-0.5">
-                                {!room.distanceIsExact && '~'}{dist} km
+                                ~{dist} km
                             </Badge>
                         ) : null;
                     })()}

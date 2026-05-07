@@ -309,7 +309,7 @@ const RoomsPage = ({ headerContent }) => {
     const [loadingRecommendations, setLoadingRecommendations] = useState(false);
     const [isPending, startTransition] = useTransition();
 
-    const { isLoaded: isMapLoaded } = useGoogleMaps();
+    const { isLoaded: isMapLoaded, isMapsAvailable } = useGoogleMaps();
 
     const [filters, setFilters] = useState(() => {
         const urlSearch = searchParams.get('searchQuery') || '';
@@ -432,7 +432,11 @@ const RoomsPage = ({ headerContent }) => {
             setLoading(true);
             try {
                 const results = await getRooms(memoizedFilters);
-                setRooms(results || []);
+                let roomsList = results || [];
+                if (roomsList.length > 0 && nearMeActive && filters.userLat && filters.userLng && isMapsAvailable) {
+                    roomsList = await applyRoadDistances(roomsList, filters.userLat, filters.userLng);
+                }
+                setRooms(roomsList);
             } catch (err) {
                 setError('Failed to fetch rooms. Please try again later.');
                 console.error("Error fetching rooms:", err);
@@ -442,7 +446,7 @@ const RoomsPage = ({ headerContent }) => {
         };
 
         fetchRooms();
-    }, [memoizedFilters]);
+    }, [memoizedFilters, nearMeActive, filters.userLat, filters.userLng, isMapsAvailable]);
 
     useEffect(() => {
         const fetchRecommendations = async () => {
@@ -451,21 +455,17 @@ const RoomsPage = ({ headerContent }) => {
             }
             setLoadingRecommendations(true);
             try {
-                // Fetch recommendations first
                 const recommendationsData = await getRecommendations('room', 8);
                 let recs = recommendationsData?.recommendations || [];
 
-                // Only fetch profile if we have recommendations to process
-                let profileData = null;
-                if (recs.length > 0) {
-                    profileData = await getProfile().catch(() => null);
-                }
-
-                if (recs.length > 0 && profileData) {
-                    const collegeLat = profileData?.personal?.collegeLat;
-                    const collegeLng = profileData?.personal?.collegeLng;
-                    if (collegeLat && collegeLng) {
-                        recs = await applyRoadDistances(recs, collegeLat, collegeLng);
+                if (recs.length > 0 && isMapsAvailable) {
+                    const profileData = await getProfile().catch(() => null);
+                    if (profileData) {
+                        const collegeLat = profileData?.personal?.collegeLat;
+                        const collegeLng = profileData?.personal?.collegeLng;
+                        if (collegeLat && collegeLng) {
+                            recs = await applyRoadDistances(recs, collegeLat, collegeLng);
+                        }
                     }
                 }
 
@@ -479,7 +479,7 @@ const RoomsPage = ({ headerContent }) => {
         };
 
         fetchRecommendations();
-    }, [user, isMapLoaded]);
+    }, [user, isMapLoaded, isMapsAvailable]);
 
     // Scroll handlers for recommendations
     const scrollRecommendations = useCallback((direction) => {

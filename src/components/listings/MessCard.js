@@ -115,7 +115,7 @@ const MessCard = ({ mess, recommendationScore = null, matchReasons = null }) => 
                         const dist = displayDistance(mess.distance, mess.distanceIsExact);
                         return dist !== null ? (
                             <Badge variant="outline" className="ml-1 py-0.5 px-1.5 text-xs whitespace-nowrap flex-shrink-0 text-green-700 border-green-300 mt-0.5">
-                                {!mess.distanceIsExact && '~'}{dist} km
+                                ~{dist} km
                             </Badge>
                         ) : null;
                     })()}

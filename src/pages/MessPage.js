@@ -264,7 +264,7 @@ const MessPage = ({ headerContent }) => {
     const recommendedScrollRef = useRef(null);
     const [isPending, startTransition] = useTransition();
 
-    const { isLoaded: isMapLoaded } = useGoogleMaps();
+    const { isLoaded: isMapLoaded, isMapsAvailable } = useGoogleMaps();
 
     const [filters, setFilters] = useState(() => {
         const urlSearch = searchParams.get('searchQuery') || '';
@@ -383,7 +383,11 @@ const MessPage = ({ headerContent }) => {
             try {
                 setLoading(true);
                 const results = await getMess(memoizedFilters);
-                setMesses(results || []);
+                let messesList = results || [];
+                if (messesList.length > 0 && nearMeActive && filters.userLat && filters.userLng && isMapsAvailable) {
+                    messesList = await applyRoadDistances(messesList, filters.userLat, filters.userLng);
+                }
+                setMesses(messesList);
             } catch (err) {
                 setError('Failed to fetch mess services. Please try again later.');
                 console.error("Error fetching messes:", err);
@@ -393,7 +397,7 @@ const MessPage = ({ headerContent }) => {
         };
 
         fetchMesses();
-    }, [memoizedFilters]);
+    }, [memoizedFilters, nearMeActive, filters.userLat, filters.userLng, isMapsAvailable]);
 
     // Fetch mess recommendations — only for logged-in students with completed profiles
     useEffect(() => {
@@ -401,21 +405,17 @@ const MessPage = ({ headerContent }) => {
             if (!user || user.role !== 'student' || !user.profileComplete) return;
             setLoadingRecommendations(true);
             try {
-                // Fetch recommendations first
                 const recommendationsData = await getRecommendations('mess', 8);
                 let recs = recommendationsData?.recommendations || [];
 
-                // Only fetch profile if we have recommendations to process
-                let profileData = null;
-                if (recs.length > 0) {
-                    profileData = await getProfile().catch(() => null);
-                }
-
-                if (recs.length > 0 && profileData) {
-                    const collegeLat = profileData?.personal?.collegeLat;
-                    const collegeLng = profileData?.personal?.collegeLng;
-                    if (collegeLat && collegeLng) {
-                        recs = await applyRoadDistances(recs, collegeLat, collegeLng);
+                if (recs.length > 0 && isMapsAvailable) {
+                    const profileData = await getProfile().catch(() => null);
+                    if (profileData) {
+                        const collegeLat = profileData?.personal?.collegeLat;
+                        const collegeLng = profileData?.personal?.collegeLng;
+                        if (collegeLat && collegeLng) {
+                            recs = await applyRoadDistances(recs, collegeLat, collegeLng);
+                        }
                     }
                 }
 
@@ -428,7 +428,7 @@ const MessPage = ({ headerContent }) => {
             }
         };
         fetchRecommendations();
-    }, [user, isMapLoaded]);
+    }, [user, isMapLoaded, isMapsAvailable]);
 
     // Scroll handler for recommendations carousel
     const scrollRecommendations = useCallback((direction) => {
