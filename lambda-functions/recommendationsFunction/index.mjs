@@ -43,7 +43,7 @@ function scoreRoom(room, profile) {
   let score = 0;
   const reasons = [];
 
-  // 1. Budget Match (35 points)
+  // Priority 1: Budget Match (35 points)
   const userBudget = Number(roomPref.budget);
   const roomRent = Number(room.rent);
   if (!isNaN(userBudget) && !isNaN(roomRent)) {
@@ -59,7 +59,31 @@ function scoreRoom(room, profile) {
     }
   }
 
-  // 2. Room Type Match (25 points)
+  // Priority 2: Proximity to College (10 points) - Filter > 10km
+  const collegeLat = personal?.collegeLat;
+  const collegeLng = personal?.collegeLng;
+  const roomLat = room.location?.lat;
+  const roomLng = room.location?.lng ?? room.location?.long;
+  if (collegeLat != null && collegeLng != null && roomLat != null && roomLng != null) {
+    const distance = haversineDistance(collegeLat, collegeLng, roomLat, roomLng);
+    if (distance > 10) {
+      return { score: 0, reasons: [], isEligible: false };
+    }
+    if (distance < 2) {
+      score += 10;
+      reasons.push(`Very close to your college`);
+    } else if (distance <= 5) {
+      score += 5;
+      reasons.push(`Near your college`);
+    } else if (distance <= 10) {
+      score += 2;
+      reasons.push(`Within 10km of your college`);
+    }
+  } else {
+    return { score: 0, reasons: [], isEligible: false };
+  }
+
+  // Priority 3: Room Type Match (25 points)
   const preferredRoomType = roomPref.roomType;
   const expectedRoomType = ROOM_TYPE_MAP[preferredRoomType];
   if (expectedRoomType) {
@@ -78,7 +102,7 @@ function scoreRoom(room, profile) {
     }
   }
 
-  // 3. Amenities Overlap (20 points)
+  // Priority 4: Amenities Overlap (20 points)
   const requiredAmenities = roomPref.amenities || [];
   if (requiredAmenities.length > 0) {
     const roomFacilities = (room.facilities || []).map(f => f.toLowerCase());
@@ -92,35 +116,17 @@ function scoreRoom(room, profile) {
     score += 10; // Neutral if no preferences set
   }
 
-  // 4. Gender Compatibility (15 points)
+  // Priority 5: Gender Compatibility (10 points)
   const userGender = personal?.gender;
   if (userGender && GENDER_MAP[userGender]) {
     const allowedGenders = GENDER_MAP[userGender];
     if (allowedGenders.includes(room.gender)) {
-      score += 15;
+      score += 10;
       if (room.gender === "any") {
         reasons.push("Open to all genders");
       } else {
         reasons.push(`Matches your gender preference`);
       }
-    }
-  }
-
-  // 5. Proximity to College (5 points)
-  const collegeLat = personal?.collegeLat;
-  const collegeLng = personal?.collegeLng;
-  const roomLat = room.location?.lat;
-  const roomLng = room.location?.lng ?? room.location?.long;
-  if (collegeLat != null && collegeLng != null && roomLat != null && roomLng != null) {
-    const distance = haversineDistance(collegeLat, collegeLng, roomLat, roomLng);
-    if (distance < 2) {
-      score += 5;
-      reasons.push(`Very close to your college (${distance.toFixed(1)} km)`);
-    } else if (distance < 5) {
-      score += 3;
-      reasons.push(`Near your college (${distance.toFixed(1)} km)`);
-    } else {
-      score += 1;
     }
   }
 
@@ -133,7 +139,7 @@ function scoreMess(mess, profile) {
   let score = 0;
   const reasons = [];
 
-  // 1. Distance Match & Filter (Priority 2, strictly <= 5km)
+  // Priority 1: Distance Filter (strictly <= 10km)
   const collegeLat = personal?.collegeLat;
   const collegeLng = personal?.collegeLng;
   const messLat = mess.location?.lat;
@@ -142,19 +148,21 @@ function scoreMess(mess, profile) {
   let distance = null;
   if (collegeLat != null && collegeLng != null && messLat != null && messLng != null) {
     distance = haversineDistance(collegeLat, collegeLng, messLat, messLng);
-    if (distance > 5) {
-      // Hard cap exactly at 5km
+    if (distance > 10) {
+      // Hard cap at 10km
       return { score: 0, reasons: [], isEligible: false };
     } else if (distance <= 1) {
       score += 30;
-      reasons.push(`Very close to your college (${distance.toFixed(1)} km)`);
+      reasons.push(`Very close to your college`);
     } else if (distance <= 3) {
       score += 20;
-      reasons.push(`Near your college (${distance.toFixed(1)} km)`);
-    } else if (distance <= 5) {
+      reasons.push(`Near your college`);
+    } else if (distance <= 10) {
       score += 10;
-      reasons.push(`Within 5km of your college (${distance.toFixed(1)} km)`);
+      reasons.push(`Within 10km of your college`);
     }
+  } else {
+    return { score: 0, reasons: [], isEligible: false };
   }
 
   // 2. Budget Match (Priority 1, 50 points max)
