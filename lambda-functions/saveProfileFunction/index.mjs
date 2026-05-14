@@ -2,12 +2,12 @@ import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, PutCommand, GetCommand } from "@aws-sdk/lib-dynamodb";
 import { CognitoIdentityProviderClient, AdminUpdateUserAttributesCommand } from "@aws-sdk/client-cognito-identity-provider";
 
-const dbClient = new DynamoDBClient({ region: "eu-north-1" });
+const dbClient = new DynamoDBClient({ region: process.env.AWS_REGION });
 // removeUndefinedValues option theva, to error prevent karto
 const docClient = DynamoDBDocumentClient.from(dbClient, {
     marshallOptions: { removeUndefinedValues: true },
 });
-const cognitoClient = new CognitoIdentityProviderClient({ region: "eu-north-1" });
+const cognitoClient = new CognitoIdentityProviderClient({ region: process.env.AWS_REGION });
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -23,7 +23,7 @@ export const handler = async (event) => {
   try {
     const USER_PROFILES_TABLE = process.env.TABLE_NAME || "UserProfiles"; 
     const USERS_TABLE = "Users";
-    const USER_POOL_ID = process.env.USER_POOL_ID || "eu-north-1_kel3wdfhy"; 
+    const USER_POOL_ID = process.env.USER_POOL_ID;
 
     const claims = event.requestContext?.authorizer?.claims;
     const userId = claims?.sub;

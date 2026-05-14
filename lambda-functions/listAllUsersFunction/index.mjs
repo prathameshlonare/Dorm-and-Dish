@@ -1,7 +1,7 @@
 import { CognitoIdentityProviderClient, ListUsersCommand } from "@aws-sdk/client-cognito-identity-provider";
 
-const cognitoClient = new CognitoIdentityProviderClient({ region: "eu-north-1" });
-const USER_POOL_ID = "eu-north-1_kel3wdfhy"; // Tumcha User Pool ID
+const cognitoClient = new CognitoIdentityProviderClient({ region: process.env.AWS_REGION });
+const USER_POOL_ID = process.env.USER_POOL_ID;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

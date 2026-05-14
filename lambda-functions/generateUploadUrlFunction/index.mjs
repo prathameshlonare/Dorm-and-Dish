@@ -2,8 +2,8 @@ import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { randomUUID } from "crypto";
 
-const s3Client = new S3Client({ region: "eu-north-1" });
-const BUCKET_NAME = "student-accom-images-mvp-20251006"; // TUMCHYA BUCKET CHE EXACT NAV TAKA
+const s3Client = new S3Client({ region: process.env.AWS_REGION });
+const BUCKET_NAME = process.env.BUCKET_NAME;
 
 const corsHeaders = {
     "Access-Control-Allow-Origin": "*", // Better: Specific domains tak

@@ -1,43 +1,46 @@
-# vs code
+# Editors
 .vscode
+
 # Dependencies
 /node_modules
 /.pnp
 .pnp.js
 
-# Teporary files
-temp.txt
-whiteboard.tldr
-# Testing
-/coverage
-
 # Production build
 /build
 
-### dotenv ###
+# Environment files
 .env
-
-# Miscellaneous
-.DS_Store
 .env.local
 .env.development.local
 .env.test.local
 .env.production.local
 
+# Testing
+/coverage
+
+# Logs & debug
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-#Temporary files
-.kilocodemodes
-prd.md 
-Project_FileStructure.txt
-README.md 
 # Lockfiles
 package-lock.json
 yarn.lock
 
-# Skills
+# Temp & artifacts
+temp.txt
+whiteboard.tldr
+.kilocodemodes
+Project_FileStructure.txt
+test_output.txt
+test_payload.json
+*.pdf
+
+# AI / CLI tooling config
 .agents
 skills-lock.json
 .kilo
+
+# OS
+.DS_Store

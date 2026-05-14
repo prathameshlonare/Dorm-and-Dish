@@ -2,11 +2,11 @@ import { CognitoIdentityProviderClient, ListUsersCommand } from "@aws-sdk/client
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, ScanCommand } from "@aws-sdk/lib-dynamodb";
 
-const cognitoClient = new CognitoIdentityProviderClient({ region: "eu-north-1" });
-const dbClient = new DynamoDBClient({ region: "eu-north-1" });
+const cognitoClient = new CognitoIdentityProviderClient({ region: process.env.AWS_REGION });
+const dbClient = new DynamoDBClient({ region: process.env.AWS_REGION });
 const docClient = DynamoDBDocumentClient.from(dbClient);
 
-const USER_POOL_ID = "eu-north-1_kel3wdfhy"; 
+const USER_POOL_ID = process.env.USER_POOL_ID;
 const ROOMS_TABLE_NAME = "Rooms";
 const MESS_TABLE_NAME = "Mess";
 const BOOKINGS_TABLE_NAME = "Bookings";
