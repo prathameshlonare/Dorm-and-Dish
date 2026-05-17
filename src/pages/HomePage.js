@@ -523,9 +523,9 @@ const HomePage = () => {
                         </p>
                     </motion.div>
 
-                     {rooms.length > 0 ? (
-                         <div className="relative">
-                             {/* Scroll buttons */}
+                    {rooms.length > 0 ? (
+                        <div className="relative">
+                            {/* Scroll buttons */}
                             <div className="absolute -top-4 right-0 flex space-x-2 z-10">
                                 <button
                                     onClick={() => {
@@ -848,7 +848,7 @@ const HomePage = () => {
                                     </motion.div>
                                 ))}
                             </div>
-                </div>
+                        </div>
                     ) : (
                         <motion.div
                             initial={{ opacity: 0 }}
