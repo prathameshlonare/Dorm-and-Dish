@@ -1,11 +1,11 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, ScanCommand } from "@aws-sdk/lib-dynamodb";
 
-const client = new DynamoDBClient({ region: "eu-north-1" });
+const client = new DynamoDBClient({ region: process.env.AWS_REGION || "eu-north-1" });
 const docClient = DynamoDBDocumentClient.from(client);
 
 const corsHeaders = {
-    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Origin": process.env.ALLOWED_ORIGIN || "*",
     "Access-Control-Allow-Headers": "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token",
     "Access-Control-Allow-Methods": "OPTIONS,GET"
 };
@@ -34,8 +34,8 @@ export const handler = async (event) => {
         }
 
         const [roomsResponse, messResponse] = await Promise.all([
-            docClient.send(new ScanCommand({ TableName: "Rooms" })),
-            docClient.send(new ScanCommand({ TableName: "Mess" }))
+            docClient.send(new ScanCommand({ TableName: process.env.ROOMS_TABLE || "Rooms" })),
+            docClient.send(new ScanCommand({ TableName: process.env.MESS_TABLE || "Mess" }))
         ]);
 
         const rooms = roomsResponse.Items || [];
@@ -76,7 +76,7 @@ export const handler = async (event) => {
         return {
             statusCode: 500,
             headers: corsHeaders,
-            body: JSON.stringify({ message: "Error fetching listings breakdown", error: error.message })
+            body: JSON.stringify({ message: "Error fetching listings breakdown" })
         };
     }
 };

@@ -2,18 +2,18 @@ import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, PutCommand } from "@aws-sdk/lib-dynamodb";
 import { randomUUID } from "crypto";
 
-const client = new DynamoDBClient({ region: "eu-north-1" });
+const client = new DynamoDBClient({ region: process.env.AWS_REGION || "eu-north-1" });
 const docClient = DynamoDBDocumentClient.from(client);
 
 // Define CORS headers centrally
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": process.env.ALLOWED_ORIGIN || "*",
   "Access-Control-Allow-Headers": "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token",
   "Access-Control-Allow-Methods": "OPTIONS,POST"
 };
 
 export const handler = async (event) => {
-  console.log("Received event:", JSON.stringify(event, null, 2));
+  console.log("Handler invoked:", event.requestContext?.httpMethod || event.httpMethod, event.requestContext?.resourcePath || event.path);
 
   // Handle preflight OPTIONS request
   if (event.httpMethod === 'OPTIONS') {
@@ -61,7 +61,7 @@ export const handler = async (event) => {
     const bookingStatus = isMess ? 'confirmed' : 'pending';
 
     const params = {
-      TableName: "Bookings",
+      TableName: process.env.BOOKINGS_TABLE || "Bookings",
       Item: {
         booking_id: bookingId,
         user_id: userId,
@@ -95,7 +95,7 @@ export const handler = async (event) => {
     return {
       statusCode: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
-      body: JSON.stringify({ message: "Error creating booking.", error: error.message }),
+      body: JSON.stringify({ message: "Error creating booking." }),
     };
   }
 };

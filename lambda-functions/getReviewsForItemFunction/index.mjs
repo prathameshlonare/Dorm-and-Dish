@@ -5,10 +5,10 @@ const client = new DynamoDBClient({});
 const docClient = DynamoDBDocumentClient.from(client);
 
 export const handler = async (event) => {
-    console.log("Event:", JSON.stringify(event, null, 2));
+    console.log("Handler invoked:", event.requestContext?.httpMethod || event.httpMethod, event.requestContext?.resourcePath || event.path);
 
     const headers = {
-        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Origin": process.env.ALLOWED_ORIGIN || "*",
         "Access-Control-Allow-Headers": "Content-Type,Authorization",
         "Access-Control-Allow-Methods": "OPTIONS,GET"
     };
@@ -31,7 +31,7 @@ export const handler = async (event) => {
         let summary = null;
         try {
             const summaryResponse = await docClient.send(new GetCommand({
-                TableName: "ListingRatings",
+                TableName: process.env.LISTING_RATINGS_TABLE || "ListingRatings",
                 Key: { item_id: itemId }
             }));
             summary = summaryResponse.Item || null;
@@ -42,7 +42,7 @@ export const handler = async (event) => {
 
         // 2. Fetch Reviews from GSI1
         const queryParams = {
-            TableName: "Reviews",
+            TableName: process.env.REVIEWS_TABLE || "Reviews",
             IndexName: "item_id-index",
             KeyConditionExpression: "item_id = :item_id",
             ExpressionAttributeValues: {
@@ -80,7 +80,7 @@ export const handler = async (event) => {
         return {
             statusCode: 500,
             headers,
-            body: JSON.stringify({ message: "Internal server error", error: error.message })
+            body: JSON.stringify({ message: "Internal server error" })
         };
     }
 };

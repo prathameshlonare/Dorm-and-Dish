@@ -10,22 +10,20 @@ import { DatePicker } from '../ui/date-picker';
 
 const PaymentModal = ({ isOpen, onClose, booking, onSuccess }) => {
     const [loading, setLoading] = useState(false);
-    const [cardNumber, setCardNumber] = useState('');
-    const [expiry, setExpiry] = useState('');
-    const [cvv, setCvv] = useState('');
     const [name, setName] = useState('');
     const [moveInDate, setMoveInDate] = useState(null);
+    const [confirmedDemo, setConfirmedDemo] = useState(false);
 
     const handlePayment = async (e) => {
         e.preventDefault();
-        
-        if (!cardNumber || !expiry || !cvv || !name) {
-            toast.error("Please fill in all card details");
+
+        if (!confirmedDemo) {
+            toast.error("Please confirm this is a demo payment");
             return;
         }
 
         setLoading(true);
-        
+
         try {
             await confirmPayment(booking.booking_id, 'card');
             toast.success("Payment successful! Your booking is confirmed.");
@@ -39,11 +37,9 @@ const PaymentModal = ({ isOpen, onClose, booking, onSuccess }) => {
     };
 
     const handleClose = () => {
-        setCardNumber('');
-        setExpiry('');
-        setCvv('');
         setName('');
         setMoveInDate(null);
+        setConfirmedDemo(false);
         onClose();
     };
 
@@ -81,50 +77,27 @@ const PaymentModal = ({ isOpen, onClose, booking, onSuccess }) => {
                         />
                     </div>
 
-                    <div className="space-y-2">
-                        <Label htmlFor="cardNumber">Card Number</Label>
-                        <Input
-                            id="cardNumber"
-                            placeholder="1234 5678 9012 3456"
-                            value={cardNumber}
-                            onChange={(e) => {
-                                const value = e.target.value.replace(/\D/g, '').slice(0, 16);
-                                setCardNumber(value.replace(/(\d{4})/g, '$1 ').trim());
-                            }}
+                    <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+                        <div className="flex items-start gap-3">
+                            <Lock className="h-5 w-5 text-amber-600 mt-0.5" />
+                            <div>
+                                <p className="font-medium text-amber-800 text-sm">Demo Payment</p>
+                                <p className="text-xs text-amber-600 mt-1">Demo Mode - No real payment will be processed. This is a simulated transaction for testing purposes.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="flex items-start gap-2">
+                        <input
+                            type="checkbox"
+                            id="confirmDemo"
+                            checked={confirmedDemo}
+                            onChange={(e) => setConfirmedDemo(e.target.checked)}
+                            className="mt-1 h-4 w-4 rounded border-gray-300 text-green-600 focus:ring-green-500"
                         />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                            <Label htmlFor="expiry">Expiry Date</Label>
-                            <Input
-                                id="expiry"
-                                placeholder="MM/YY"
-                                value={expiry}
-                                onChange={(e) => {
-                                    let value = e.target.value.replace(/\D/g, '').slice(0, 4);
-                                    if (value.length >= 2) {
-                                        value = value.slice(0, 2) + '/' + value.slice(2);
-                                    }
-                                    setExpiry(value);
-                                }}
-                            />
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="cvv">CVV</Label>
-                            <Input
-                                id="cvv"
-                                type="password"
-                                placeholder="123"
-                                value={cvv}
-                                onChange={(e) => setCvv(e.target.value.replace(/\D/g, '').slice(0, 3))}
-                            />
-                        </div>
-                    </div>
-
-                    <div className="flex items-center gap-2 text-xs text-gray-500 mt-2">
-                        <Lock className="h-3 w-3" />
-                        <span>Your payment information is secure (Demo Mode)</span>
+                        <Label htmlFor="confirmDemo" className="text-sm text-gray-600 cursor-pointer">
+                            I confirm this is a demo payment
+                        </Label>
                     </div>
 
                     <div className="bg-green-50 p-3 rounded-lg mt-4">

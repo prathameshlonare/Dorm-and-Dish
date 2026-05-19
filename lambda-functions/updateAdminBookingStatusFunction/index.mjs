@@ -1,11 +1,11 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, UpdateCommand, GetCommand } from "@aws-sdk/lib-dynamodb";
 
-const client = new DynamoDBClient({ region: "eu-north-1" });
+const client = new DynamoDBClient({ region: process.env.AWS_REGION || "eu-north-1" });
 const docClient = DynamoDBDocumentClient.from(client);
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": process.env.ALLOWED_ORIGIN || "*",
   "Access-Control-Allow-Headers": "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token",
   "Access-Control-Allow-Methods": "OPTIONS,PUT"
 };
@@ -55,7 +55,7 @@ export const handler = async (event) => {
 
     // 4. Update DynamoDB
     const params = {
-      TableName: "Bookings",
+      TableName: process.env.BOOKINGS_TABLE || "Bookings",
       Key: { booking_id: bookingId },
       UpdateExpression: "set #st = :s",
       ExpressionAttributeNames: { "#st": "status" },
@@ -80,7 +80,7 @@ export const handler = async (event) => {
     return {
       statusCode: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
-      body: JSON.stringify({ message: "Internal Server Error", error: error.message }),
+      body: JSON.stringify({ message: "Internal Server Error" }),
     };
   }
 };

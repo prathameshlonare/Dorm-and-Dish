@@ -22,8 +22,7 @@ export const AuthProvider = ({ children }) => {
         try {
             // First, check if we have an authenticated session
             const userSession = await fetchAuthSession();
-            const isAuthenticated = userSession?.tokens?.idToken &&
-                userSession?.tokens?.idToken?.toString()?.startsWith('eyJ');
+            const isAuthenticated = !!userSession?.tokens?.idToken;
 
             if (!isAuthenticated) {
                 setUser(null);

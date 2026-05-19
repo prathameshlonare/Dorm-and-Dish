@@ -1,11 +1,11 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, ScanCommand, GetCommand } from "@aws-sdk/lib-dynamodb";
 
-const client = new DynamoDBClient({ region: "eu-north-1" });
+const client = new DynamoDBClient({ region: process.env.AWS_REGION || "eu-north-1" });
 const docClient = DynamoDBDocumentClient.from(client);
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": process.env.ALLOWED_ORIGIN || "*",
   "Access-Control-Allow-Headers": "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token",
   "Access-Control-Allow-Methods": "OPTIONS,GET"
 };
@@ -26,7 +26,7 @@ export const handler = async (event) => {
     }
 
     // Get all bookings
-    const bookingsData = await docClient.send(new ScanCommand({ TableName: "Bookings" }));
+    const bookingsData = await docClient.send(new ScanCommand({ TableName: process.env.BOOKINGS_TABLE || "Bookings" }));
     const bookings = bookingsData.Items || [];
 
     if (bookings.length === 0) {
@@ -42,7 +42,7 @@ export const handler = async (event) => {
     if (roomBookings.length > 0) {
       const roomKeys = roomBookings.map(b => ({ room_id: b.item_id }));
       const roomResponse = await docClient.send(new ScanCommand({ 
-        TableName: "Rooms",
+        TableName: process.env.ROOMS_TABLE || "Rooms",
         FilterExpression: `room_id IN (${roomKeys.map((_, i) => `:id${i}`).join(', ')})`,
         ExpressionAttributeValues: roomKeys.reduce((acc, k, i) => ({ ...acc, [`:id${i}`]: k.room_id }), {})
       }));
@@ -54,7 +54,7 @@ export const handler = async (event) => {
     if (messBookings.length > 0) {
       const messKeys = messBookings.map(b => ({ mess_id: b.item_id }));
       const messResponse = await docClient.send(new ScanCommand({
-        TableName: "Mess",
+        TableName: process.env.MESS_TABLE || "Mess",
         FilterExpression: `mess_id IN (${messKeys.map((_, i) => `:id${i}`).join(', ')})`,
         ExpressionAttributeValues: messKeys.reduce((acc, k, i) => ({ ...acc, [`:id${i}`]: k.mess_id }), {})
       }));
@@ -69,7 +69,7 @@ export const handler = async (event) => {
     for (const userId of uniqueUserIds) {
       try {
         const { Item: user } = await docClient.send(new GetCommand({
-          TableName: "Users",
+          TableName: process.env.USERS_TABLE || "Users",
           Key: { user_id: userId }
         }));
         

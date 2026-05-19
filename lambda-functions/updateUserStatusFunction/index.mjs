@@ -9,7 +9,7 @@ const docClient = DynamoDBDocumentClient.from(dynamoClient);
 const USER_POOL_ID = process.env.USER_POOL_ID;
 
 const corsHeaders = {
-    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Origin": process.env.ALLOWED_ORIGIN || "*",
     "Access-Control-Allow-Headers": "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token",
     "Access-Control-Allow-Methods": "PUT,OPTIONS"
 };
@@ -73,7 +73,7 @@ export const handler = async (event) => {
         return { 
             statusCode: 500, 
             headers: { ...corsHeaders, "Content-Type": "application/json" },
-            body: JSON.stringify({ message: "An error occurred.", error: error.message }) 
+            body: JSON.stringify({ message: "An error occurred." }) 
         };
     }
 };

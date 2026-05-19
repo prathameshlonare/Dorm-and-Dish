@@ -4,12 +4,18 @@ import { DynamoDBDocumentClient, PutCommand, GetCommand, UpdateCommand, QueryCom
 const client = new DynamoDBClient({});
 const docClient = DynamoDBDocumentClient.from(client);
 
+// Sanitize text input - strip HTML tags to prevent XSS
+const sanitizeHtml = (str) => {
+  if (!str) return '';
+  return str.replace(/<[^>]*>/g, '').trim();
+};
+
 export const handler = async (event) => {
-    console.log("Event:", JSON.stringify(event, null, 2));
+    console.log("Handler invoked:", event.requestContext?.httpMethod || event.httpMethod, event.requestContext?.resourcePath || event.path);
 
     // CORS Headers
     const headers = {
-        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Origin": process.env.ALLOWED_ORIGIN || "*",
         "Access-Control-Allow-Headers": "Content-Type,Authorization",
         "Access-Control-Allow-Methods": "OPTIONS,POST"
     };
@@ -38,29 +44,31 @@ export const handler = async (event) => {
         const { item_id, item_type, booking_id, rating, criteria, text } = body;
 
         // Basic validation
-        if (!item_id || !item_type || !booking_id || !rating || !criteria) {
+        if (!item_id || !item_type || !booking_id || rating === undefined || !criteria) {
             return { statusCode: 400, headers, body: JSON.stringify({ message: "Missing required fields" }) };
         }
 
-        // Validate rating values
-        if (rating < 1 || rating > 5) {
-            return { statusCode: 400, headers, body: JSON.stringify({ message: "Rating must be between 1 and 5" }) };
+        // Validate rating range
+        if (typeof rating !== 'number' || rating < 1 || rating > 5) {
+            return { statusCode: 400, headers, body: JSON.stringify({ message: "Rating must be a number between 1 and 5." }) };
         }
 
         const criteriaKeys = ['cleanliness', 'accuracy', 'communication', 'location', 'value'];
         for (const key of criteriaKeys) {
-            if (criteria[key] === undefined || criteria[key] < 1 || criteria[key] > 5) {
-                return { statusCode: 400, headers, body: JSON.stringify({ message: `Criteria ${key} must be between 1 and 5` }) };
+            if (criteria[key] === undefined || typeof criteria[key] !== 'number' || criteria[key] < 1 || criteria[key] > 5) {
+                return { statusCode: 400, headers, body: JSON.stringify({ message: `Criteria ${key} must be a number between 1 and 5` }) };
             }
         }
 
-        if (text && (text.length < 20 || text.length > 1000)) {
-            return { statusCode: 400, headers, body: JSON.stringify({ message: "Review text must be between 20 and 1000 characters" }) };
+        // Sanitize and validate text
+        const sanitizedText = sanitizeHtml(text);
+        if (sanitizedText.length > 2000) {
+            return { statusCode: 400, headers, body: JSON.stringify({ message: "Review text must not exceed 2000 characters." }) };
         }
 
         // 3. Verify booking exists and is completed
         const bookingResponse = await docClient.send(new GetCommand({
-            TableName: "Bookings",
+            TableName: process.env.BOOKINGS_TABLE || "Bookings",
             Key: { booking_id: booking_id }
         }));
 
@@ -102,7 +110,7 @@ export const handler = async (event) => {
                 location: Number(criteria.location),
                 value: Number(criteria.value)
             },
-            text: text || "",
+            text: sanitizedText,
             created_at: timestamp,
             edited: false,
             helpful_count: 0,
@@ -113,7 +121,7 @@ export const handler = async (event) => {
         // Using condition expression to prevent overwriting an existing review for this booking
         try {
             await docClient.send(new PutCommand({
-                TableName: "Reviews",
+                TableName: process.env.REVIEWS_TABLE || "Reviews",
                 Item: reviewItem,
                 ConditionExpression: "attribute_not_exists(review_id)"
             }));
@@ -138,7 +146,7 @@ export const handler = async (event) => {
         return {
             statusCode: 500,
             headers,
-            body: JSON.stringify({ message: "Internal server error", error: error.message })
+            body: JSON.stringify({ message: "Internal server error" })
         };
     }
 };

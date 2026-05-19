@@ -1,11 +1,11 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, ScanCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 
-const client = new DynamoDBClient({ region: "eu-north-1" });
+const client = new DynamoDBClient({ region: process.env.AWS_REGION || "eu-north-1" });
 const docClient = DynamoDBDocumentClient.from(client);
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": process.env.ALLOWED_ORIGIN || "*",
   "Access-Control-Allow-Headers": "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token",
   "Access-Control-Allow-Methods": "OPTIONS,GET"
 };
@@ -245,7 +245,7 @@ export const handler = async (event) => {
 
     // 1. Get user profile
     const profileParams = {
-      TableName: "UserProfiles",
+      TableName: process.env.USER_PROFILES_TABLE || "UserProfiles",
       KeyConditionExpression: "user_id = :uid",
       ExpressionAttributeValues: { ":uid": userId }
     };
@@ -264,7 +264,7 @@ export const handler = async (event) => {
     }
 
     // 2. Scan listings
-    const tableName = type === "room" ? "Rooms" : "Mess";
+    const tableName = type === "room" ? (process.env.ROOMS_TABLE || "Rooms") : (process.env.MESS_TABLE || "Mess");
     const scanParams = {
       TableName: tableName,
       FilterExpression: "#st = :status AND (#av = :avail OR attribute_not_exists(#av))",
@@ -317,7 +317,7 @@ export const handler = async (event) => {
     return {
       statusCode: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
-      body: JSON.stringify({ message: "An error occurred.", error: error.message })
+      body: JSON.stringify({ message: "An error occurred." })
     };
   }
 };

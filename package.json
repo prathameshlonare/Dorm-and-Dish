@@ -2,6 +2,10 @@
   "name": "mvp",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
   "dependencies": {
     "@aws-amplify/api": "^6.3.21",
     "@aws-amplify/auth": "^6.17.1",

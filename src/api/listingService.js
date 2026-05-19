@@ -38,7 +38,7 @@ async function apiRequest(httpMethod, path, body = null, requireAuth = true, ret
             method: httpMethod,
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': token,
+                'Authorization': `Bearer ${token}`,
             },
         };
 

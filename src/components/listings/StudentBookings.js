@@ -13,6 +13,108 @@ import PaymentModal from './PaymentModal';
 import Pagination from '../ui/Pagination';
 import ReviewForm from './ReviewForm';
 
+const StatusBadge = ({ status }) => {
+    const statusLower = status ? status.toLowerCase() : 'unknown';
+    let bgColor = "";
+    let textColor = "";
+    let icon = null;
+    let displayText = status;
+
+    if (statusLower === 'pending') {
+        bgColor = "bg-yellow-100";
+        textColor = "text-yellow-800";
+        icon = <Clock className="h-3 w-3 mr-1" />;
+        displayText = "Pending";
+    } else if (statusLower === 'approved_by_owner') {
+        bgColor = "bg-blue-100";
+        textColor = "text-blue-800";
+        icon = <Check className="h-3 w-3 mr-1" />;
+        displayText = "Approved";
+    } else if (statusLower === 'confirmed') {
+        bgColor = "bg-green-100";
+        textColor = "text-green-800";
+        icon = <Check className="h-3 w-3 mr-1" />;
+        displayText = "Confirmed";
+    } else if (statusLower === 'cancelled') {
+        bgColor = "bg-red-100";
+        textColor = "text-red-800";
+        icon = <X className="h-3 w-3 mr-1" />;
+        displayText = "Cancelled";
+    } else if (statusLower === 'rejected') {
+        bgColor = "bg-red-100";
+        textColor = "text-red-800";
+        icon = <X className="h-3 w-3 mr-1" />;
+        displayText = "Rejected";
+    } else if (statusLower === 'expired') {
+        bgColor = "bg-gray-100";
+        textColor = "text-gray-800";
+        icon = <AlertCircle className="h-3 w-3 mr-1" />;
+        displayText = "Expired";
+    }
+
+    return (
+        <Badge className={`flex items-center py-1 px-2 text-xs font-medium ${bgColor} ${textColor}`}>
+            {icon}
+            {displayText}
+        </Badge>
+    );
+};
+
+const CountdownTimer = ({ expiryTime, bookingId, onExpired }) => {
+    const [timeLeft, setTimeLeft] = useState({ hours: 0, minutes: 0 });
+    const onExpiredRef = useRef(onExpired);
+    onExpiredRef.current = onExpired;
+
+    useEffect(() => {
+        if (!expiryTime) {
+            setTimeLeft({ hours: 0, minutes: 0 });
+            return;
+        }
+
+        const calculateTimeLeft = () => {
+            const difference = new Date(expiryTime) - new Date();
+            let timeLeft = {};
+
+            if (difference > 0) {
+                timeLeft = {
+                    hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
+                    minutes: Math.floor((difference / 1000 / 60) % 60),
+                };
+            } else {
+                timeLeft = {
+                    hours: 0,
+                    minutes: 0,
+                };
+            }
+            return timeLeft;
+        };
+
+        const timer = setInterval(() => {
+            const newTimeLeft = calculateTimeLeft();
+            setTimeLeft(newTimeLeft);
+            if (newTimeLeft.hours <= 0 && newTimeLeft.minutes <= 0) {
+                clearInterval(timer);
+                onExpiredRef.current(bookingId);
+            }
+        }, 1000);
+
+        return () => clearInterval(timer);
+    }, [expiryTime, bookingId]);
+
+    const { hours, minutes } = timeLeft;
+    const isExpired = hours <= 0 && minutes <= 0;
+    if (isExpired) return null;
+
+    return (
+        <div className="text-xs mt-1 flex items-center">
+            <Clock className="h-3 w-3 mr-1 text-amber-600" />
+            <span className="font-medium text-amber-700">
+                {hours}h {minutes}m left
+            </span>
+        </div>
+    );
+};
+
 const StudentBookings = () => {
     const navigate = useNavigate();
     const [bookings, setBookings] = useState([]);
@@ -57,7 +159,6 @@ const StudentBookings = () => {
         setBookings(updatedBookings);
 
         try {
-            // In real app, pass cancellationReason to backend
             await updateBookingStatus(bookingId, 'cancelled', cancellationReason);
             toast.success(`Booking ${bookingId.substring(0, 8)}... has been cancelled.`);
             setOpenCancel(null);
@@ -66,108 +167,6 @@ const StudentBookings = () => {
             toast.error(err.message || 'Failed to cancel booking.');
             fetchBookings();
         }
-    };
-
-    const StatusBadge = ({ status }) => {
-        const statusLower = status ? status.toLowerCase() : 'unknown';
-        let bgColor = "";
-        let textColor = "";
-        let icon = null;
-        let displayText = status;
-
-        if (statusLower === 'pending') {
-            bgColor = "bg-yellow-100";
-            textColor = "text-yellow-800";
-            icon = <Clock className="h-3 w-3 mr-1" />;
-            displayText = "Pending";
-        } else if (statusLower === 'approved_by_owner') {
-            bgColor = "bg-blue-100";
-            textColor = "text-blue-800";
-            icon = <Check className="h-3 w-3 mr-1" />;
-            displayText = "Approved";
-        } else if (statusLower === 'confirmed') {
-            bgColor = "bg-green-100";
-            textColor = "text-green-800";
-            icon = <Check className="h-3 w-3 mr-1" />;
-            displayText = "Confirmed";
-        } else if (statusLower === 'cancelled') {
-            bgColor = "bg-red-100";
-            textColor = "text-red-800";
-            icon = <X className="h-3 w-3 mr-1" />;
-            displayText = "Cancelled";
-        } else if (statusLower === 'rejected') {
-            bgColor = "bg-red-100";
-            textColor = "text-red-800";
-            icon = <X className="h-3 w-3 mr-1" />;
-            displayText = "Rejected";
-        } else if (statusLower === 'expired') {
-            bgColor = "bg-gray-100";
-            textColor = "text-gray-800";
-            icon = <AlertCircle className="h-3 w-3 mr-1" />;
-            displayText = "Expired";
-        }
-
-        return (
-            <Badge className={`flex items-center py-1 px-2 text-xs font-medium ${bgColor} ${textColor}`}>
-                {icon}
-                {displayText}
-            </Badge>
-        );
-    };
-
-const CountdownTimer = ({ expiryTime, bookingId, onExpired }) => {
-  const [timeLeft, setTimeLeft] = useState({ hours: 0, minutes: 0 });
-  const onExpiredRef = useRef(onExpired);
-  onExpiredRef.current = onExpired;
-
-  useEffect(() => {
-    if (!expiryTime) {
-      setTimeLeft({ hours: 0, minutes: 0 });
-      return;
-    }
-
-    const calculateTimeLeft = () => {
-      const difference = new Date(expiryTime) - new Date();
-      let timeLeft = {};
-
-      if (difference > 0) {
-        timeLeft = {
-          hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
-          minutes: Math.floor((difference / 1000 / 60) % 60),
-        };
-      } else {
-        timeLeft = {
-          hours: 0,
-          minutes: 0,
-        };
-      }
-      return timeLeft;
-    };
-
-    const timer = setInterval(() => {
-      const newTimeLeft = calculateTimeLeft();
-      setTimeLeft(newTimeLeft);
-      if (newTimeLeft.hours <= 0 && newTimeLeft.minutes <= 0) {
-        clearInterval(timer);
-        onExpiredRef.current(bookingId);
-      }
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, [expiryTime, bookingId]);
-
-  const { hours, minutes } = timeLeft;
-  const isExpired = hours <= 0 && minutes <= 0;
-  if (isExpired) return null;
-
-        return (
-            <div className="text-xs mt-1 flex items-center">
-                <Clock className="h-3 w-3 mr-1 text-amber-600" />
-                <span className="font-medium text-amber-700">
-                    {hours}h {minutes}m left
-                </span>
-            </div>
-        );
     };
 
     const filteredBookings = (bookings || []).filter(booking => {
@@ -358,9 +357,9 @@ const CountdownTimer = ({ expiryTime, bookingId, onExpired }) => {
                 </TableHeader>
                 <TableBody>
                     {paginatedBookings && paginatedBookings.length > 0 ? (
-                        paginatedBookings.map(booking => (
+                        paginatedBookings.map((booking, index) => (
                             <TableRow
-                                key={booking?.booking_id || Math.random()}
+                                key={booking?.booking_id || index}
                                 className={cn(
                                     "transition-all border-l-4",
                                     booking?.status?.toLowerCase() === 'pending' && "border-amber-400 bg-amber-50",

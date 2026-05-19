@@ -14,6 +14,113 @@ import { Clock, Check, X, MessageSquare, AlertCircle, User, MoreVertical, Calend
 import { cn } from "../../lib/utils";
 import Pagination from '../ui/Pagination';
 
+const StatusBadge = ({ status }) => {
+    const statusLower = status ? status.toLowerCase() : 'unknown';
+    let variant = "secondary";
+    let icon = null;
+    let displayText = status;
+
+    if (statusLower === 'pending') {
+        variant = "warning";
+        icon = <Clock className="h-3 w-3 mr-1" />;
+    } else if (statusLower === 'approved_by_owner') {
+        variant = "default";
+        icon = <Check className="h-3 w-3 mr-1" />;
+        displayText = "Approved - Awaiting Payment";
+    } else if (statusLower === 'confirmed') {
+        variant = "success";
+        icon = <Check className="h-3 w-3 mr-1" />;
+        displayText = "Confirmed & Paid";
+    } else if (statusLower === 'cancelled' || statusLower === 'rejected') {
+        variant = "destructive";
+        icon = <X className="h-3 w-3 mr-1" />;
+        displayText = statusLower === 'rejected' ? "Rejected" : "Cancelled";
+    } else if (statusLower === 'expired') {
+        variant = "outline";
+        icon = <AlertCircle className="h-3 w-3 mr-1" />;
+        displayText = "Expired";
+    }
+
+    return (
+        <Badge variant={variant} className="flex items-center py-1 px-2 text-xs font-medium">
+            {icon}
+            {displayText}
+        </Badge>
+    );
+};
+
+const CountdownTimer = ({ expiryTime }) => {
+    const calculateTimeLeft = useCallback(() => {
+        if (!expiryTime) return { hours: 0, minutes: 0 };
+        const difference = new Date(expiryTime) - new Date();
+        let timeLeft = {};
+
+        if (difference > 0) {
+            timeLeft = {
+                hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
+                minutes: Math.floor((difference / 1000 / 60) % 60),
+            };
+        } else {
+            timeLeft = { hours: 0, minutes: 0 };
+        }
+
+        return timeLeft;
+    }, [expiryTime]);
+
+    const [timeLeft, setTimeLeft] = useState(calculateTimeLeft());
+
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setTimeLeft(calculateTimeLeft());
+        }, 1000);
+
+        return () => clearTimeout(timer);
+    }, [expiryTime, calculateTimeLeft]);
+
+    const { hours, minutes } = timeLeft;
+    const isExpired = hours <= 0 && minutes <= 0;
+
+    if (isExpired) return null;
+
+    return (
+        <div className="text-xs mt-1 flex items-center">
+            <Clock className="h-3 w-3 mr-1 text-amber-600" />
+            <span className="font-medium text-amber-700">
+                {hours}h {minutes}m left
+            </span>
+        </div>
+    );
+};
+
+const ActionMenu = ({ booking, onApprove, onReject }) => (
+    <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+            <Button variant="ghost" className="h-8 w-8 p-0">
+                <span className="sr-only">Open menu</span>
+                <MoreVertical className="h-4 w-4" />
+            </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+            {booking.status === 'pending' && (
+                <>
+                    <DropdownMenuItem onClick={() => onApprove(booking.booking_id)}>
+                        <Check className="mr-2 h-4 w-4 text-green-500" />
+                        Approve for Payment
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => onReject(booking.booking_id)} className="text-red-600 focus:text-red-600">
+                        <X className="mr-2 h-4 w-4 text-red-500" />
+                        Reject Booking
+                    </DropdownMenuItem>
+                </>
+            )}
+            <DropdownMenuItem>
+                <MessageSquare className="mr-2 h-4 w-4 text-blue-500" />
+                Contact Student
+            </DropdownMenuItem>
+        </DropdownMenuContent>
+    </DropdownMenu>
+);
+
 const OwnerBookings = () => {
     const navigate = useNavigate();
     const [bookings, setBookings] = useState([]);
@@ -48,7 +155,6 @@ const OwnerBookings = () => {
         const booking = bookings.find(b => b.booking_id === bookingId);
         if (!booking) return;
 
-        // Optimistic UI update
         const updatedBookings = bookings.map(b =>
             b.booking_id === bookingId ? { ...b, status: status } : b
         );
@@ -60,118 +166,17 @@ const OwnerBookings = () => {
             if (openReject === bookingId) setOpenReject(null);
         } catch (err) {
             toast.error(err.message || 'Failed to update booking status.');
-            // Revert UI change if API call fails
             fetchBookings();
         }
     };
 
-    const StatusBadge = ({ status }) => {
-        const statusLower = status ? status.toLowerCase() : 'unknown';
-        let variant = "secondary";
-        let icon = null;
-        let displayText = status;
+    const handleApprove = useCallback((bookingId) => {
+        handleUpdateStatus(bookingId, 'approved_by_owner');
+    }, [handleUpdateStatus]);
 
-        if (statusLower === 'pending') {
-            variant = "warning";
-            icon = <Clock className="h-3 w-3 mr-1" />;
-        } else if (statusLower === 'approved_by_owner') {
-            variant = "default";
-            icon = <Check className="h-3 w-3 mr-1" />;
-            displayText = "Approved - Awaiting Payment";
-        } else if (statusLower === 'confirmed') {
-            variant = "success";
-            icon = <Check className="h-3 w-3 mr-1" />;
-            displayText = "Confirmed & Paid";
-        } else if (statusLower === 'cancelled' || statusLower === 'rejected') {
-            variant = "destructive";
-            icon = <X className="h-3 w-3 mr-1" />;
-            displayText = statusLower === 'rejected' ? "Rejected" : "Cancelled";
-        } else if (statusLower === 'expired') {
-            variant = "outline";
-            icon = <AlertCircle className="h-3 w-3 mr-1" />;
-            displayText = "Expired";
-        }
-
-        return (
-            <Badge variant={variant} className="flex items-center py-1 px-2 text-xs font-medium">
-                {icon}
-                {displayText}
-            </Badge>
-        );
-    };
-
-    const CountdownTimer = ({ expiryTime }) => {
-        const calculateTimeLeft = useCallback(() => {
-            if (!expiryTime) return { hours: 0, minutes: 0 };
-            const difference = new Date(expiryTime) - new Date();
-            let timeLeft = {};
-
-            if (difference > 0) {
-                timeLeft = {
-                    hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
-                    minutes: Math.floor((difference / 1000 / 60) % 60),
-                };
-            } else {
-                // If expired, show 00:00
-                timeLeft = { hours: 0, minutes: 0 };
-            }
-
-            return timeLeft;
-        }, [expiryTime]);
-
-        const [timeLeft, setTimeLeft] = useState(calculateTimeLeft());
-
-        useEffect(() => {
-            const timer = setTimeout(() => {
-                setTimeLeft(calculateTimeLeft());
-            }, 1000);
-
-            return () => clearTimeout(timer);
-        }, [expiryTime, calculateTimeLeft]);
-
-        const { hours, minutes } = timeLeft;
-        const isExpired = hours <= 0 && minutes <= 0;
-
-        if (isExpired) return null; // Don't show timer if expired
-
-        return (
-            <div className="text-xs mt-1 flex items-center">
-                <Clock className="h-3 w-3 mr-1 text-amber-600" />
-                <span className="font-medium text-amber-700">
-                    {hours}h {minutes}m left
-                </span>
-            </div>
-        );
-    };
-
-    const ActionMenu = ({ booking }) => (
-        <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="h-8 w-8 p-0">
-                    <span className="sr-only">Open menu</span>
-                    <MoreVertical className="h-4 w-4" />
-                </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-                {booking.status === 'pending' && (
-                    <>
-                        <DropdownMenuItem onClick={() => handleUpdateStatus(booking.booking_id, 'approved_by_owner')}>
-                            <Check className="mr-2 h-4 w-4 text-green-500" />
-                            Approve for Payment
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => setOpenReject(booking.booking_id)} className="text-red-600 focus:text-red-600">
-                            <X className="mr-2 h-4 w-4 text-red-500" />
-                            Reject Booking
-                        </DropdownMenuItem>
-                    </>
-                )}
-                <DropdownMenuItem>
-                    <MessageSquare className="mr-2 h-4 w-4 text-blue-500" />
-                    Contact Student
-                </DropdownMenuItem>
-            </DropdownMenuContent>
-        </DropdownMenu>
-    );
+    const handleRejectClick = useCallback((bookingId) => {
+        setOpenReject(bookingId);
+    }, []);
 
     // Filter and search logic
     const filteredBookings = bookings.filter(booking => {
@@ -388,7 +393,7 @@ const OwnerBookings = () => {
                                             <CountdownTimer expiryTime={booking.expiryTime} />
                                         )}
                                     </div>
-                                    <ActionMenu booking={booking} />
+                                    <ActionMenu booking={booking} onApprove={handleApprove} onReject={handleRejectClick} />
                                 </div>
 
                                 {/* Action Buttons for Pending */}

@@ -1,11 +1,11 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, ScanCommand } from "@aws-sdk/lib-dynamodb";
 
-const client = new DynamoDBClient({ region: "eu-north-1" });
+const client = new DynamoDBClient({ region: process.env.AWS_REGION || "eu-north-1" });
 const docClient = DynamoDBDocumentClient.from(client);
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": process.env.ALLOWED_ORIGIN || "*",
   "Access-Control-Allow-Headers": "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token"
 };
 
@@ -32,7 +32,7 @@ export const handler = async (event) => {
 
     // 1. Scan the Rooms table for pending items
     const roomsParams = {
-      TableName: "Rooms",
+      TableName: process.env.ROOMS_TABLE || "Rooms",
       FilterExpression: "#st = :statusValue",
       ExpressionAttributeNames: { "#st": "status" },
       ExpressionAttributeValues: { ":statusValue": "pending" }
@@ -45,7 +45,7 @@ export const handler = async (event) => {
 
     // 2. Scan the Mess table for pending items
     const messParams = {
-      TableName: "Mess",
+      TableName: process.env.MESS_TABLE || "Mess",
       FilterExpression: "#st = :statusValue",
       ExpressionAttributeNames: { "#st": "status" },
       ExpressionAttributeValues: { ":statusValue": "pending" }
@@ -70,7 +70,7 @@ export const handler = async (event) => {
     return {
       statusCode: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
-      body: JSON.stringify({ message: "Error fetching pending listings.", error: error.message }),
+      body: JSON.stringify({ message: "Error fetching pending listings." }),
     };
   }
 };

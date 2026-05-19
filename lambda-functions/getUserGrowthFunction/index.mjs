@@ -1,11 +1,11 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, ScanCommand } from "@aws-sdk/lib-dynamodb";
 
-const client = new DynamoDBClient({ region: "eu-north-1" });
+const client = new DynamoDBClient({ region: process.env.AWS_REGION || "eu-north-1" });
 const docClient = DynamoDBDocumentClient.from(client);
 
 const corsHeaders = {
-    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Origin": process.env.ALLOWED_ORIGIN || "*",
     "Access-Control-Allow-Headers": "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token",
     "Access-Control-Allow-Methods": "OPTIONS,GET"
 };
@@ -35,11 +35,11 @@ export const handler = async (event) => {
 
         const [usersScanResult, profilesScanResult] = await Promise.all([
             docClient.send(new ScanCommand({ 
-                TableName: "Users", 
+                TableName: process.env.USERS_TABLE || "Users", 
                 ProjectionExpression: "user_id, #r, created_at",
                 ExpressionAttributeNames: { "#r": "role" }
             })),
-            docClient.send(new ScanCommand({ TableName: "UserProfiles", ProjectionExpression: "user_id, created_at" }))
+            docClient.send(new ScanCommand({ TableName: process.env.USER_PROFILES_TABLE || "UserProfiles", ProjectionExpression: "user_id, created_at" }))
         ]);
 
         const users = usersScanResult.Items || [];
@@ -105,7 +105,7 @@ export const handler = async (event) => {
         return {
             statusCode: 500,
             headers: corsHeaders,
-            body: JSON.stringify({ message: "Error fetching user growth data", error: error.message })
+            body: JSON.stringify({ message: "Error fetching user growth data" })
         };
     }
 };

@@ -2,17 +2,17 @@ import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, PutCommand, GetCommand } from "@aws-sdk/lib-dynamodb";
 import { randomUUID } from "crypto";
 
-const dynamoClient = new DynamoDBClient({ region: "eu-north-1" });
+const dynamoClient = new DynamoDBClient({ region: process.env.AWS_REGION || "eu-north-1" });
 const docClient = DynamoDBDocumentClient.from(dynamoClient, {
     marshallOptions: {
         removeUndefinedValues: true
     }
 });
 
-const USER_PROFILES_TABLE = "UserProfiles";
+const USER_PROFILES_TABLE = process.env.USER_PROFILES_TABLE || "UserProfiles";
 
 const corsHeaders = {
-    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Origin": process.env.ALLOWED_ORIGIN || "*",
     "Access-Control-Allow-Headers": "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token",
     "Access-Control-Allow-Methods": "OPTIONS,POST"
 };
@@ -66,7 +66,7 @@ export const handler = async (event) => {
         }
 
         const params = {
-            TableName: "Rooms",
+            TableName: process.env.ROOMS_TABLE || "Rooms",
             Item: {
                 room_id: randomUUID(),
                 owner_id: userClaims.sub,
@@ -104,7 +104,7 @@ export const handler = async (event) => {
         return {
             statusCode: 500,
             headers: { ...corsHeaders, "Content-Type": "application/json" },
-            body: JSON.stringify({ message: "An internal server error occurred.", error: error.message }),
+            body: JSON.stringify({ message: "An internal server error occurred." }),
         };
     }
 };

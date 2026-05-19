@@ -7,12 +7,12 @@ const dbClient = new DynamoDBClient({ region: process.env.AWS_REGION });
 const docClient = DynamoDBDocumentClient.from(dbClient);
 
 const USER_POOL_ID = process.env.USER_POOL_ID;
-const ROOMS_TABLE_NAME = "Rooms";
-const MESS_TABLE_NAME = "Mess";
-const BOOKINGS_TABLE_NAME = "Bookings";
+const ROOMS_TABLE_NAME = process.env.ROOMS_TABLE || "Rooms";
+const MESS_TABLE_NAME = process.env.MESS_TABLE || "Mess";
+const BOOKINGS_TABLE_NAME = process.env.BOOKINGS_TABLE || "Bookings";
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": process.env.ALLOWED_ORIGIN || "*",
   "Access-Control-Allow-Headers": "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token"
 };
 
@@ -115,7 +115,7 @@ export const handler = async (event) => {
     return {
       statusCode: 500,
       headers: corsHeaders,
-      body: JSON.stringify({ message: "Error fetching admin statistics.", error: error.message }),
+      body: JSON.stringify({ message: "Error fetching admin statistics." }),
     };
   }
 };

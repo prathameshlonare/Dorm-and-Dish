@@ -1,17 +1,17 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, DeleteCommand, GetCommand } from "@aws-sdk/lib-dynamodb";
 
-const client = new DynamoDBClient({ region: "eu-north-1" });
+const client = new DynamoDBClient({ region: process.env.AWS_REGION || "eu-north-1" });
 const docClient = DynamoDBDocumentClient.from(client);
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": process.env.ALLOWED_ORIGIN || "*",
   "Access-Control-Allow-Headers": "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token",
   "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE,OPTIONS"
 };
 
 export const handler = async (event) => {
-  console.log("Event:", JSON.stringify(event, null, 2));
+  console.log("Handler invoked:", event.requestContext?.httpMethod || event.httpMethod, event.requestContext?.resourcePath || event.path);
   try {
     if (event.httpMethod === 'OPTIONS') {
       return { statusCode: 200, headers: corsHeaders, body: '' };
@@ -22,6 +22,15 @@ export const handler = async (event) => {
     
     if (!ownerId) {
       return { statusCode: 401, headers: corsHeaders, body: JSON.stringify({ message: "Unauthorized" }) };
+    }
+
+    const userGroups = claims['cognito:groups'] || [];
+    if (!userGroups.includes('owner')) {
+      return {
+        statusCode: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        body: JSON.stringify({ message: "Forbidden: Only owners can delete room listings." })
+      };
     }
 
     const roomId = event.pathParameters?.roomId || event.pathParameters?.id;
@@ -36,7 +45,7 @@ export const handler = async (event) => {
 
     // First, verify the owner owns this room
     const { Item: room } = await docClient.send(new GetCommand({
-      TableName: "Rooms",
+      TableName: process.env.ROOMS_TABLE || "Rooms",
       Key: { room_id: roomId }
     }));
 
@@ -58,7 +67,7 @@ export const handler = async (event) => {
 
     // Delete the room
     await docClient.send(new DeleteCommand({
-      TableName: "Rooms",
+      TableName: process.env.ROOMS_TABLE || "Rooms",
       Key: { room_id: roomId }
     }));
 
@@ -73,7 +82,7 @@ export const handler = async (event) => {
     return {
       statusCode: 500,
       headers: corsHeaders,
-      body: JSON.stringify({ message: "Error deleting room", error: error.message })
+      body: JSON.stringify({ message: "Error deleting room" })
     };
   }
 };

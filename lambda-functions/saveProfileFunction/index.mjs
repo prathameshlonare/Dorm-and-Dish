@@ -10,7 +10,7 @@ const docClient = DynamoDBDocumentClient.from(dbClient, {
 const cognitoClient = new CognitoIdentityProviderClient({ region: process.env.AWS_REGION });
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": process.env.ALLOWED_ORIGIN || "*",
   "Access-Control-Allow-Headers": "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token",
   "Access-Control-Allow-Methods": "OPTIONS,GET,PUT,POST"
 };
@@ -22,7 +22,7 @@ export const handler = async (event) => {
 
   try {
     const USER_PROFILES_TABLE = process.env.TABLE_NAME || "UserProfiles"; 
-    const USERS_TABLE = "Users";
+    const USERS_TABLE = process.env.USERS_TABLE || "Users";
     const USER_POOL_ID = process.env.USER_POOL_ID;
 
     const claims = event.requestContext?.authorizer?.claims;
@@ -44,6 +44,16 @@ export const handler = async (event) => {
 
     const { profileType, status, personal, room, mess, identity, payment, documents, serviceType, ...otherData } = bodyData;
     const finalProfileType = profileType || status || 'draft';
+
+    // Role validation: only owners can save mess/room data
+    const userGroups = claims['cognito:groups'] || [];
+    if ((mess || room) && !userGroups.includes('owner')) {
+      return {
+        statusCode: 403,
+        headers: corsHeaders,
+        body: JSON.stringify({ message: "Forbidden: Only owners can save mess or room data." })
+      };
+    }
 
     // 2. Save to UserProfiles table
     const profileItem = {
@@ -145,8 +155,7 @@ export const handler = async (event) => {
       statusCode: 500,
       headers: corsHeaders,
       body: JSON.stringify({ 
-        message: "Error saving profile", 
-        error: error.message 
+        message: "Error saving profile" 
       })
     };
   }

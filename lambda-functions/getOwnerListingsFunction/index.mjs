@@ -1,11 +1,11 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, ScanCommand } from "@aws-sdk/lib-dynamodb";
 
-const client = new DynamoDBClient({ region: "eu-north-1" });
+const client = new DynamoDBClient({ region: process.env.AWS_REGION || "eu-north-1" });
 const docClient = DynamoDBDocumentClient.from(client);
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": process.env.ALLOWED_ORIGIN || "*",
   "Access-Control-Allow-Headers": "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token",
   "Access-Control-Allow-Methods": "OPTIONS,GET"
 };
@@ -38,7 +38,7 @@ export const handler = async (event) => {
     // 2. Fetch Rooms (Jar type 'room' kiva 'all' asel)
     if (type === 'room' || type === 'all') {
         const roomParams = {
-            TableName: "Rooms",
+            TableName: process.env.ROOMS_TABLE || "Rooms",
             FilterExpression: "owner_id = :ownerId",
             ExpressionAttributeValues: { ":ownerId": ownerId }
         };
@@ -49,7 +49,7 @@ export const handler = async (event) => {
     // 3. Fetch Mess (Jar type 'mess' kiva 'all' asel)
     if (type === 'mess' || type === 'all') {
         const messParams = {
-            TableName: "Mess",
+            TableName: process.env.MESS_TABLE || "Mess",
             FilterExpression: "owner_id = :ownerId",
             ExpressionAttributeValues: { ":ownerId": ownerId }
         };
@@ -87,7 +87,7 @@ export const handler = async (event) => {
     return {
       statusCode: 500,
       headers: corsHeaders,
-      body: JSON.stringify({ message: "Error fetching listings", error: error.message })
+      body: JSON.stringify({ message: "Error fetching listings" })
     };
   }
 };

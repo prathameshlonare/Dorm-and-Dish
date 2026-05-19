@@ -67,6 +67,9 @@ export function getUserLocation() {
     });
 }
 
+// TODO: Add a privacy notice / consent mechanism before calling this third-party service.
+// This function uses ipapi.co (https://ipapi.co) to determine location by IP address.
+// Users should be informed that their IP address will be sent to a third-party service.
 async function getLocationByIP() {
     const response = await fetch('https://ipapi.co/json/');
     const data = await response.json();

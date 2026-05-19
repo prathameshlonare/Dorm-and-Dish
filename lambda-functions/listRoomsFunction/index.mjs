@@ -1,11 +1,11 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, ScanCommand } from "@aws-sdk/lib-dynamodb";
 
-const client = new DynamoDBClient({ region: "eu-north-1" });
+const client = new DynamoDBClient({ region: process.env.AWS_REGION || "eu-north-1" });
 const docClient = DynamoDBDocumentClient.from(client);
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": process.env.ALLOWED_ORIGIN || "*",
   "Access-Control-Allow-Headers": "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token"
 };
 
@@ -23,7 +23,7 @@ function haversineDistance(lat1, lng1, lat2, lng2) {
 }
 
 export const handler = async (event) => {
-  console.log("EVENT RECEIVED:", JSON.stringify(event));
+  console.log("Handler invoked:", event.requestContext?.httpMethod || event.httpMethod, event.requestContext?.resourcePath || event.path);
 
   try {
     const queryParams = event.queryStringParameters || {};
@@ -39,7 +39,7 @@ export const handler = async (event) => {
     // Return all approved rooms - both available and booked
     // Frontend will handle showing availability status
     const params = {
-      TableName: "Rooms",
+      TableName: process.env.ROOMS_TABLE || "Rooms",
       FilterExpression: "#st = :statusValue",
       ExpressionAttributeNames: { "#st": "status" },
       ExpressionAttributeValues: {
@@ -154,7 +154,7 @@ export const handler = async (event) => {
     return {
       statusCode: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
-      body: JSON.stringify({ message: "An error occurred.", error: error.message }),
+      body: JSON.stringify({ message: "An error occurred." }),
     };
   }
 };

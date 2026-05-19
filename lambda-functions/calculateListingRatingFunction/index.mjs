@@ -7,7 +7,7 @@ const docClient = DynamoDBDocumentClient.from(client);
 // This function can be called via Lambda or invoked directly by other Lambdas
 // For MVP we can set it up to be called synchronously by write operations
 export const handler = async (event) => {
-    console.log("Event:", JSON.stringify(event, null, 2));
+    console.log("Handler invoked:", event.requestContext?.httpMethod || event.httpMethod, event.requestContext?.resourcePath || event.path);
 
     // Handle invocation from other lambdas directly passing item_id
     let item_id;
@@ -25,7 +25,7 @@ export const handler = async (event) => {
     try {
         // 1. Fetch all reviews for the item
         const reviewsResponse = await docClient.send(new QueryCommand({
-            TableName: "Reviews",
+            TableName: process.env.REVIEWS_TABLE || "Reviews",
             IndexName: "item_id-index",
             KeyConditionExpression: "item_id = :item_id",
             ExpressionAttributeValues: {
@@ -39,7 +39,7 @@ export const handler = async (event) => {
         // If no reviews, save a null state
         if (total_reviews === 0) {
             await docClient.send(new PutCommand({
-                TableName: "ListingRatings",
+                TableName: process.env.LISTING_RATINGS_TABLE || "ListingRatings",
                 Item: {
                     item_id: item_id,
                     overall_rating: 0,
@@ -95,7 +95,7 @@ export const handler = async (event) => {
 
         // 3. Save to Cache Table
         await docClient.send(new PutCommand({
-            TableName: "ListingRatings",
+            TableName: process.env.LISTING_RATINGS_TABLE || "ListingRatings",
             Item: ratingData
         }));
 
@@ -108,7 +108,7 @@ export const handler = async (event) => {
         console.error("Error calculating listing ratings:", error);
         return {
             statusCode: 500,
-            body: JSON.stringify({ message: "Internal server error", error: error.message })
+            body: JSON.stringify({ message: "Internal server error" })
         };
     }
 };

@@ -1,6 +1,6 @@
 import { CognitoIdentityProviderClient, AdminAddUserToGroupCommand } from "@aws-sdk/client-cognito-identity-provider";
 
-const client = new CognitoIdentityProviderClient({ region: "eu-north-1" });
+const client = new CognitoIdentityProviderClient({ region: process.env.AWS_REGION || "eu-north-1" });
 
 export const handler = async (event) => {
     // Check kara ki user navin ahe ani confirm zala ahe
@@ -10,7 +10,7 @@ export const handler = async (event) => {
         const userName = event.userName;
         const role = event.request.userAttributes['custom:role'];
 
-        console.log("Adding user ${userName} with role ${role} to group.");
+        console.log("Adding user", userName, "with role", role, "to group.");
 
         // Fakt student ani owner roles sathi group madhe add kara
         if (role === 'student' || role === 'owner') {

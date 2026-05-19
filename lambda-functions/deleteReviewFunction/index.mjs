@@ -7,10 +7,10 @@ const docClient = DynamoDBDocumentClient.from(client);
 const lambdaClient = new AWSSDKLambdaClient({});
 
 export const handler = async (event) => {
-    console.log("Event:", JSON.stringify(event, null, 2));
+    console.log("Handler invoked:", event.requestContext?.httpMethod || event.httpMethod, event.requestContext?.resourcePath || event.path);
 
     const headers = {
-        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Origin": process.env.ALLOWED_ORIGIN || "*",
         "Access-Control-Allow-Headers": "Content-Type,Authorization",
         "Access-Control-Allow-Methods": "OPTIONS,DELETE"
     };
@@ -36,7 +36,7 @@ export const handler = async (event) => {
 
         // 1. Fetch Review to check ownership and get item_id
         const reviewResponse = await docClient.send(new GetCommand({
-            TableName: "Reviews",
+            TableName: process.env.REVIEWS_TABLE || "Reviews",
             Key: { review_id: reviewId }
         }));
 
@@ -54,7 +54,7 @@ export const handler = async (event) => {
 
         // 3. Delete Review
         await docClient.send(new DeleteCommand({
-            TableName: "Reviews",
+            TableName: process.env.REVIEWS_TABLE || "Reviews",
             Key: { review_id: reviewId }
         }));
 
@@ -82,7 +82,7 @@ export const handler = async (event) => {
         return {
             statusCode: 500,
             headers,
-            body: JSON.stringify({ message: "Internal server error", error: error.message })
+            body: JSON.stringify({ message: "Internal server error" })
         };
     }
 };

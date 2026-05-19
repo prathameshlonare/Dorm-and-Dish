@@ -1,12 +1,12 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, ScanCommand, GetCommand } from "@aws-sdk/lib-dynamodb";
 
-const client = new DynamoDBClient({ region: "eu-north-1" });
+const client = new DynamoDBClient({ region: process.env.AWS_REGION || "eu-north-1" });
 const docClient = DynamoDBDocumentClient.from(client);
 
 // Define CORS headers centrally
 const corsHeaders = {
-    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Origin": process.env.ALLOWED_ORIGIN || "*",
     "Access-Control-Allow-Headers": "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token",
     "Access-Control-Allow-Methods": "OPTIONS,GET"
 };
@@ -27,12 +27,12 @@ export const handler = async (event) => {
 
         // 2. Find all rooms and mess for this owner
         const roomsParams = {
-            TableName: "Rooms",
+            TableName: process.env.ROOMS_TABLE || "Rooms",
             FilterExpression: "owner_id = :ownerId",
             ExpressionAttributeValues: { ":ownerId": ownerId }
         };
         const messParams = {
-            TableName: "Mess",
+            TableName: process.env.MESS_TABLE || "Mess",
             FilterExpression: "owner_id = :ownerId",
             ExpressionAttributeValues: { ":ownerId": ownerId }
         };
@@ -73,7 +73,7 @@ export const handler = async (event) => {
 
         // 4. Scan the Bookings table for all owner listings
         const bookingsParams = {
-            TableName: "Bookings",
+            TableName: process.env.BOOKINGS_TABLE || "Bookings",
             FilterExpression: filterExpression,
             ExpressionAttributeValues: expressionAttributeValues
         };
@@ -99,7 +99,7 @@ export const handler = async (event) => {
 
                 try {
                     const { Item: profile } = await docClient.send(new GetCommand({
-                        TableName: "UserProfiles",
+                        TableName: process.env.USER_PROFILES_TABLE || "UserProfiles",
                         Key: { user_id: booking.user_id }
                     }));
 
@@ -135,7 +135,7 @@ export const handler = async (event) => {
         return {
             statusCode: 500,
             headers: { ...corsHeaders, "Content-Type": "application/json" },
-            body: JSON.stringify({ message: "An error occurred.", error: error.message })
+            body: JSON.stringify({ message: "An error occurred." })
         };
     }
 };

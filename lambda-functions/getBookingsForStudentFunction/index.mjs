@@ -1,12 +1,12 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, ScanCommand, GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 
-const client = new DynamoDBClient({ region: "eu-north-1" });
+const client = new DynamoDBClient({ region: process.env.AWS_REGION || "eu-north-1" });
 const docClient = DynamoDBDocumentClient.from(client);
 
 // Define CORS headers centrally for consistency and easy management
 const corsHeaders = {
-    "Access-Control-Allow-Origin": "*", // For development. In production, restrict this to your domain.
+    "Access-Control-Allow-Origin": process.env.ALLOWED_ORIGIN || "*", // For development. In production, restrict this to your domain.
     "Access-Control-Allow-Headers": "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token",
     "Access-Control-Allow-Methods": "OPTIONS,GET" // This endpoint only needs to handle GET and preflight OPTIONS
 };
@@ -19,7 +19,7 @@ const isExpired = (expiryTime) => {
 const expireBooking = async (bookingId) => {
     try {
         await docClient.send(new UpdateCommand({
-            TableName: "Bookings",
+            TableName: process.env.BOOKINGS_TABLE || "Bookings",
             Key: { booking_id: bookingId },
             UpdateExpression: "SET #status = :status",
             ExpressionAttributeNames: { "#status": "status" },
@@ -50,7 +50,7 @@ export const handler = async (event) => {
 
         // Step 2: Scan the Bookings table to find all bookings made by this user.
         const scanParams = {
-            TableName: "Bookings",
+            TableName: process.env.BOOKINGS_TABLE || "Bookings",
             FilterExpression: "user_id = :userId",
             ExpressionAttributeValues: { ":userId": userId }
         };
@@ -95,7 +95,7 @@ export const handler = async (event) => {
                     };
                 }
 
-                const itemTableName = booking.item_type === 'room' ? 'Rooms' : 'Mess';
+                const itemTableName = booking.item_type === 'room' ? (process.env.ROOMS_TABLE || 'Rooms') : (process.env.MESS_TABLE || 'Mess');
                 const itemKey = booking.item_type === 'room' ? 'room_id' : 'mess_id';
                 const getItemParams = { TableName: itemTableName, Key: { [itemKey]: booking.item_id } };
 
@@ -174,7 +174,7 @@ export const handler = async (event) => {
         return {
             statusCode: 500,
             headers: { ...corsHeaders, "Content-Type": "application/json" },
-            body: JSON.stringify({ message: "An error occurred while fetching your bookings.", error: error.message })
+            body: JSON.stringify({ message: "An error occurred while fetching your bookings." })
         };
     }
 };

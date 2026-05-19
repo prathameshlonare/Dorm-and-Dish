@@ -1,11 +1,11 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, UpdateCommand, GetCommand, ScanCommand } from "@aws-sdk/lib-dynamodb";
 
-const client = new DynamoDBClient({ region: "eu-north-1" });
+const client = new DynamoDBClient({ region: process.env.AWS_REGION || "eu-north-1" });
 const docClient = DynamoDBDocumentClient.from(client);
 
 const corsHeaders = {
-    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Origin": process.env.ALLOWED_ORIGIN || "*",
     "Access-Control-Allow-Headers": "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token",
     "Access-Control-Allow-Methods": "OPTIONS,PUT"
 };
@@ -14,7 +14,7 @@ const EXPIRY_HOURS = 24;
 
 async function rejectOtherBookingsForRoom(itemId, currentBookingId) {
     const scanParams = {
-        TableName: "Bookings",
+        TableName: process.env.BOOKINGS_TABLE || "Bookings",
         FilterExpression: "item_id = :itemId AND booking_id <> :currentBookingId AND (#st IN (:pending, :approvedByOwner))",
         ExpressionAttributeNames: { "#st": "status" },
         ExpressionAttributeValues: {
@@ -30,7 +30,7 @@ async function rejectOtherBookingsForRoom(itemId, currentBookingId) {
     if (response.Items && response.Items.length > 0) {
         for (const booking of response.Items) {
             const updateParams = {
-                TableName: "Bookings",
+        TableName: process.env.BOOKINGS_TABLE || "Bookings",
                 Key: { booking_id: booking.booking_id },
                 UpdateExpression: "set #st = :rejected, rejection_reason = :reason",
                 ExpressionAttributeNames: { "#st": "status" },
@@ -47,7 +47,7 @@ async function rejectOtherBookingsForRoom(itemId, currentBookingId) {
 }
 
 export const handler = async (event) => {
-    console.log("Received event:", JSON.stringify(event, null, 2));
+    console.log("Handler invoked:", event.requestContext?.httpMethod || event.httpMethod, event.requestContext?.resourcePath || event.path);
 
     // Handle CORS preflight request
     if (event.httpMethod === 'OPTIONS' || event.requestContext?.http?.method === 'OPTIONS') {
@@ -79,7 +79,7 @@ export const handler = async (event) => {
 
         // Step 3: Get the booking details
         const getBookingParams = {
-            TableName: "Bookings",
+            TableName: process.env.BOOKINGS_TABLE || "Bookings",
             Key: { booking_id: bookingId }
         };
         const { Item: bookingItem } = await docClient.send(new GetCommand(getBookingParams));
@@ -92,7 +92,7 @@ export const handler = async (event) => {
         const isOwnerAction = validOwnerStatuses.includes(newStatus);
         const isStudentAction = validStudentStatuses.includes(newStatus);
         
-        const itemTableName = bookingItem.item_type === 'room' ? 'Rooms' : 'Mess';
+        const itemTableName = bookingItem.item_type === 'room' ? (process.env.ROOMS_TABLE || 'Rooms') : (process.env.MESS_TABLE || 'Mess');
         const itemPrimaryKey = bookingItem.item_type === 'room' ? 'room_id' : 'mess_id';
 
         const getItemParams = {
@@ -163,7 +163,7 @@ export const handler = async (event) => {
             if (bookingItem.item_type === 'room') {
                 try {
                     const updateItemParams = {
-                        TableName: "Rooms",
+                        TableName: process.env.ROOMS_TABLE || "Rooms",
                         Key: { room_id: bookingItem.item_id },
                         UpdateExpression: "set availability = :false",
                         ExpressionAttributeValues: { ":false": false }
@@ -190,7 +190,7 @@ export const handler = async (event) => {
 
         // Step 6: Update the booking status
         const updateParams = {
-            TableName: "Bookings",
+            TableName: process.env.BOOKINGS_TABLE || "Bookings",
             Key: { booking_id: bookingId },
             UpdateExpression: updateExpression,
             ExpressionAttributeNames: { "#st": "status" },
@@ -216,7 +216,7 @@ export const handler = async (event) => {
         return { 
             statusCode: 500, 
             headers: { ...corsHeaders, "Content-Type": "application/json" },
-            body: JSON.stringify({ message: "An error occurred while updating the booking.", error: error.message }) 
+            body: JSON.stringify({ message: "An error occurred while updating the booking." }) 
         };
     }
 };

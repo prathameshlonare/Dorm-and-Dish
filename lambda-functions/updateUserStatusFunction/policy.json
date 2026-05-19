@@ -10,7 +10,7 @@
                 "cognito-idp:AdminDisableUser",
                 "cognito-idp:AdminDeleteUser"
             ],
-            "Resource": "arn:aws:cognito-idp:eu-north-1:105784982734:userpool/eu-north-1_kel3wdfhy"
+            "Resource": "arn:aws:cognito-idp:eu-north-1:AWS_ACCOUNT_ID:userpool/USER_POOL_ID"
         },
         {
             "Sid": "DynamoDBReadAndUpdate",
@@ -20,8 +20,8 @@
                 "dynamodb:Update"
             ],
             "Resource": [
-                "arn:aws:dynamodb:eu-north-1:105784982734:table/Rooms",
-                "arn:aws:dynamodb:eu-north-1:105784982734:table/Mess"
+                "arn:aws:dynamodb:eu-north-1:AWS_ACCOUNT_ID:table/${ROOMS_TABLE}",
+                "arn:aws:dynamodb:eu-north-1:AWS_ACCOUNT_ID:table/${MESS_TABLE}"
             ]
         },
         {
@@ -31,7 +31,7 @@
                 "dynamodb:Scan",
                 "dynamodb:Delete"
             ],
-            "Resource": "arn:aws:dynamodb:eu-north-1:105784982734:table/Bookings"
+            "Resource": "arn:aws:dynamodb:eu-north-1:AWS_ACCOUNT_ID:table/${BOOKINGS_TABLE}"
         },
         {
             "Sid": "DynamoDBUserDelete",
@@ -40,7 +40,7 @@
                 "dynamodb:Scan",
                 "dynamodb:Delete"
             ],
-            "Resource": "arn:aws:dynamodb:eu-north-1:105784982734:table/Users"
+            "Resource": "arn:aws:dynamodb:eu-north-1:AWS_ACCOUNT_ID:table/${USERS_TABLE}"
         }
     ]
 }

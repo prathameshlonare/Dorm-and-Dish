@@ -2,15 +2,15 @@ import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, PutCommand } from "@aws-sdk/lib-dynamodb";
 import { CognitoIdentityProviderClient, AdminAddUserToGroupCommand } from "@aws-sdk/client-cognito-identity-provider";
 
-const dynamoClient = new DynamoDBClient({ region: "eu-north-1" });
+const dynamoClient = new DynamoDBClient({ region: process.env.AWS_REGION || "eu-north-1" });
 const docClient = DynamoDBDocumentClient.from(dynamoClient, {
     marshallOptions: { removeUndefinedValues: true },
 });
-const cognitoClient = new CognitoIdentityProviderClient({ region: "eu-north-1" });
-const tableName = "Users";
+const cognitoClient = new CognitoIdentityProviderClient({ region: process.env.AWS_REGION || "eu-north-1" });
+const tableName = process.env.USERS_TABLE || "Users";
 
 export const handler = async (event) => {
-  console.log("Received event:", JSON.stringify(event, null, 2));
+  console.log("Handler invoked:", event.requestContext?.httpMethod || event.httpMethod, event.requestContext?.resourcePath || event.path);
 
   if (event.triggerSource !== "PostConfirmation_ConfirmSignUp") {
     console.log("Trigger is not PostConfirmation, skipping.");
