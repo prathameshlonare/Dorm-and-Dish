@@ -1,12 +1,16 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { motion } from 'framer-motion';
 import { FaQuestionCircle, FaPhone, FaEnvelope, FaComments, FaClock, FaUserShield, FaLifeRing } from 'react-icons/fa';
 import { Button } from '../components/ui/button';
+import { Input } from '../components/ui/input';
+import { Label } from '../components/ui/label';
+import { Textarea } from '../components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../components/ui/accordion';
+import Footer from '../components/common/Footer';
+import { toast } from 'sonner';
 
 const HelpPage = () => {
-    const [activeTab, setActiveTab] = useState('faq');
-
     const faqs = [
         {
             question: "How do I book a room?",
@@ -164,7 +168,7 @@ const HelpPage = () => {
                                     Live Chat
                                 </h3>
                                 <p className="text-gray-600 mb-4">Chat with our support team instantly during business hours.</p>
-                                <Button className="bg-[#6D9773] hover:bg-[#4A6F57] text-white">
+                                <Button className="bg-[#6D9773] hover:bg-[#4A6F57] text-white" onClick={() => toast("Live chat coming soon!")}>
                                     Start Chat Now
                                 </Button>
                             </div>
@@ -199,51 +203,39 @@ const HelpPage = () => {
                         {/* Contact Form */}
                         <div className="bg-white rounded-xl p-8 shadow-lg border border-[#6D9773]/20">
                             <h3 className="text-2xl font-bold text-[#0C3B2E] mb-6">Send us a Message</h3>
-                            <form className="space-y-6">
+                            <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); toast.success("Message sent! We'll get back to you soon."); }}>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">First Name</label>
-                                        <input
-                                            type="text"
-                                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#6D9773] focus:border-[#6D9773] outline-none transition-colors"
-                                            placeholder="Enter your first name"
-                                        />
+                                        <Label className="mb-2">First Name</Label>
+                                        <Input placeholder="Enter your first name" />
                                     </div>
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">Last Name</label>
-                                        <input
-                                            type="text"
-                                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#6D9773] focus:border-[#6D9773] outline-none transition-colors"
-                                            placeholder="Enter your last name"
-                                        />
+                                        <Label className="mb-2">Last Name</Label>
+                                        <Input placeholder="Enter your last name" />
                                     </div>
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
-                                    <input
-                                        type="email"
-                                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#6D9773] focus:border-[#6D9773] outline-none transition-colors"
-                                        placeholder="Enter your email"
-                                    />
+                                    <Label className="mb-2">Email Address</Label>
+                                    <Input type="email" placeholder="Enter your email" />
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">Subject</label>
-                                    <select className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#6D9773] focus:border-[#6D9773] outline-none transition-colors">
-                                        <option>Select a topic</option>
-                                        <option>Account Issue</option>
-                                        <option>Booking Problem</option>
-                                        <option>Payment Question</option>
-                                        <option>Technical Support</option>
-                                        <option>Other</option>
-                                    </select>
+                                    <Label className="mb-2">Subject</Label>
+                                    <Select>
+                                        <SelectTrigger>
+                                            <SelectValue placeholder="Select a topic" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="account">Account Issue</SelectItem>
+                                            <SelectItem value="booking">Booking Problem</SelectItem>
+                                            <SelectItem value="payment">Payment Question</SelectItem>
+                                            <SelectItem value="technical">Technical Support</SelectItem>
+                                            <SelectItem value="other">Other</SelectItem>
+                                        </SelectContent>
+                                    </Select>
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">Message</label>
-                                    <textarea
-                                        rows="5"
-                                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#6D9773] focus:border-[#6D9773] outline-none transition-colors resize-none"
-                                        placeholder="Describe your issue or question in detail..."
-                                    ></textarea>
+                                    <Label className="mb-2">Message</Label>
+                                    <Textarea rows="5" placeholder="Describe your issue or question in detail..." />
                                 </div>
                                 <Button
                                     type="submit"
@@ -290,9 +282,11 @@ const HelpPage = () => {
                         </div>
                     </motion.div>
                 </div>
-            </section>
-        </div>
-    );
+</section>
+
+<Footer />
+</div>
+);
 };
 
 export default HelpPage;

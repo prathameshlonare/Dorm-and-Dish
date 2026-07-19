@@ -49,7 +49,7 @@ Avatar.propTypes = {
 
 AvatarImage.propTypes = {
     className: PropTypes.string,
-    src: PropTypes.string.isRequired, // Image URL आवश्यक आहे
+    src: PropTypes.string, // Image URL (optional)
 };
 
 AvatarFallback.propTypes = {

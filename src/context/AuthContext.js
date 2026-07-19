@@ -1,7 +1,8 @@
 // src/context/AuthContext.js
-import React, { createContext, useState, useEffect, useContext } from 'react';
+import React, { createContext, useState, useEffect, useContext, useCallback } from 'react';
 import { getCurrentUser, fetchUserAttributes } from '@aws-amplify/auth';
 import { Hub, fetchAuthSession } from '@aws-amplify/core';
+import { getProfile } from '../api/listingService';
 
 export const AuthContext = createContext();
 
@@ -13,46 +14,58 @@ export const useAuth = () => {
     return context;
 };
 
-
-
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
 
-    // 🔹 NEW: Helper to refresh user profile status without triggering loop
-    const refreshUserStatus = () => {
-        // We simply force a check by clearing user momentarily and re-checking
-        // But to be safe, we just rely on the event listener.
-        // If we want to force update, we can call checkUser directly, 
-        // but we must be careful not to cause loops.
-        checkUser(); 
-    }
-
     const checkUser = async () => {
         try {
-            const { username, userId, signInDetails } = await getCurrentUser();
+            // First, check if we have an authenticated session
             const userSession = await fetchAuthSession();
-            const groups = userSession.tokens?.accessToken?.payload['cognito:groups'] || [];
-            const attributes = await fetchUserAttributes();
+            const isAuthenticated = !!userSession?.tokens?.idToken;
 
+            if (!isAuthenticated) {
+                setUser(null);
+                setLoading(false);
+                return;
+            }
+
+            // Only fetch user attributes if session is valid
+            const [{ username, userId, signInDetails }, attributes] = await Promise.all([
+                getCurrentUser(),
+                fetchUserAttributes(),
+            ]);
+
+            const groups = userSession.tokens?.accessToken?.payload['cognito:groups'] || [];
             const userRole = attributes?.['custom:role'] || 'student';
             const fullName = attributes?.given_name && attributes?.family_name
                 ? `${attributes.given_name} ${attributes.family_name}`
-                : (attributes?.given_name || attributes?.family_name || username);
+                : (attributes?.given_name || attributes?.family_name || (userRole === 'admin' ? attributes?.email : username));
 
-// 🔹 FIXED: Check local storage for profile completion status (persists better)
-            // Also check sessionStorage as fallback
-            const localComplete = localStorage.getItem('profileCompleted') === 'true';
-            const sessionComplete = sessionStorage.getItem('profileCompleted') === 'true';
-            const isComplete = localComplete || sessionComplete;
-            
-            // Sync both storages
-            if (localComplete) sessionStorage.setItem('profileCompleted', 'true');
-            if (sessionComplete) localStorage.setItem('profileCompleted', 'true');
-            
-            console.log("AuthContext - localStorage profileCompleted:", localStorage.getItem('profileCompleted'));
-            console.log("AuthContext - sessionStorage profileCompleted:", sessionComplete);
-            console.log("AuthContext - setting profileComplete:", isComplete);
+            // API-only profile completion check — no localStorage
+            let isProfileComplete = false;
+            let isProfileVerified = false;
+            let verificationStatus = null;
+            let verificationNotes = null;
+            let serviceType = null;
+            if (userRole === 'admin') {
+                isProfileComplete = true;
+                isProfileVerified = true;
+                verificationStatus = 'approved';
+            } else {
+                try {
+                    const profileData = await getProfile();
+                    isProfileComplete = profileData?.profileType === 'completed';
+                    verificationStatus = profileData?.verificationStatus || null;
+                    isProfileVerified = verificationStatus === 'approved';
+                    verificationNotes = profileData?.verificationNotes || null;
+                    serviceType = profileData?.serviceType || null;
+                } catch (error) {
+                    // Profile fetch failed - user might not be confirmed or have access yet
+                    isProfileComplete = false;
+                    isProfileVerified = false;
+                }
+            }
 
             setUser({
                 username,
@@ -65,57 +78,57 @@ export const AuthProvider = ({ children }) => {
                 name: fullName,
                 email: attributes?.email,
                 role: userRole,
-                profileComplete: isComplete
+                profileComplete: isProfileComplete,
+                profileVerified: isProfileVerified,
+                verificationStatus: verificationStatus,
+                verificationNotes: verificationNotes,
+                serviceType: serviceType
             });
         } catch (error) {
+            // Any error means user is not properly authenticated
             console.error("Error in checkUser:", error);
             setUser(null);
+        } finally {
+            setLoading(false);
         }
-        setLoading(false);
     };
 
     useEffect(() => {
         checkUser();
 
         const unsubscribe = Hub.listen('auth', ({ payload: { event } }) => {
-            // On Sign Out, clear any session flags
             if (event === 'signedOut') {
-                sessionStorage.removeItem('profileCompleted');
-                checkUser(); // Re-check user state
+                setUser(null);
             } else if (event === 'signedIn') {
-                checkUser(); // Re-check user state
+                checkUser();
             }
         });
 
         return unsubscribe;
     }, []);
 
-// 🔹 NEW: Function to update profile completion status
-    const updateProfileStatus = (isComplete) => {
-        console.log("updateProfileStatus called with:", isComplete);
-        
-        // Set both localStorage and sessionStorage for persistence
-        if (isComplete) {
-            console.log("Setting localStorage and sessionStorage to 'true'");
-            localStorage.setItem('profileCompleted', 'true');
-            sessionStorage.setItem('profileCompleted', 'true');
-        } else {
-            localStorage.removeItem('profileCompleted');
-            sessionStorage.removeItem('profileCompleted');
+    // Force re-check profile completion (called after profile form submission)
+    const refreshProfileStatus = useCallback(async () => {
+        try {
+            const profileData = await getProfile();
+            const isComplete = profileData?.profileType === 'completed';
+            const vStatus = profileData?.verificationStatus || null;
+            const isVerified = vStatus === 'approved';
+            const vNotes = profileData?.verificationNotes || null;
+            const newServiceType = profileData?.serviceType || null;
+            setUser(prev => {
+                if (!prev) return prev;
+                return { ...prev, profileComplete: isComplete, profileVerified: isVerified, verificationStatus: vStatus, verificationNotes: vNotes, serviceType: newServiceType };
+            });
+            return isComplete;
+        } catch (error) {
+            return false;
         }
-        
-        // Then update the user state
-        setUser(prev => {
-            if (!prev) return prev;
-            const updatedUser = { ...prev, profileComplete: isComplete };
-            console.log("AuthContext - updated user profileComplete:", updatedUser.profileComplete);
-            return updatedUser;
-        });
-    };
+    }, []);
 
     return (
-        <AuthContext.Provider value={{ user, setUser, loading, updateProfileStatus }}>
-            {!loading && children}
+        <AuthContext.Provider value={{ user, setUser, loading, refreshProfileStatus }}>
+            {children}
         </AuthContext.Provider>
     );
 };

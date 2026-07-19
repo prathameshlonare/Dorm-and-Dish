@@ -1,5 +1,4 @@
 import React from "react";
-import { useTheme } from "next-themes";
 import { Toaster as Sonner } from "sonner";
 import {
     CheckCircle,
@@ -7,15 +6,14 @@ import {
     Loader2,
     XCircle,
     AlertTriangle,
-} from "lucide-react"; // Lucide icons vaprat ahot (Standard Shadcn)
+} from "lucide-react";
 
 const Toaster = ({ ...props }) => {
-    const { theme = "system" } = useTheme();
-
     return (
         <Sonner
-            theme={theme}
+            theme="light"
             className="toaster group"
+            closeButton
             toastOptions={{
                 classNames: {
                     toast:

@@ -1,11 +1,11 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, GetCommand } from "@aws-sdk/lib-dynamodb";
 
-const client = new DynamoDBClient({ region: "eu-north-1" });
+const client = new DynamoDBClient({ region: process.env.AWS_REGION || "eu-north-1" });
 const docClient = DynamoDBDocumentClient.from(client);
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": process.env.ALLOWED_ORIGIN || "*",
   "Access-Control-Allow-Headers": "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token",
   "Access-Control-Allow-Methods": "OPTIONS,GET"
 };
@@ -26,10 +26,10 @@ export const handler = async (event) => {
     let primaryKey = '';
 
     if (itemTypeFromUrl === 'rooms') {
-      tableName = 'Rooms';
+      tableName = process.env.ROOMS_TABLE || 'Rooms';
       primaryKey = 'room_id';
     } else if (itemTypeFromUrl === 'mess') {
-      tableName = 'Mess';
+      tableName = process.env.MESS_TABLE || 'Mess';
       primaryKey = 'mess_id';
     } else {
       return { statusCode: 400, headers: corsHeaders, body: JSON.stringify({ message: "Invalid item type." }) };
@@ -58,14 +58,14 @@ export const handler = async (event) => {
       try {
         // 1. Get basic info from Users table
         const usersParams = {
-          TableName: 'Users',
+          TableName: process.env.USERS_TABLE || 'Users',
           Key: { user_id: Item.owner_id }
         };
         const usersResult = await docClient.send(new GetCommand(usersParams));
         
         // 2. Get detailed info from UserProfiles table
         const profilesParams = {
-          TableName: 'UserProfiles',
+          TableName: process.env.USER_PROFILES_TABLE || 'UserProfiles',
           Key: { user_id: Item.owner_id }
         };
         const profilesResult = await docClient.send(new GetCommand(profilesParams));

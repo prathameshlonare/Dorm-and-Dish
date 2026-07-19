@@ -1,12 +1,12 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, ScanCommand, GetCommand } from "@aws-sdk/lib-dynamodb";
 
-const client = new DynamoDBClient({ region: "eu-north-1" });
+const client = new DynamoDBClient({ region: process.env.AWS_REGION || "eu-north-1" });
 const docClient = DynamoDBDocumentClient.from(client);
 
 // Define CORS headers centrally
 const corsHeaders = {
-    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Origin": process.env.ALLOWED_ORIGIN || "*",
     "Access-Control-Allow-Headers": "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token",
     "Access-Control-Allow-Methods": "OPTIONS,GET"
 };
@@ -25,15 +25,14 @@ export const handler = async (event) => {
         // 1. Get owner ID from Cognito token
         const ownerId = event.requestContext.authorizer.claims.sub;
 
-        // 2. Find all listings (rooms and mess) for this owner using Scan
-        // Note: In a large-scale application, a GSI on owner_id would be more efficient.
+        // 2. Find all rooms and mess for this owner
         const roomsParams = {
-            TableName: "Rooms",
+            TableName: process.env.ROOMS_TABLE || "Rooms",
             FilterExpression: "owner_id = :ownerId",
             ExpressionAttributeValues: { ":ownerId": ownerId }
         };
         const messParams = {
-            TableName: "Mess",
+            TableName: process.env.MESS_TABLE || "Mess",
             FilterExpression: "owner_id = :ownerId",
             ExpressionAttributeValues: { ":ownerId": ownerId }
         };
@@ -43,14 +42,11 @@ export const handler = async (event) => {
             docClient.send(new ScanCommand(messParams))
         ]);
 
-        // 3. Create a list of all item IDs owned by this owner
-        const ownedItemIds = [
-            ...roomsResponse.Items.map(item => item.room_id),
-            ...messResponse.Items.map(item => item.mess_id)
-        ];
+        const ownedRoomIds = roomsResponse.Items.map(item => item.room_id);
+        const ownedMessIds = messResponse.Items.map(item => item.mess_id);
 
-        // If the owner has no listings, return an empty array
-        if (ownedItemIds.length === 0) {
+        // If owner has no listings, return empty array
+        if (ownedRoomIds.length === 0 && ownedMessIds.length === 0) {
             return {
                 statusCode: 200,
                 headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -58,14 +54,28 @@ export const handler = async (event) => {
             };
         }
 
-        // 4. Scan the Bookings table and filter for bookings related to these item IDs
+        // 3. Build filter expression for bookings
+        const allItemIds = [...ownedRoomIds, ...ownedMessIds];
+        const roomFilter = ownedRoomIds.length > 0 
+            ? `item_id IN (${ownedRoomIds.map((_, i) => `:id${i}`).join(", ")})` 
+            : '';
+        const messFilter = ownedMessIds.length > 0 
+            ? `item_id IN (${ownedMessIds.map((_, i) => `:messId${i}`).join(", ")})` 
+            : '';
+        
+        const filterExpression = ownedRoomIds.length > 0 && ownedMessIds.length > 0
+            ? `(${roomFilter}) OR (${messFilter})`
+            : ownedRoomIds.length > 0 ? roomFilter : messFilter;
+
+        const expressionAttributeValues = {};
+        ownedRoomIds.forEach((id, i) => { expressionAttributeValues[`:id${i}`] = id; });
+        ownedMessIds.forEach((id, i) => { expressionAttributeValues[`:messId${i}`] = id; });
+
+        // 4. Scan the Bookings table for all owner listings
         const bookingsParams = {
-            TableName: "Bookings",
-            FilterExpression: `item_id IN (${ownedItemIds.map((_, index) => `:id${index}`).join(", ")})`,
-            ExpressionAttributeValues: ownedItemIds.reduce((acc, id, index) => {
-                acc[`:id${index}`] = id;
-                return acc;
-            }, {})
+            TableName: process.env.BOOKINGS_TABLE || "Bookings",
+            FilterExpression: filterExpression,
+            ExpressionAttributeValues: expressionAttributeValues
         };
 
         const bookingsResponse = await docClient.send(new ScanCommand(bookingsParams));
@@ -73,23 +83,14 @@ export const handler = async (event) => {
         // 5. Enhance each booking with item details and student details
         const bookingsWithDetails = await Promise.all(
             bookingsResponse.Items.map(async (booking) => {
-                let tableName = '';
-                let primaryKey = '';
+                const isRoom = booking.item_type === 'room';
+                const tableName = isRoom ? 'Rooms' : 'Mess';
+                const primaryKey = isRoom ? 'room_id' : 'mess_id';
 
-                if (booking.item_type === 'room') {
-                    tableName = 'Rooms';
-                    primaryKey = 'room_id';
-                } else { // Assuming 'mess'
-                    tableName = 'Mess';
-                    primaryKey = 'mess_id';
-                }
-
-                const getItemParams = {
+                const { Item } = await docClient.send(new GetCommand({
                     TableName: tableName,
                     Key: { [primaryKey]: booking.item_id }
-                };
-
-                const { Item } = await docClient.send(new GetCommand(getItemParams));
+                }));
 
                 // Get student details from UserProfiles table
                 let studentName = 'Student';
@@ -97,11 +98,10 @@ export const handler = async (event) => {
                 let studentCollege = '';
 
                 try {
-                    const profileParams = {
-                        TableName: "UserProfiles",
+                    const { Item: profile } = await docClient.send(new GetCommand({
+                        TableName: process.env.USER_PROFILES_TABLE || "UserProfiles",
                         Key: { user_id: booking.user_id }
-                    };
-                    const { Item: profile } = await docClient.send(new GetCommand(profileParams));
+                    }));
 
                     if (profile?.personal) {
                         studentName = `${profile.personal.firstName || ''} ${profile.personal.lastName || ''}`.trim() || 'Student';
@@ -109,14 +109,13 @@ export const handler = async (event) => {
                         studentCollege = profile.personal.college || '';
                     }
                 } catch (profileError) {
-                    console.log(`Could not fetch profile for user ${booking.user_id}:`, profileError.message);
+                    // Profile not found - use defaults
                 }
 
-                // Add item and student details to the booking object
                 return {
                     ...booking,
-                    itemName: Item?.title || Item?.name || 'N/A',
-                    rent: booking.item_type === 'room' ? Item?.rent : Item?.pricing?.monthlyTwoTime,
+                    itemName: isRoom ? (Item?.title || 'N/A') : (Item?.name || 'N/A'),
+                    rent: isRoom ? Item?.rent : Item?.pricing?.monthlyTwoTime,
                     studentName,
                     studentPhone,
                     studentCollege
@@ -136,7 +135,7 @@ export const handler = async (event) => {
         return {
             statusCode: 500,
             headers: { ...corsHeaders, "Content-Type": "application/json" },
-            body: JSON.stringify({ message: "An error occurred.", error: error.message })
+            body: JSON.stringify({ message: "An error occurred." })
         };
     }
 };

@@ -1,17 +1,22 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { createMess, getUploadUrl } from '../../api/listingService';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { createMess, editMess, getUploadUrl, getItemById } from '../../api/listingService';
 import { toast } from "sonner";
-import { useLoadScript, Autocomplete } from '@react-google-maps/api';
-import { FaLeaf, FaDrumstickBite, FaUtensils, FaPlus, FaTimes, FaCheck, FaRupeeSign, FaInfoCircle } from 'react-icons/fa';
+import { useAuth } from '../../context/AuthContext';
+import { useGoogleMaps, MAP_ID } from '../../context/GoogleMapsContext';
+import { Autocomplete, GoogleMap } from '@react-google-maps/api';
+import AdvancedMarker from '../common/AdvancedMarkerMap';
+import { FaLeaf, FaDrumstickBite, FaUtensils, FaPlus, FaTimes, FaCheck, FaRupeeSign, FaInfoCircle, FaMapPin } from 'react-icons/fa';
+import { MapPin } from 'lucide-react';
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Textarea } from "../../components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select";
+import { Checkbox } from "../../components/ui/checkbox";
+import { Label } from "../../components/ui/label";
 import { cn } from "../../lib/utils";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "../../components/ui/dialog";
 
-const libraries = ['places'];
+
 
 // Helper Component for Menu Toggles (Veg/Non-Veg)
 const MessTypeToggle = ({ icon: Icon, title, isActive, onClick }) => (
@@ -64,20 +69,19 @@ const MenuItemSelector = ({
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {items.map((item, index) => (
-                    <button
+                    <Button
                         key={index}
                         type="button"
+                        variant={selectedItems.includes(item) ? "secondary" : "outline"}
                         onClick={() => onToggle(item)}
                         className={cn(
-                            "p-2 rounded-lg border text-left transition-all flex items-center justify-between",
-                            selectedItems.includes(item)
-                                ? "border-amber-400 bg-amber-50 text-amber-800 font-medium"
-                                : "border-gray-300 hover:bg-gray-50"
+                            "p-2 rounded-lg border text-left justify-between h-auto",
+                            selectedItems.includes(item) && "border-amber-400 bg-amber-50 text-amber-800 font-medium"
                         )}
                     >
                         {item}
                         {selectedItems.includes(item) && <FaCheck className="text-amber-500" />}
-                    </button>
+                    </Button>
                 ))}
             </div>
 
@@ -134,19 +138,19 @@ const DaySelector = ({ selectedDays, onToggle }) => {
 
             <div className="flex flex-wrap gap-2">
                 {days.map((day) => (
-                    <button
+                    <Button
                         key={day}
                         type="button"
+                        variant={selectedDays.includes(day) ? "default" : "outline"}
+                        size="icon"
                         onClick={() => onToggle(day)}
                         className={cn(
-                            "w-10 h-10 rounded-full border-2 font-bold text-lg flex items-center justify-center transition-all",
-                            selectedDays.includes(day)
-                                ? "border-red-500 bg-red-50 text-red-600"
-                                : "border-gray-300 hover:bg-gray-100"
+                            "w-10 h-10 rounded-full font-bold text-lg",
+                            selectedDays.includes(day) && "bg-red-500 hover:bg-red-600 text-white"
                         )}
                     >
                         {day}
-                    </button>
+                    </Button>
                 ))}
             </div>
         </div>
@@ -213,16 +217,14 @@ const PricingOptions = ({
             {/* One Time Meal Option */}
             <div className="space-y-3">
                 <div className="flex items-center gap-3">
-                    <input
-                        type="checkbox"
+                    <Checkbox
                         id="oneTimeMeal"
                         checked={offerOneTimeMeal}
-                        onChange={(e) => setOfferOneTimeMeal(e.target.checked)}
-                        className="h-5 w-5 rounded border-gray-300 text-primary focus:ring-primary"
+                        onCheckedChange={setOfferOneTimeMeal}
                     />
-                    <label htmlFor="oneTimeMeal" className="font-medium text-gray-700">
+                    <Label htmlFor="oneTimeMeal" className="font-medium text-gray-700 cursor-pointer">
                         Offer One-Time Meal Plan?
-                    </label>
+                    </Label>
                 </div>
 
                 {offerOneTimeMeal && (
@@ -273,13 +275,19 @@ const PricingOptions = ({
 };
 
 const CreateMessForm = () => {
-    const navigate = useNavigate();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const [searchParams] = useSearchParams();
+  const editMessId = searchParams.get('edit');
+  const isEditMode = !!editMessId;
+
     const [name, setName] = useState('');
-    const [price_per_month, setPricePerMonth] = useState('');
     const [description, setDescription] = useState('');
     const [isLoading, setIsLoading] = useState(false);
+    const [isLoadingData, setIsLoadingData] = useState(false);
     const [location, setLocation] = useState(null);
     const [address, setAddress] = useState("");
+    const [mapCenter, setMapCenter] = useState({ lat: 18.5204, lng: 73.8567 });
     const [selectedMessType, setSelectedMessType] = useState('veg');
     const [coverPhoto, setCoverPhoto] = useState(null);
     const [otherPhotos, setOtherPhotos] = useState([]);
@@ -300,28 +308,110 @@ const CreateMessForm = () => {
     const [fullTiffin1TimePrice, setFullTiffin1TimePrice] = useState('');
     const [halfTiffin1TimePrice, setHalfTiffin1TimePrice] = useState('');
 
-// Preview States
+    // Preview States
     const [coverPhotoPreview, setCoverPhotoPreview] = useState(null);
     const [otherPhotosPreviews, setOtherPhotosPreviews] = useState([]);
-
-    // Cleanup object URLs to prevent memory leaks
-    useEffect(() => {
-        return () => {
-            if (coverPhotoPreview) {
-                URL.revokeObjectURL(coverPhotoPreview);
-            }
-            otherPhotosPreviews.forEach(url => URL.revokeObjectURL(url));
-        };
-    }, [coverPhotoPreview, otherPhotosPreviews]);
+    const [mapInstance, setMapInstance] = useState(null);
+    const [mapError, setMapError] = useState(false);
+    const [existingCoverUrl, setExistingCoverUrl] = useState('');
+    const [existingOtherUrls, setExistingOtherUrls] = useState([]);
 
     // Predefined menu items
     const VEG_ITEMS = ['Roti', 'Rice', 'Dal', 'Sabji', 'Salad', 'Butter Milk', 'Paneer', 'Pickle', 'Sweet'];
     const NON_VEG_ITEMS = ['Chicken Curry', 'Egg Curry', 'Fish Fry', 'Mutton', 'Biryani', 'Soup'];
 
-    const { isLoaded, loadError } = useLoadScript({
-        googleMapsApiKey: process.env.REACT_APP_GOOGLE_MAPS_API_KEY,
-        libraries,
-    });
+    // Load existing mess data in edit mode
+    useEffect(() => {
+        if (isEditMode && editMessId) {
+            const loadMessData = async () => {
+                setIsLoadingData(true);
+                try {
+                    const mess = await getItemById('mess', editMessId);
+                    if (mess) {
+                        setName(mess.name || '');
+                        setDescription(mess.description || '');
+                        setAddress(mess.address || '');
+                        setLocation(mess.location ? { lat: mess.location.lat, lng: mess.location.lng } : null);
+
+                        // Load menu data
+                        if (mess.menu) {
+                            setSelectedMessType(mess.menu.type || 'veg');
+                            setVegItems(mess.menu.vegItems || []);
+                            setNonVegItems(mess.menu.nonVegItems || []);
+                            setNonVegDays(mess.menu.nonVegDays || []);
+                        }
+
+                        // Load pricing data
+                        if (mess.pricing) {
+                            if (mess.pricing.monthlyTwoTime) {
+                                setFullTiffin2TimePrice(mess.pricing.monthlyTwoTime.fullTiffin?.toString() || '');
+                                setHalfTiffin2TimePrice(mess.pricing.monthlyTwoTime.halfTiffin?.toString() || '');
+                            }
+                            if (mess.pricing.monthlyOneTime) {
+                                setOfferOneTimeMeal(true);
+                                setFullTiffin1TimePrice(mess.pricing.monthlyOneTime.fullTiffin?.toString() || '');
+                                setHalfTiffin1TimePrice(mess.pricing.monthlyOneTime.halfTiffin?.toString() || '');
+                            }
+                        }
+
+                        setExistingCoverUrl(mess.cover_photo_url || '');
+                        setExistingOtherUrls(mess.other_photos_urls || []);
+                        setCoverPhotoPreview(mess.cover_photo_url || null);
+                        setOtherPhotosPreviews(mess.other_photos_urls || []);
+                    }
+                } catch (error) {
+                    toast.error('Failed to load mess data');
+                    navigate('/owner/mess');
+                } finally {
+                    setIsLoadingData(false);
+                }
+            };
+            loadMessData();
+        }
+}, [isEditMode, editMessId, navigate]);
+
+// Redirect unauthorized users (only block creation, not editing existing mess)
+useEffect(() => {
+const serviceType = user?.serviceType;
+if (serviceType === 'room') {
+toast.error('You are not authorized to create mess listings. Please use your rooms dashboard.');
+navigate('/owner/rooms');
+} else if (!isEditMode && serviceType !== 'mess' && serviceType !== 'both') {
+toast.error('Please complete your profile to create mess listings.');
+navigate('/owner/mess');
+}
+}, [user, isEditMode, navigate]);
+
+// Cleanup object URLs to prevent memory leaks
+    useEffect(() => {
+        return () => {
+            if (coverPhotoPreview && !coverPhotoPreview.startsWith('http')) {
+                URL.revokeObjectURL(coverPhotoPreview);
+            }
+            otherPhotosPreviews.forEach(url => {
+                if (!url.startsWith('http')) {
+                    URL.revokeObjectURL(url);
+                }
+            });
+        };
+    }, [coverPhotoPreview, otherPhotosPreviews]);
+
+    const { isLoaded, loadError } = useGoogleMaps();
+
+    const handleMapLoad = (map) => {
+        setMapInstance(map);
+        setMapError(false);
+    };
+
+    const handleMapError = (error) => {
+        console.error('Google Maps error:', error);
+        setMapError(true);
+    };
+
+    const handleMarkerError = (error) => {
+        console.warn('Marker error:', error);
+        setMapError(true);
+    };
 
     // Image handling functions
     const handleCoverPhotoChange = (e) => {
@@ -346,13 +436,13 @@ const CreateMessForm = () => {
         setOtherPhotosPreviews(prev => [...prev, ...newPreviews]);
     };
 
-const removeOtherPhoto = (indexToRemove) => {
+    const removeOtherPhoto = (indexToRemove) => {
         // Revoke URL of removed photo to prevent memory leak
         const photoToRemove = otherPhotosPreviews[indexToRemove];
         if (photoToRemove) {
             URL.revokeObjectURL(photoToRemove);
         }
-        
+
         setOtherPhotos(prev => prev.filter((_, index) => index !== indexToRemove));
         setOtherPhotosPreviews(prev => prev.filter((_, index) => index !== indexToRemove));
     };
@@ -400,26 +490,47 @@ const removeOtherPhoto = (indexToRemove) => {
     const handlePlaceSelect = () => {
         const place = searchBoxRef.current.getPlace();
         if (place && place.geometry) {
+            const lat = place.geometry.location.lat();
+            const lng = place.geometry.location.lng();
             setAddress(place.formatted_address);
-            setLocation({
-                lat: place.geometry.location.lat(),
-                lng: place.geometry.location.lng(),
-            });
+            setLocation({ lat, lng });
+            setMapCenter({ lat, lng });
         }
+    };
+
+    const handleMapClick = (e) => {
+        const lat = e.latLng.lat();
+        const lng = e.latLng.lng();
+        setLocation({ lat, lng });
+        setMapCenter({ lat, lng });
+    };
+
+    const handleMarkerDragEnd = (e) => {
+        const lat = e.latLng.lat();
+        const lng = e.latLng.lng();
+        setLocation({ lat, lng });
+        setMapCenter({ lat, lng });
     };
 
     // Form submission
     const handleSubmit = async (e) => {
         e.preventDefault();
-        if (!location || !coverPhoto) {
-            toast.error('Please select a location and a cover photo.');
+
+        // In edit mode, cover photo is optional (existing photo will be used)
+        if (!isEditMode && !coverPhoto) {
+            toast.error('Please select a cover photo.');
+            return;
+        }
+
+        if (!location) {
+            toast.error('Please select a location.');
             return;
         }
         if (!name || !fullTiffin2TimePrice) {
             toast.error('Please fill in all required fields, including Full Tiffin price for 2-times meal plan.');
             return;
         }
-        if (selectedMessType === 'both' && nonVegDays.length === 0) {
+        if ((selectedMessType === 'both' || selectedMessType === 'non-veg') && nonVegDays.length === 0) {
             toast.error('Please select at least one non-veg day.');
             return;
         }
@@ -434,41 +545,55 @@ const removeOtherPhoto = (indexToRemove) => {
         setIsLoading(true);
         setIsConfirmOpen(false);
         try {
-            // Upload cover photo
-            toast.loading('Uploading cover photo...');
-            const { uploadUrl: coverUploadUrl, imageUrl: finalCoverUrl } = await getUploadUrl(coverPhoto.type, 'mess');
-            await fetch(coverUploadUrl, {
-                method: 'PUT',
-                body: coverPhoto,
-                headers: { 'Content-Type': coverPhoto.type }
-            });
+            let finalCoverUrl = existingCoverUrl;
+            let finalOtherUrls = [...existingOtherUrls];
 
-            // Upload other photos
-            let finalOtherUrls = [];
+            // Upload new cover photo if changed
+            if (coverPhoto) {
+                const coverToast = toast.loading('Uploading cover photo...');
+                try {
+                    const { uploadUrl: coverUploadUrl, imageUrl: newCoverUrl } = await getUploadUrl(coverPhoto.type, 'mess');
+                    await fetch(coverUploadUrl, {
+                        method: 'PUT',
+                        body: coverPhoto,
+                        headers: { 'Content-Type': coverPhoto.type }
+                    });
+                    finalCoverUrl = newCoverUrl;
+                } finally {
+                    toast.dismiss(coverToast);
+                }
+            }
+
+            // Upload new other photos
             if (otherPhotos.length > 0) {
-                toast.loading(`Uploading ${otherPhotos.length} additional photos...`);
-                finalOtherUrls = await Promise.all(
-                    otherPhotos.map(async (photo) => {
-                        const { uploadUrl, imageUrl } = await getUploadUrl(photo.type, 'mess');
-                        await fetch(uploadUrl, {
-                            method: 'PUT',
-                            body: photo,
-                            headers: { 'Content-Type': photo.type }
-                        });
-                        return imageUrl;
-                    })
-                );
+                const otherToast = toast.loading(`Uploading ${otherPhotos.length} additional photos...`);
+                try {
+                    const newPhotoUrls = await Promise.all(
+                        otherPhotos.map(async (photo) => {
+                            const { uploadUrl, imageUrl } = await getUploadUrl(photo.type, 'mess');
+                            await fetch(uploadUrl, {
+                                method: 'PUT',
+                                body: photo,
+                                headers: { 'Content-Type': photo.type }
+                            });
+                            return imageUrl;
+                        })
+                    );
+                    finalOtherUrls = [...existingOtherUrls, ...newPhotoUrls];
+                } finally {
+                    toast.dismiss(otherToast);
+                }
             }
 
             // Prepare menu data
             const menuData = {
                 type: selectedMessType,
                 vegItems: [...vegItems, ...customVegItems],
-                nonVegItems: selectedMessType === 'both' ? [...nonVegItems, ...customNonVegItems] : [],
-                nonVegDays: selectedMessType === 'both' ? nonVegDays : [],
+                nonVegItems: (selectedMessType === 'both' || selectedMessType === 'non-veg') ? [...nonVegItems, ...customNonVegItems] : [],
+                nonVegDays: (selectedMessType === 'both' || selectedMessType === 'non-veg') ? nonVegDays : [],
             };
 
-            // Prepare pricing data - Updated to match new structure
+            // Prepare pricing data
             const pricingData = {
                 monthlyTwoTime: {
                     fullTiffin: Number(fullTiffin2TimePrice),
@@ -482,26 +607,36 @@ const removeOtherPhoto = (indexToRemove) => {
 
             // Prepare final data
             const messData = {
+                mess_id: isEditMode ? editMessId : undefined,
                 name,
-                price_per_month: Number(fullTiffin2TimePrice), // Using full tiffin 2-time price as primary price
+                price_per_month: Number(fullTiffin2TimePrice),
                 description,
                 address,
-                location: { lat: location.lat, long: location.lng },
+                location: { lat: location.lat, lng: location.lng },
                 menu: menuData,
                 pricing: pricingData,
                 cover_photo_url: finalCoverUrl,
                 other_photos_urls: finalOtherUrls,
-                status: 'pending'
+                status: isEditMode ? undefined : 'pending'
             };
 
             // Submit to backend
-            toast.loading('Saving mess details...');
-            await createMess(messData);
-toast.success('Your mess listing has been submitted for approval!');
-            navigate('/homepage');
+            const saveToast = toast.loading('Saving mess details...');
+
+            if (isEditMode) {
+                await editMess(messData);
+                toast.dismiss(saveToast);
+                toast.success('Mess updated successfully!');
+            } else {
+                await createMess(messData);
+                toast.dismiss(saveToast);
+                toast.success('Your mess listing has been submitted for approval!');
+            }
+            navigate('/owner/mess');
         } catch (error) {
-            toast.error(error.message || 'Failed to create mess listing. Please try again.');
-            console.error("Create Mess Error:", error);
+            toast.dismiss();
+            toast.error(error.message || `Failed to ${isEditMode ? 'update' : 'create'} mess listing. Please try again.`);
+            console.error("Mess Error:", error);
         } finally {
             setIsLoading(false);
         }
@@ -512,175 +647,180 @@ toast.success('Your mess listing has been submitted for approval!');
 
     return (
         <div className="min-h-[calc(100vh-64px)] py-8 px-4 bg-[#d4c6a6]">
-            {/* Header */}
-            <div className="text-center mb-8">
-                <h1 className="text-4xl md:text-5xl font-serif font-bold text-gray-800 mb-2">
-                    Create Your Mess Listing
-                </h1>
-                <p className="text-gray-600 max-w-2xl mx-auto">
-                    Fill in the details below to create your mess listing. All fields marked with * are required.
-                </p>
-            </div>
-
-            {/* Main Form Container - Full Width */}
-            <div className="w-full max-w-full mx-auto px-4">
-                <div className="bg-white rounded-3xl shadow-xl overflow-hidden border-4 border-[#e9d29f]">
-                    {/* Cover Photo Section */}
-                    <div className="bg-gradient-to-r from-green-50 to-amber-50 py-6 px-4 md:px-6 border-b border-gray-200">
-                        <div className="flex flex-col md:flex-row gap-6 items-center">
-                            {/* Cover Photo */}
-                            <div className="w-full flex flex-col items-center">
-                                <div className="relative w-full h-72 md:h-96 bg-gray-100 rounded-2xl border-2 border-dashed border-gray-400 flex flex-col items-center justify-center overflow-hidden">
-                                    {coverPhotoPreview ? (
-                                        <>
-                                            <img
-                                                src={coverPhotoPreview}
-                                                alt="Cover Preview"
-                                                className="w-full h-full object-cover"
-                                            />
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    setCoverPhoto(null);
-                                                    setCoverPhotoPreview(null);
-                                                }}
-                                                className="absolute top-2 right-2 bg-red-500 text-white rounded-full p-1 shadow-md hover:bg-red-600 transition-colors"
-                                            >
-                                                <FaTimes size={14} />
-                                            </button>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <input
-                                                type="file"
-                                                id="coverPhoto"
-                                                className="sr-only"
-                                                onChange={handleCoverPhotoChange}
-                                                accept="image/*"
-                                                required
-                                            />
-                                            <label
-                                                htmlFor="coverPhoto"
-                                                className="flex flex-col items-center justify-center w-full h-full cursor-pointer"
-                                            >
-                                                <FaPlus size={64} className="text-gray-400 mb-2" />
-                                                <p className="text-gray-600 font-medium">Add Cover Photo</p>
-                                                <p className="text-xs text-gray-500 mt-1">Recommended: 1200x800px</p>
-                                            </label>
-                                        </>
-                                    )}
-                                </div>
-                                <p className="text-xs text-gray-500 mt-2 text-center">
-                                    This will be the main photo for your listing. Make sure it's well-lit and shows your room clearly.
-                                </p>
-                            </div>
-
-                            {/* Other Photos */}
-                            <div className="w-full">
-                                <div className="bg-white rounded-2xl border border-gray-200 p-4 flex flex-col">
-                                    <div className="flex items-center justify-between mb-4">
-                                        <h3 className="font-serif text-xl font-bold text-gray-800">Additional Photos</h3>
-                                        <label
-                                            htmlFor="otherPhotos"
-                                            className="cursor-pointer bg-primary text-white px-3 py-1 rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors flex items-center gap-1"
-                                        >
-                                            <FaPlus size={14} /> Add Photos
-                                            <input
-                                                type="file"
-                                                id="otherPhotos"
-                                                className="sr-only"
-                                                multiple
-                                                onChange={handleOtherPhotosChange}
-                                                accept="image/*"
-                                            />
-                                        </label>
-                                    </div>
-
-                                    {otherPhotosPreviews.length > 0 ? (
-                                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 flex-1 min-h-[150px] overflow-y-auto pr-2">
-                                            {otherPhotosPreviews.map((url, index) => (
-                                                <div key={index} className="relative aspect-square rounded-lg overflow-hidden border border-gray-200">
-                                                    <img
-                                                        src={url}
-                                                        alt={`Preview ${index}`}
-                                                        className="w-full h-full object-cover"
-                                                    />
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => removeOtherPhoto(index)}
-                                                        className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 shadow-md hover:bg-red-600 transition-colors"
-                                                    >
-                                                        <FaTimes size={12} />
-                                                    </button>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    ) : (
-                                        <div className="flex-1 flex flex-col items-center justify-center text-center text-gray-500">
-                                            <FaPlus size={32} className="mb-2 opacity-50" />
-                                            <p>Add photos of your room, bathroom, common areas, and amenities</p>
-                                        </div>
-                                    )}
-
-                                    <p className="text-xs text-gray-500 mt-3">
-                                        You can add up to 6 additional photos. Show your room from different angles!
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
+            {/* Loading State */}
+            {isLoadingData ? (
+                <div className="flex justify-center items-center min-h-[50vh]">
+                    <div className="space-y-4 w-full max-w-lg">
+                        <div className="h-10 w-64 bg-gray-200 rounded animate-pulse mx-auto"></div>
+                        <div className="h-80 bg-gray-200 rounded-xl animate-pulse"></div>
+                    </div>
+                </div>
+            ) : (
+                <>
+                    {/* Header */}
+                    <div className="text-center mb-8">
+                        <h1 className="text-4xl md:text-5xl font-serif font-bold text-gray-800 mb-2">
+                            {isEditMode ? 'Edit Your Mess Listing' : 'Create Your Mess Listing'}
+                        </h1>
+                        <p className="text-gray-600 max-w-2xl mx-auto">
+                            {isEditMode
+                                ? 'Update your mess details below. Changes may require re-approval.'
+                                : 'Fill in the details below to create your mess listing. All fields marked with * are required.'}
+                        </p>
                     </div>
 
-                    {/* Form Content - Two Column Layout */}
-                    <div className="p-4 md:p-6">
-                        <form onSubmit={handleSubmit} className="space-y-6">
-                            {/* Two Column Layout */}
-                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                                {/* Left Column - Menu Details */}
-                                <div className="space-y-4">
-                                    {/* Mess Type Selection */}
-                                    <div className="space-y-4">
-                                        <h2 className="font-serif text-2xl font-bold text-gray-800 flex items-center gap-2">
-                                            <span className="bg-amber-100 text-amber-800 rounded-full p-1">
-                                                <FaUtensils size={20} />
-                                            </span>
-                                            Menu Configuration
-                                        </h2>
-
-                                        <div className="flex flex-wrap gap-3">
-                                            <MessTypeToggle
-                                                icon={FaLeaf}
-                                                title="Only Veg"
-                                                isActive={selectedMessType === 'veg'}
-                                                onClick={() => setSelectedMessType('veg')}
-                                            />
-                                            <MessTypeToggle
-                                                icon={FaDrumstickBite}
-                                                title="Veg & Non-Veg"
-                                                isActive={selectedMessType === 'both'}
-                                                onClick={() => setSelectedMessType('both')}
-                                            />
+                    {/* Main Form Container - Full Width */}
+                    <div className="w-full max-w-full mx-auto px-4">
+                        <div className="bg-white rounded-3xl shadow-xl overflow-hidden border-4 border-[#e9d29f]">
+                            {/* Cover Photo Section */}
+                            <div className="bg-gradient-to-r from-green-50 to-amber-50 py-6 px-4 md:px-6 border-b border-gray-200">
+                                <div className="flex flex-col md:flex-row gap-6 items-center">
+                                    {/* Cover Photo */}
+                                    <div className="w-full flex flex-col items-center">
+                                        <div className="relative w-full h-72 md:h-96 bg-gray-100 rounded-2xl border-2 border-dashed border-gray-400 flex flex-col items-center justify-center overflow-hidden">
+                                            {coverPhotoPreview ? (
+                                                <>
+                                                    <img
+                                                        src={coverPhotoPreview}
+                                                        alt="Cover Preview"
+                                                        className="w-full h-full object-cover"
+                                                    />
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        onClick={() => {
+                                                            setCoverPhoto(null);
+                                                            setCoverPhotoPreview(null);
+                                                        }}
+                                                        className="absolute top-2 right-2 h-8 w-8 rounded-full bg-red-500 text-white hover:bg-red-600"
+                                                    >
+                                                        <FaTimes size={14} />
+                                                    </Button>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <input
+                                                        type="file"
+                                                        id="coverPhoto"
+                                                        className="sr-only"
+                                                        onChange={handleCoverPhotoChange}
+                                                        accept="image/*"
+                                                        required
+                                                    />
+                                                    <label
+                                                        htmlFor="coverPhoto"
+                                                        className="flex flex-col items-center justify-center w-full h-full cursor-pointer"
+                                                    >
+                                                        <FaPlus size={64} className="text-gray-400 mb-2" />
+                                                        <p className="text-gray-600 font-medium">Add Cover Photo</p>
+                                                        <p className="text-xs text-gray-500 mt-1">Recommended: 1200x800px</p>
+                                                    </label>
+                                                </>
+                                            )}
                                         </div>
+                                        <p className="text-xs text-gray-500 mt-2 text-center">
+                                            This will be the main photo for your listing. Make sure it's well-lit and shows your room clearly.
+                                        </p>
                                     </div>
 
-                                    {/* Menu Items */}
-                                    {selectedMessType === 'veg' ? (
-                                        <MenuItemSelector
-                                            title="Veg Menu Items"
-                                            items={VEG_ITEMS}
-                                            selectedItems={vegItems}
-                                            onToggle={toggleVegItem}
-                                            onCustomAdd={addCustomVegItem}
-                                            customItems={customVegItems}
-                                            onCustomRemove={removeCustomVegItem}
-                                        />
-                                    ) : (
-                                        <>
-                                            <DaySelector
-                                                selectedDays={nonVegDays}
-                                                onToggle={toggleNonVegDay}
-                                            />
+                                    {/* Other Photos */}
+                                    <div className="w-full">
+                                        <div className="bg-white rounded-2xl border border-gray-200 p-4 flex flex-col">
+                                            <div className="flex items-center justify-between mb-4">
+                                                <h3 className="font-serif text-xl font-bold text-gray-800">Additional Photos</h3>
+                                                <label
+                                                    htmlFor="otherPhotos"
+                                                    className="cursor-pointer bg-primary text-white px-3 py-1 rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors flex items-center gap-1"
+                                                >
+                                                    <FaPlus size={14} /> Add Photos
+                                                    <input
+                                                        type="file"
+                                                        id="otherPhotos"
+                                                        className="sr-only"
+                                                        multiple
+                                                        onChange={handleOtherPhotosChange}
+                                                        accept="image/*"
+                                                    />
+                                                </label>
+                                            </div>
 
-                                            <div className="space-y-6 pt-4 border-t border-gray-200">
+                                            {otherPhotosPreviews.length > 0 ? (
+                                                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 flex-1 min-h-[150px] overflow-y-auto pr-2">
+                                                    {otherPhotosPreviews.map((url, index) => (
+                                                        <div key={index} className="relative aspect-square rounded-lg overflow-hidden border border-gray-200">
+                                                            <img
+                                                                src={url}
+                                                                alt={`Preview ${index}`}
+                                                                className="w-full h-full object-cover"
+                                                            />
+                                                            <Button
+                                                                type="button"
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                onClick={() => removeOtherPhoto(index)}
+                                                                className="absolute top-1 right-1 h-6 w-6 rounded-full bg-red-500 text-white hover:bg-red-600"
+                                                            >
+                                                                <FaTimes size={12} />
+                                                            </Button>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            ) : (
+                                                <div className="flex-1 flex flex-col items-center justify-center text-center text-gray-500">
+                                                    <FaPlus size={32} className="mb-2 opacity-50" />
+                                                    <p>Add photos of your room, bathroom, common areas, and amenities</p>
+                                                </div>
+                                            )}
+
+                                            <p className="text-xs text-gray-500 mt-3">
+                                                You can add up to 6 additional photos. Show your room from different angles!
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Form Content - Two Column Layout */}
+                            <div className="p-4 md:p-6">
+                                <form onSubmit={handleSubmit} className="space-y-6">
+                                    {/* Two Column Layout */}
+                                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                        {/* Left Column - Menu Details */}
+                                        <div className="space-y-4">
+                                            {/* Mess Type Selection */}
+                                            <div className="space-y-4">
+                                                <h2 className="font-serif text-2xl font-bold text-gray-800 flex items-center gap-2">
+                                                    <span className="bg-amber-100 text-amber-800 rounded-full p-1">
+                                                        <FaUtensils size={20} />
+                                                    </span>
+                                                    Menu Configuration
+                                                </h2>
+
+                                                <div className="flex flex-wrap gap-3">
+                                                    <MessTypeToggle
+                                                        icon={FaLeaf}
+                                                        title="Only Veg"
+                                                        isActive={selectedMessType === 'veg'}
+                                                        onClick={() => setSelectedMessType('veg')}
+                                                    />
+                                                    <MessTypeToggle
+                                                        icon={FaDrumstickBite}
+                                                        title="Non-Veg Only"
+                                                        isActive={selectedMessType === 'non-veg'}
+                                                        onClick={() => setSelectedMessType('non-veg')}
+                                                    />
+                                                    <MessTypeToggle
+                                                        icon={FaUtensils}
+                                                        title="Veg & Non-Veg"
+                                                        isActive={selectedMessType === 'both'}
+                                                        onClick={() => setSelectedMessType('both')}
+                                                    />
+                                                </div>
+                                            </div>
+
+                                            {/* Menu Items */}
+                                            {selectedMessType === 'veg' ? (
                                                 <MenuItemSelector
                                                     title="Veg Menu Items"
                                                     items={VEG_ITEMS}
@@ -690,248 +830,323 @@ toast.success('Your mess listing has been submitted for approval!');
                                                     customItems={customVegItems}
                                                     onCustomRemove={removeCustomVegItem}
                                                 />
-
-                                                <MenuItemSelector
-                                                    title="Non-Veg Menu Items"
-                                                    items={NON_VEG_ITEMS}
-                                                    selectedItems={nonVegItems}
-                                                    onToggle={toggleNonVegItem}
-                                                    onCustomAdd={addCustomNonVegItem}
-                                                    customItems={customNonVegItems}
-                                                    onCustomRemove={removeCustomNonVegItem}
-                                                />
-                                            </div>
-                                        </>
-                                    )}
-                                </div>
-
-                                {/* Right Column - Basic Info & Pricing */}
-                                <div className="space-y-4">
-                                    {/* Basic Information */}
-                                    <div className="space-y-4">
-                                        <h2 className="font-serif text-2xl font-bold text-gray-800 flex items-center gap-2">
-                                            <span className="bg-blue-100 text-blue-800 rounded-full p-1">
-                                                <FaInfoCircle size={20} />
-                                            </span>
-                                            Basic Information
-                                        </h2>
-
-                                        <div className="space-y-4">
-                                            <div className="space-y-1">
-                                                <label className="font-serif text-lg font-bold text-gray-800 flex items-center gap-1">
-                                                    Mess Name <span className="text-red-500">*</span>
-                                                </label>
-                                                <Input
-                                                    placeholder="e.g., Sanchi's Homely Mess"
-                                                    value={name}
-                                                    onChange={e => setName(e.target.value)}
-                                                    required
-                                                    className="border-2 focus:border-primary focus:ring-2 focus:ring-primary/20"
-                                                />
-                                            </div>
-
-                                            <div className="space-y-1">
-                                                <label className="font-serif text-lg font-bold text-gray-800 flex items-center gap-1">
-                                                    Location Address <span className="text-red-500">*</span>
-                                                </label>
-                                                <Autocomplete
-                                                    onLoad={(ref) => (searchBoxRef.current = ref)}
-                                                    onPlaceChanged={handlePlaceSelect}
-                                                >
-                                                    <Input
-                                                        placeholder="Search for your mess address..."
-                                                        value={address}
-                                                        onChange={e => setAddress(e.target.value)}
-                                                        required
-                                                        className="border-2 focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                            ) : (
+                                                <>
+                                                    <DaySelector
+                                                        selectedDays={nonVegDays}
+                                                        onToggle={toggleNonVegDay}
                                                     />
-                                                </Autocomplete>
+
+                                                    <div className="space-y-6 pt-4 border-t border-gray-200">
+                                                        <MenuItemSelector
+                                                            title="Veg Menu Items"
+                                                            items={VEG_ITEMS}
+                                                            selectedItems={vegItems}
+                                                            onToggle={toggleVegItem}
+                                                            onCustomAdd={addCustomVegItem}
+                                                            customItems={customVegItems}
+                                                            onCustomRemove={removeCustomVegItem}
+                                                        />
+
+                                                        <MenuItemSelector
+                                                            title="Non-Veg Menu Items"
+                                                            items={NON_VEG_ITEMS}
+                                                            selectedItems={nonVegItems}
+                                                            onToggle={toggleNonVegItem}
+                                                            onCustomAdd={addCustomNonVegItem}
+                                                            customItems={customNonVegItems}
+                                                            onCustomRemove={removeCustomNonVegItem}
+                                                        />
+                                                    </div>
+                                                </>
+                                            )}
+                                        </div>
+
+                                        {/* Right Column - Basic Info & Pricing */}
+                                        <div className="space-y-4">
+                                            {/* Basic Information */}
+                                            <div className="space-y-4">
+                                                <h2 className="font-serif text-2xl font-bold text-gray-800 flex items-center gap-2">
+                                                    <span className="bg-blue-100 text-blue-800 rounded-full p-1">
+                                                        <FaInfoCircle size={20} />
+                                                    </span>
+                                                    Basic Information
+                                                </h2>
+
+                                                <div className="space-y-4">
+                                                    <div className="space-y-1">
+                                                        <label className="font-serif text-lg font-bold text-gray-800 flex items-center gap-1">
+                                                            Mess Name <span className="text-red-500">*</span>
+                                                        </label>
+                                                        <Input
+                                                            placeholder="e.g., Homely Mess"
+                                                            value={name}
+                                                            onChange={e => setName(e.target.value)}
+                                                            required
+                                                            className="border-2 focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                                        />
+                                                    </div>
+
+                                                    <div className="space-y-1">
+                                                        <label className="font-serif text-lg font-bold text-gray-800 flex items-center gap-1">
+                                                            Location Address <span className="text-red-500">*</span>
+                                                        </label>
+                                                        <Autocomplete
+                                                            onLoad={(ref) => (searchBoxRef.current = ref)}
+                                                            onPlaceChanged={handlePlaceSelect}
+                                                            options={{
+                                                                componentRestrictions: { country: 'in' },
+                                                                fields: ['formatted_address', 'geometry', 'name'],
+                                                            }}
+                                                        >
+                                                            <Input
+                                                                placeholder="Search for your mess address..."
+                                                                value={address}
+                                                                onChange={e => setAddress(e.target.value)}
+                                                                required
+                                                                className="border-2 focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                                            />
+                                                        </Autocomplete>
+                                                        <p className="text-xs text-gray-500 mt-1">
+                                                            Search your address, then drag the pin on the map below to the exact building location.
+                                                        </p>
+                                                    </div>
+
+                                                    {/* Interactive Map with Draggable Pin */}
+                                                    <div className="space-y-2">
+                                                        <label className="font-serif text-lg font-bold text-gray-800 flex items-center gap-2">
+                                                            <FaMapPin className="text-green-700" /> Pinpoint Location
+                                                        </label>
+                                                        <div className="relative w-full h-[300px] overflow-hidden rounded-xl border-2 border-gray-300 shadow-md">
+                                                            {isLoaded && !loadError && !mapError ? (
+                                                                <GoogleMap
+                                                                    mapContainerStyle={{ width: '100%', height: '100%' }}
+                                                                    center={location || mapCenter}
+                                                                    zoom={location ? 16 : 12}
+                                                                    onClick={handleMapClick}
+                                                                    onLoad={handleMapLoad}
+                                                                    onUnmount={() => setMapInstance(null)}
+                                                                    onError={handleMapError}
+                                                                    options={{
+                                                                        streetViewControl: false,
+                                                                        mapTypeControl: true,
+                                                                        mapTypeControlOptions: {
+                                                                            style: window.google?.maps?.MapTypeControlStyle?.DEFAULT,
+                                                                            position: window.google?.maps?.ControlPosition?.TOP_RIGHT,
+                                                                        },
+                                                                        fullscreenControl: false,
+                                                                        mapId: MAP_ID
+                                                                    }}
+                                                                >
+                                                                    <AdvancedMarker
+                                                                        position={location || mapCenter}
+                                                                        map={mapInstance}
+                                                                        draggable={true}
+                                                                        onDragEnd={handleMarkerDragEnd}
+                                                                        onMarkerError={handleMarkerError}
+                                                                    />
+                                                                </GoogleMap>
+                                                            ) : (
+                                                                <div className="w-full h-full bg-gray-100 border-2 border-dashed border-gray-300 rounded-xl flex flex-col items-center justify-center">
+                                                                    <MapPin className="h-8 w-8 text-gray-400 mb-2" />
+                                                                    <span className="text-gray-500 text-sm">Map preview unavailable</span>
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                        {location && (
+                                                            <p className="text-xs text-gray-500 font-mono bg-gray-50 px-3 py-2 rounded-lg border border-gray-200">
+                                                                📍 {location.lat.toFixed(6)}, {location.lng.toFixed(6)}
+                                                            </p>
+                                                        )}
+                                                    </div>
+
+                                                    <div className="space-y-1">
+                                                        <label className="font-serif text-lg font-bold text-gray-800">
+                                                            Description
+                                                        </label>
+                                                        <Textarea
+                                                            placeholder="Describe your mess, amenities, special features, timings, etc."
+                                                            value={description}
+                                                            onChange={e => setDescription(e.target.value)}
+                                                            className="min-h-[120px] border-2 focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                                        />
+                                                        <p className="text-xs text-gray-500">
+                                                            Include details like mess timings, special amenities (AC, Wi-Fi), parking availability, and any rules.
+                                                        </p>
+                                                    </div>
+                                                </div>
                                             </div>
 
-                                            <div className="space-y-1">
-                                                <label className="font-serif text-lg font-bold text-gray-800">
-                                                    Description
-                                                </label>
-                                                <Textarea
-                                                    placeholder="Describe your mess, amenities, special features, timings, etc."
-                                                    value={description}
-                                                    onChange={e => setDescription(e.target.value)}
-                                                    className="min-h-[120px] border-2 focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                            {/* Pricing Section */}
+                                            <div className="space-y-4 pt-6 border-t border-gray-200">
+                                                <h2 className="font-serif text-2xl font-bold text-gray-800 flex items-center gap-2">
+                                                    <span className="bg-rose-100 text-rose-800 rounded-full p-1">
+                                                        <FaRupeeSign size={20} />
+                                                    </span>
+                                                    Pricing Details
+                                                </h2>
+
+                                                <PricingOptions
+                                                    fullTiffin2TimePrice={fullTiffin2TimePrice}
+                                                    setFullTiffin2TimePrice={setFullTiffin2TimePrice}
+                                                    halfTiffin2TimePrice={halfTiffin2TimePrice}
+                                                    setHalfTiffin2TimePrice={setHalfTiffin2TimePrice}
+                                                    offerOneTimeMeal={offerOneTimeMeal}
+                                                    setOfferOneTimeMeal={setOfferOneTimeMeal}
+                                                    fullTiffin1TimePrice={fullTiffin1TimePrice}
+                                                    setFullTiffin1TimePrice={setFullTiffin1TimePrice}
+                                                    halfTiffin1TimePrice={halfTiffin1TimePrice}
+                                                    setHalfTiffin1TimePrice={setHalfTiffin1TimePrice}
                                                 />
-                                                <p className="text-xs text-gray-500">
-                                                    Include details like mess timings, special amenities (AC, Wi-Fi), parking availability, and any rules.
-                                                </p>
                                             </div>
                                         </div>
                                     </div>
 
-                                    {/* Pricing Section */}
-                                    <div className="space-y-4 pt-6 border-t border-gray-200">
-                                        <h2 className="font-serif text-2xl font-bold text-gray-800 flex items-center gap-2">
-                                            <span className="bg-rose-100 text-rose-800 rounded-full p-1">
-                                                <FaRupeeSign size={20} />
-                                            </span>
-                                            Pricing Details
-                                        </h2>
+                                    {/* Form Actions */}
+                                    <div className="pt-6 border-t border-gray-200 flex flex-col-reverse sm:flex-row sm:justify-between gap-4">
+                                        <Button
+                                            type="button"
+                                            variant="destructive"
+                                            onClick={() => {
+                                                setName('');
+                                                setDescription('');
+                                                setLocation(null);
+                                                setAddress('');
+                                                setSelectedMessType('veg');
+                                                setCoverPhoto(null);
+                                                setOtherPhotos([]);
+                                                setCoverPhotoPreview(null);
+                                                setOtherPhotosPreviews([]);
 
-                                        <PricingOptions
-                                            fullTiffin2TimePrice={fullTiffin2TimePrice}
-                                            setFullTiffin2TimePrice={setFullTiffin2TimePrice}
-                                            halfTiffin2TimePrice={halfTiffin2TimePrice}
-                                            setHalfTiffin2TimePrice={setHalfTiffin2TimePrice}
-                                            offerOneTimeMeal={offerOneTimeMeal}
-                                            setOfferOneTimeMeal={setOfferOneTimeMeal}
-                                            fullTiffin1TimePrice={fullTiffin1TimePrice}
-                                            setFullTiffin1TimePrice={setFullTiffin1TimePrice}
-                                            halfTiffin1TimePrice={halfTiffin1TimePrice}
-                                            setHalfTiffin1TimePrice={setHalfTiffin1TimePrice}
-                                        />
+                                                // Reset menu states
+                                                setVegItems([]);
+                                                setNonVegItems([]);
+                                                setNonVegDays([]);
+                                                setCustomVegItems([]);
+                                                setCustomNonVegItems([]);
+
+                                                // Reset pricing states
+                                                setFullTiffin2TimePrice('');
+                                                setHalfTiffin2TimePrice('');
+                                                setOfferOneTimeMeal(false);
+                                                setFullTiffin1TimePrice('');
+                                                setHalfTiffin1TimePrice('');
+                                            }}
+                                            className="bg-red-500 hover:bg-red-600 text-white font-semibold px-4 py-2"
+                                        >
+                                            Clear Form
+                                        </Button>
+                                        <Button
+                                            type="submit"
+                                            className="bg-primary hover:bg-primary/90 font-bold text-lg px-8 py-3 shadow-lg"
+                                            disabled={isLoading}
+                                        >
+                                            {isLoading ? 'Creating...' : 'Create Mess Listing'}
+                                        </Button>
                                     </div>
-                                </div>
+                                </form>
                             </div>
-
-                            {/* Form Actions */}
-                            <div className="pt-6 border-t border-gray-200 flex flex-col-reverse sm:flex-row sm:justify-between gap-4">
-                                <Button
-                                    type="button"
-                                    variant="destructive"
-                                    onClick={() => {
-                                        setName('');
-                                        setPricePerMonth('');
-                                        setDescription('');
-                                        setLocation(null);
-                                        setAddress('');
-                                        setSelectedMessType('veg');
-                                        setCoverPhoto(null);
-                                        setOtherPhotos([]);
-                                        setCoverPhotoPreview(null);
-                                        setOtherPhotosPreviews([]);
-
-                                        // Reset menu states
-                                        setVegItems([]);
-                                        setNonVegItems([]);
-                                        setNonVegDays([]);
-                                        setCustomVegItems([]);
-                                        setCustomNonVegItems([]);
-
-                                        // Reset pricing states
-                                        setFullTiffin2TimePrice('');
-                                        setHalfTiffin2TimePrice('');
-                                        setOfferOneTimeMeal(false);
-                                        setFullTiffin1TimePrice('');
-                                        setHalfTiffin1TimePrice('');
-                                    }}
-                                    className="bg-red-500 hover:bg-red-600 text-white font-semibold px-4 py-2"
-                                >
-                                    Clear Form
-                                </Button>
-                                <Button
-                                    type="submit"
-                                    className="bg-primary hover:bg-primary/90 font-bold text-lg px-8 py-3 shadow-lg"
-                                    disabled={isLoading}
-                                >
-                                    {isLoading ? 'Creating...' : 'Create Mess Listing'}
-                                </Button>
-                            </div>
-                        </form>
+                        </div>
                     </div>
-                </div>
-            </div>
 
-            {/* Confirmation Modal */}
-            <Dialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle className="text-2xl font-serif font-bold text-gray-800">
-                            Confirm Mess Listing
-                        </DialogTitle>
-                    </DialogHeader>
-                    <div className="py-4 space-y-4">
-                        <p className="text-gray-600">
-                            You're about to submit your mess listing for approval. Please review the details below:
-                        </p>
-                        <div className="space-y-3 bg-gray-50 p-4 rounded-lg">
-                            <div className="flex justify-between">
-                                <span className="font-medium">Mess Name:</span>
-                                <span>{name || 'Not provided'}</span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span className="font-medium">Type:</span>
-                                <span className={selectedMessType === 'veg' ? 'text-green-600' : 'text-red-600'}>
-                                    {selectedMessType === 'veg' ? 'Pure Vegetarian' : 'Veg & Non-Veg'}
-                                </span>
-                            </div>
+                    {/* Confirmation Modal */}
+                    <Dialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
+                        <DialogContent className="sm:max-w-md">
+                            <DialogHeader>
+                                <DialogTitle className="text-2xl font-serif font-bold text-gray-800">
+                                    Confirm Mess Listing
+                                </DialogTitle>
+                            </DialogHeader>
+                            <div className="py-4 space-y-4">
+                                <p className="text-gray-600">
+                                    You're about to submit your mess listing for approval. Please review the details below:
+                                </p>
+                                <div className="space-y-3 bg-gray-50 p-4 rounded-lg">
+                                    <div className="flex justify-between">
+                                        <span className="font-medium">Mess Name:</span>
+                                        <span>{name || 'Not provided'}</span>
+                                    </div>
+                                    <div className="flex justify-between">
+                                        <span className="font-medium">Type:</span>
+                                        <span className={selectedMessType === 'veg' ? 'text-green-600' : 'text-red-600'}>
+                                            {selectedMessType === 'veg' ? 'Pure Vegetarian' : selectedMessType === 'non-veg' ? 'Non-Veg Only' : 'Veg & Non-Veg'}
+                                        </span>
+                                    </div>
 
-                            {/* Pricing Details - Updated to show all prices */}
-                            <div className="pt-3 border-t border-gray-300">
-                                <h4 className="font-medium mb-2">Pricing Details:</h4>
+                                    {/* Pricing Details - Updated to show all prices */}
+                                    <div className="pt-3 border-t border-gray-300">
+                                        <h4 className="font-medium mb-2">Pricing Details:</h4>
 
-                                {/* Monthly Fees (2 Times) */}
-                                <div className="mb-3">
-                                    <h5 className="font-semibold text-sm">Monthly Fees (2 Times Meal)</h5>
-                                    <div className="ml-4 space-y-1">
-                                        <div className="flex justify-between">
-                                            <span>Full Tiffin (Mandatory):</span>
-                                            <span className="font-bold text-primary">₹{fullTiffin2TimePrice || 'Not set'}</span>
+                                        {/* Monthly Fees (2 Times) */}
+                                        <div className="mb-3">
+                                            <h5 className="font-semibold text-sm">Monthly Fees (2 Times Meal)</h5>
+                                            <div className="ml-4 space-y-1">
+                                                <div className="flex justify-between">
+                                                    <span>Full Tiffin (Mandatory):</span>
+                                                    <span className="font-bold text-primary">₹{fullTiffin2TimePrice || 'Not set'}</span>
+                                                </div>
+                                                {halfTiffin2TimePrice && (
+                                                    <div className="flex justify-between">
+                                                        <span>Half Tiffin (Optional):</span>
+                                                        <span className="font-bold text-primary">₹{halfTiffin2TimePrice}</span>
+                                                    </div>
+                                                )}
+                                            </div>
                                         </div>
-                                        {halfTiffin2TimePrice && (
-                                            <div className="flex justify-between">
-                                                <span>Half Tiffin (Optional):</span>
-                                                <span className="font-bold text-primary">₹{halfTiffin2TimePrice}</span>
+
+                                        {/* One Time Meal Plan */}
+                                        {offerOneTimeMeal && (
+                                            <div>
+                                                <h5 className="font-semibold text-sm">Monthly Fees (1 Time Meal)</h5>
+                                                <div className="ml-4 space-y-1">
+                                                    <div className="flex justify-between">
+                                                        <span>Full Tiffin (Mandatory):</span>
+                                                        <span className="font-bold text-primary">₹{fullTiffin1TimePrice || 'Not set'}</span>
+                                                    </div>
+                                                    {halfTiffin1TimePrice && (
+                                                        <div className="flex justify-between">
+                                                            <span>Half Tiffin (Optional):</span>
+                                                            <span className="font-bold text-primary">₹{halfTiffin1TimePrice}</span>
+                                                        </div>
+                                                    )}
+                                                </div>
                                             </div>
                                         )}
                                     </div>
-                                </div>
 
-                                {/* One Time Meal Plan */}
-                                {offerOneTimeMeal && (
-                                    <div>
-                                        <h5 className="font-semibold text-sm">Monthly Fees (1 Time Meal)</h5>
-                                        <div className="ml-4 space-y-1">
-                                            <div className="flex justify-between">
-                                                <span>Full Tiffin (Mandatory):</span>
-                                                <span className="font-bold text-primary">₹{fullTiffin1TimePrice || 'Not set'}</span>
-                                            </div>
-                                            {halfTiffin1TimePrice && (
-                                                <div className="flex justify-between">
-                                                    <span>Half Tiffin (Optional):</span>
-                                                    <span className="font-bold text-primary">₹{halfTiffin1TimePrice}</span>
-                                                </div>
-                                            )}
-                                        </div>
+                                    <div className="flex justify-between">
+                                        <span className="font-medium">Photos:</span>
+                                        <span>{1 + otherPhotos.length} photos</span>
+                                    </div>
+                                </div>
+                                {!isEditMode && (
+                                    <div className="bg-amber-50 border-l-4 border-amber-400 p-3 rounded-r-lg">
+                                        <p className="text-sm text-amber-800 font-medium">
+                                            Note: Your listing will be reviewed by our team before going live. You'll receive an email notification once approved.
+                                        </p>
                                     </div>
                                 )}
                             </div>
-
-                            <div className="flex justify-between">
-                                <span className="font-medium">Photos:</span>
-                                <span>{1 + otherPhotos.length} photos</span>
-                            </div>
-                        </div>
-                        <div className="bg-amber-50 border-l-4 border-amber-400 p-3 rounded-r-lg">
-                            <p className="text-sm text-amber-800 font-medium">
-                                Note: Your listing will be reviewed by our team before going live. You'll receive an email notification once approved.
-                            </p>
-                        </div>
-                    </div>
-                    <DialogFooter className="gap-3">
-                        <Button
-                            variant="outline"
-                            onClick={() => setIsConfirmOpen(false)}
-                            className="border-gray-300 hover:bg-gray-50"
-                        >
-                            Cancel
-                        </Button>
-                        <Button
-                            onClick={handleConfirmSubmit}
-                            className="bg-primary hover:bg-primary/90 min-w-[120px]"
-                            disabled={isLoading}
-                        >
-                            {isLoading ? 'Submitting...' : 'Confirm & Submit'}
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+                            <DialogFooter className="gap-3">
+                                <Button
+                                    variant="outline"
+                                    onClick={() => setIsConfirmOpen(false)}
+                                    className="border-gray-300 hover:bg-gray-50"
+                                >
+                                    Cancel
+                                </Button>
+                                <Button
+                                    onClick={handleConfirmSubmit}
+                                    className="bg-primary hover:bg-primary/90 min-w-[120px]"
+                                    disabled={isLoading}
+                                >
+                                    {isLoading ? 'Submitting...' : isEditMode ? 'Update Mess' : 'Confirm & Submit'}
+                                </Button>
+                            </DialogFooter>
+                        </DialogContent>
+                    </Dialog>
+                </>
+            )}
         </div>
     );
 };

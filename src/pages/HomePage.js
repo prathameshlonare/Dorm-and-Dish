@@ -1,16 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { motion, useInView } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { getRooms, getMess } from '../api/listingService';
-import Spinner from '../components/common/Spinner';
-import { FaUtensils, FaBed, FaUsers, FaBuilding, FaSearch, FaFilter, FaMapMarkerAlt, FaStar, FaPhone, FaEnvelope } from 'react-icons/fa';
-import { useAuth } from '../context/AuthContext';
+import { FaUtensils, FaBed, FaUsers, FaBuilding, FaSearch, FaFilter, FaMapMarkerAlt, FaStar, FaPhone, FaEnvelope, FaChevronLeft, FaChevronRight } from 'react-icons/fa';
 import { Button } from '../components/ui/button';
-import { Badge } from '../components/ui/badge';
-import { toast } from "sonner";
-import { Skeleton } from "../components/ui/skeleton";
+import { Input } from '../components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '../components/ui/accordion';
-import RoomCard from '../components/listings/RoomCard';
+import Footer from '../components/common/Footer';
 
 const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
 
@@ -18,7 +15,7 @@ const getCachedData = (key) => {
     try {
         const cached = sessionStorage.getItem(key);
         if (!cached) return null;
-        
+
         const { data, timestamp } = JSON.parse(cached);
         if (Date.now() - timestamp < CACHE_DURATION) {
             return data;
@@ -41,7 +38,7 @@ const HomePage = () => {
     const [rooms, setRooms] = useState([]);
     const [messServices, setMessServices] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [initialLoad, setInitialLoad] = useState(true);
+    const [initialLoad, setInitialLoad] = useState(false);
     const [error, setError] = useState(null);
     const [searchQuery, setSearchQuery] = useState('');
     const [showFilters, setShowFilters] = useState(false);
@@ -55,7 +52,8 @@ const HomePage = () => {
         messType: '',
         mealFrequency: ''
     });
-    const { user } = useAuth();
+    const roomsRef = useRef(null);
+    const messRef = useRef(null);
     const navigate = useNavigate();
 
     // Fetch listings with caching
@@ -65,7 +63,7 @@ const HomePage = () => {
                 // Check cache first for initial load
                 const cachedRooms = getCachedData('homepage_rooms');
                 const cachedMess = getCachedData('homepage_mess');
-                
+
                 if (cachedRooms) {
                     setRooms(cachedRooms);
                     setInitialLoad(false);
@@ -73,25 +71,15 @@ const HomePage = () => {
                 if (cachedMess) {
                     setMessServices(cachedMess);
                 }
-                
+
                 // Only show loading spinner if no cache
                 if (!cachedRooms || !cachedMess) {
                     setLoading(true);
                 }
 
-                const roomParams = {
-                    sortBy: 'newest_first',
-                    limit: 8
-                };
-
-                const messParams = {
-                    sortBy: 'newest_first',
-                    limit: 4
-                };
-
                 const results = await Promise.allSettled([
-                    getRooms(roomParams),
-                    getMess(messParams)
+                    getRooms(),
+                    getMess()
                 ]);
 
                 if (results[0].status === 'fulfilled') {
@@ -124,12 +112,19 @@ const HomePage = () => {
 
     // Handle search
     const handleSearch = () => {
-        const queryParam = searchQuery.trim() ? `?searchQuery=${encodeURIComponent(searchQuery)}` : '';
+        const params = new URLSearchParams();
+        if (searchQuery.trim()) {
+            params.set('searchQuery', searchQuery.trim());
+        }
 
         if (searchType === 'mess') {
-            navigate(`/mess${queryParam}`);
+            if (messFilters.messType) params.set('messType', messFilters.messType);
+            if (messFilters.mealFrequency) params.set('mealFrequency', messFilters.mealFrequency);
+            navigate(`/mess?${params.toString()}`);
         } else {
-            navigate(`/rooms${queryParam}`);
+            if (roomFilters.roomType) params.set('roomType', roomFilters.roomType);
+            if (roomFilters.gender) params.set('gender', roomFilters.gender);
+            navigate(`/rooms?${params.toString()}`);
         }
     };
 
@@ -167,8 +162,8 @@ const HomePage = () => {
     };
 
     const totalListings = rooms.length + messServices.length;
-    const availableRooms = rooms.filter(room => room.is_available).length;
-    const vegMessCount = messServices.filter(mess => mess.food_type === 'veg').length;
+    const availableRooms = rooms.filter(room => room.is_available !== false && room.is_available !== 'false' && room.availability !== false && room.availability !== 'false').length;
+    const messCount = messServices.filter(mess => mess.is_available !== false && mess.is_available !== 'false' && mess.availability !== false && mess.availability !== 'false').length;
 
     // Skeleton components for loading state
     const RoomCardSkeleton = () => (
@@ -316,13 +311,12 @@ const HomePage = () => {
 
                                 <div className="relative mb-3">
                                     <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500" />
-                                    <input
-                                        type="text"
+                                    <Input
                                         value={searchQuery}
                                         onChange={(e) => setSearchQuery(e.target.value)}
                                         onKeyDown={(e) => e.key === "Enter" && handleSearch()}
                                         placeholder="Search by location, amenities..."
-                                        className="w-full pl-9 pr-4 py-2 bg-green-100 border border-gray-200 rounded-lg text-gray-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#4A6F57]"
+                                        className="w-full pl-9 pr-4 py-2 bg-green-100 border border-gray-200 rounded-lg text-gray-800 text-sm focus:ring-[#4A6F57]"
                                     />
                                 </div>
 
@@ -345,68 +339,85 @@ const HomePage = () => {
                                         className="bg-green-50 rounded-lg p-2 mb-3 border border-green-100 text-xs"
                                     >
                                         <div className="flex flex-wrap gap-2">
-                                            <select
+                                            <Select
                                                 value={listingType}
-                                                onChange={(e) => handleListingTypeChange(e.target.value)}
-                                                className="flex-1 bg-green-50 border border-gray-200 rounded px-2 py-1"
+                                                onValueChange={handleListingTypeChange}
                                             >
-                                                <option value="all">All</option>
-                                                <option value="room">Rooms</option>
-                                                <option value="mess">Mess</option>
-                                            </select>
+                                                <SelectTrigger className="flex-1 h-8 text-xs">
+                                                    <SelectValue placeholder="All" />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="all">All</SelectItem>
+                                                    <SelectItem value="room">Rooms</SelectItem>
+                                                    <SelectItem value="mess">Mess</SelectItem>
+                                                </SelectContent>
+                                            </Select>
 
                                             {listingType === "room" && (
                                                 <>
-                                                    <select
+                                                    <Select
                                                         value={roomFilters.roomType}
-                                                        onChange={(e) => handleRoomTypeChange(e.target.value)}
-                                                        className="flex-1 bg-green-50 border border-gray-200 rounded px-2 py-1"
+                                                        onValueChange={handleRoomTypeChange}
                                                     >
-                                                        <option value="">Room Type</option>
-                                                        <option value="single">Single</option>
-                                                        <option value="double">Double</option>
-                                                    </select>
-                                                    <select
+                                                        <SelectTrigger className="flex-1 h-8 text-xs">
+                                                            <SelectValue placeholder="Room Type" />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            <SelectItem value="single">Single</SelectItem>
+                                                            <SelectItem value="double">Double</SelectItem>
+                                                        </SelectContent>
+                                                    </Select>
+                                                    <Select
                                                         value={roomFilters.gender}
-                                                        onChange={(e) => handleGenderChange(e.target.value)}
-                                                        className="flex-1 bg-green-50 border border-gray-200 rounded px-2 py-1"
+                                                        onValueChange={handleGenderChange}
                                                     >
-                                                        <option value="">Gender</option>
-                                                        <option value="boys">Boys</option>
-                                                        <option value="girls">Girls</option>
-                                                    </select>
+                                                        <SelectTrigger className="flex-1 h-8 text-xs">
+                                                            <SelectValue placeholder="Gender" />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            <SelectItem value="boys">Boys</SelectItem>
+                                                            <SelectItem value="girls">Girls</SelectItem>
+                                                        </SelectContent>
+                                                    </Select>
                                                 </>
                                             )}
 
                                             {listingType === "mess" && (
                                                 <>
-                                                    <select
+                                                    <Select
                                                         value={messFilters.messType}
-                                                        onChange={(e) => handleMessTypeChange(e.target.value)}
-                                                        className="flex-1 bg-green-50 border border-gray-200 rounded px-2 py-1"
+                                                        onValueChange={handleMessTypeChange}
                                                     >
-                                                        <option value="">Type</option>
-                                                        <option value="veg">Veg</option>
-                                                        <option value="nonveg">Non-Veg</option>
-                                                    </select>
-                                                    <select
+                                                        <SelectTrigger className="flex-1 h-8 text-xs">
+                                                            <SelectValue placeholder="Type" />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            <SelectItem value="veg">Veg</SelectItem>
+                                                            <SelectItem value="nonveg">Non-Veg</SelectItem>
+                                                        </SelectContent>
+                                                    </Select>
+                                                    <Select
                                                         value={messFilters.mealFrequency}
-                                                        onChange={(e) => handleMealFrequencyChange(e.target.value)}
-                                                        className="flex-1 bg-green-50 border border-gray-200 rounded px-2 py-1"
+                                                        onValueChange={handleMealFrequencyChange}
                                                     >
-                                                        <option value="">Freq</option>
-                                                        <option value="once">Once</option>
-                                                        <option value="twice">Twice</option>
-                                                    </select>
+                                                        <SelectTrigger className="flex-1 h-8 text-xs">
+                                                            <SelectValue placeholder="Freq" />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            <SelectItem value="once">Once</SelectItem>
+                                                            <SelectItem value="twice">Twice</SelectItem>
+                                                        </SelectContent>
+                                                    </Select>
                                                 </>
                                             )}
                                         </div>
-                                        <button
+                                        <Button
+                                            variant="link"
                                             onClick={clearFilters}
-                                            className="text-red-500 text-[10px] font-semibold hover:underline mt-1"
+                                            className="text-red-500 text-[10px] font-semibold p-0 h-auto mt-1"
                                         >
                                             Clear Filters
-                                        </button>
+                                        </Button>
                                     </motion.div>
                                 )}
 
@@ -433,8 +444,8 @@ const HomePage = () => {
                                     <span className="text-xs opacity-90 text-white">Rooms</span>
                                 </div>
                                 <div className="bg-white/20 backdrop-blur-sm rounded-lg px-4 py-2 border border-white/20 flex items-center">
-                                    <span className="font-bold text-lg text-white mr-2">{vegMessCount}+</span>
-                                    <span className="text-xs opacity-90 text-white">Veg Mess</span>
+                                    <span className="font-bold text-lg text-white mr-2">{messCount}+</span>
+                                    <span className="text-xs opacity-90 text-white">Available Messes</span>
                                 </div>
                             </div>
                         </motion.div>
@@ -514,8 +525,39 @@ const HomePage = () => {
 
                     {rooms.length > 0 ? (
                         <div className="relative">
+                            {/* Scroll buttons */}
+                            <div className="absolute -top-4 right-0 flex space-x-2 z-10">
+                                <button
+                                    onClick={() => {
+                                        const container = roomsRef.current;
+                                        if (container) {
+                                            container.scrollBy({ left: -300, behavior: 'smooth' });
+                                        }
+                                    }}
+                                    className="bg-[#5D8C68] hover:bg-[#4A6F57] text-white rounded-full p-2 shadow-lg transition-all"
+                                    aria-label="Scroll left"
+                                >
+                                    <FaChevronLeft />
+                                </button>
+                                <button
+                                    onClick={() => {
+                                        const container = roomsRef.current;
+                                        if (container) {
+                                            container.scrollBy({ left: 300, behavior: 'smooth' });
+                                        }
+                                    }}
+                                    className="bg-[#5D8C68] hover:bg-[#4A6F57] text-white rounded-full p-2 shadow-lg transition-all"
+                                    aria-label="Scroll right"
+                                >
+                                    <FaChevronRight />
+                                </button>
+                            </div>
                             {/* Horizontal scroll container */}
-                            <div className="flex overflow-x-auto space-x-6 pb-4 hide-scrollbar" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+                            <div
+                                ref={roomsRef}
+                                className="mt-6 flex overflow-x-auto space-x-6 pb-4 hide-scrollbar"
+                                style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+                            >
                                 {rooms.slice(0, 6).map((room, index) => (
                                     <motion.div
                                         key={room.id || index}
@@ -533,10 +575,7 @@ const HomePage = () => {
                                                     alt={room.title || "Room"}
                                                     className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                                                     loading="lazy"
-                                                    onError={(e) => {
-                                                        e.target.src = '/images/room-placeholder.jpg';
-                                                        e.target.onerror = null;
-                                                    }}
+                                                    onError={(e) => { e.target.src = '/images/room-placeholder.jpg'; }}
                                                 />
                                             ) : (
                                                 <div className="w-full h-full bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center">
@@ -545,8 +584,8 @@ const HomePage = () => {
                                             )}
                                             {/* Availability Badge - handle both boolean and string false */}
                                             {(() => {
-                                                const isBooked = room.is_available === false || room.is_available === 'false' || 
-                                                                room.availability === false || room.availability === 'false';
+                                                const isBooked = room.is_available === false || room.is_available === 'false' ||
+                                                    room.availability === false || room.availability === 'false';
                                                 return (
                                                     <div className={`absolute top-3 left-3 text-white text-xs font-bold px-3 py-1 rounded-full flex-shrink-0 ${isBooked ? 'bg-red-600' : 'bg-[#5D8C68]'}`}>
                                                         {isBooked ? 'Unavailable' : 'Available'}
@@ -686,8 +725,39 @@ const HomePage = () => {
 
                     {messServices.length > 0 ? (
                         <div className="relative">
+                            {/* Scroll buttons */}
+                            <div className="absolute -top-4 right-0 flex space-x-2 z-10">
+                                <button
+                                    onClick={() => {
+                                        const container = messRef.current;
+                                        if (container) {
+                                            container.scrollBy({ left: -300, behavior: 'smooth' });
+                                        }
+                                    }}
+                                    className="bg-[#5D8C68] hover:bg-[#4A6F57] text-white rounded-full p-2 shadow-lg transition-all"
+                                    aria-label="Scroll left"
+                                >
+                                    <FaChevronLeft />
+                                </button>
+                                <button
+                                    onClick={() => {
+                                        const container = messRef.current;
+                                        if (container) {
+                                            container.scrollBy({ left: 300, behavior: 'smooth' });
+                                        }
+                                    }}
+                                    className="bg-[#5D8C68] hover:bg-[#4A6F57] text-white rounded-full p-2 shadow-lg transition-all"
+                                    aria-label="Scroll right"
+                                >
+                                    <FaChevronRight />
+                                </button>
+                            </div>
                             {/* Horizontal scroll container */}
-                            <div className="flex overflow-x-auto space-x-6 pb-4 hide-scrollbar" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+                            <div
+                                ref={messRef}
+                                className="flex overflow-x-auto space-x-6 pb-4 hide-scrollbar"
+                                style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+                            >
                                 {messServices.slice(0, 6).map((mess, index) => (
                                     <motion.div
                                         key={mess.id || index}
@@ -705,10 +775,7 @@ const HomePage = () => {
                                                     alt={mess.name || "Mess"}
                                                     className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                                                     loading="lazy"
-                                                    onError={(e) => {
-                                                        e.target.src = '/images/mess-placeholder.jpg';
-                                                        e.target.onerror = null;
-                                                    }}
+                                                    onError={(e) => { e.target.src = '/images/mess-placeholder.jpg'; }}
                                                 />
                                             ) : (
                                                 <div className="w-full h-full bg-gradient-to-br from-orange-200 to-red-200 flex items-center justify-center">
@@ -799,24 +866,27 @@ const HomePage = () => {
                                 </Button>
                             )}
                         </motion.div>
-                    )}
+                    )
+                    }
 
-                    {messServices.length > 0 && (
-                        <motion.div
-                            initial={{ opacity: 0 }}
-                            whileInView={{ opacity: 1 }}
-                            viewport={{ once: true }}
-                            className="text-center mt-10"
-                        >
-                            <Button
-                                variant="outline"
-                                className="border-[#5D8C68] text-[#5D8C68] hover:bg-[#5D8C68] hover:text-white px-8 py-3 rounded-xl"
-                                onClick={() => navigate('/mess')}
+                    {
+                        messServices.length > 0 && (
+                            <motion.div
+                                initial={{ opacity: 0 }}
+                                whileInView={{ opacity: 1 }}
+                                viewport={{ once: true }}
+                                className="text-center mt-10"
                             >
-                                View All Mess Services ({messServices.length})
-                            </Button>
-                        </motion.div>
-                    )}
+                                <Button
+                                    variant="outline"
+                                    className="border-[#5D8C68] text-[#5D8C68] hover:bg-[#5D8C68] hover:text-white px-8 py-3 rounded-xl"
+                                    onClick={() => navigate('/mess')}
+                                >
+                                    View All Mess Services ({messServices.length})
+                                </Button>
+                            </motion.div>
+                        )
+                    }
                 </div>
             </section>
 
@@ -846,104 +916,35 @@ const HomePage = () => {
                                 Yes, you can cancel or pause your tiffin service. Cancellation policies vary by provider, so please check the specific listing details.
                             </AccordionContent>
                         </AccordionItem>
-                        <AccordionItem value="item-4">
-                            <AccordionTrigger>Are the listings verified?</AccordionTrigger>
+                        <AccordionItem value="item-5">
+                            <AccordionTrigger>How do list ratings work?</AccordionTrigger>
                             <AccordionContent>
-                                We strive to verify all listings. Look for the "Verified" badge on property cards for verified accommodations.
+                                Ratings are based on user reviews and feedback. Each listing displays an average rating from 1-5 stars, helping you make informed decisions.
+                            </AccordionContent>
+                        </AccordionItem>
+                        <AccordionItem value="item-7">
+                            <AccordionTrigger>How can I list my property?</AccordionTrigger>
+                            <AccordionContent>
+                                Click on "List Your Property" in the navigation menu, fill in the details, upload photos, and submit for verification. Once approved, your listing will go live.
+                            </AccordionContent>
+                        </AccordionItem>
+                        <AccordionItem value="item-8">
+                            <AccordionTrigger>How do I contact the owner?</AccordionTrigger>
+                            <AccordionContent>
+                                Once you find a listing you're interested in, click the "View Details" button and use the "Contact Owner" form to send a message directly.
+                            </AccordionContent>
+                        </AccordionItem>
+                        <AccordionItem value="item-10">
+                            <AccordionTrigger>What is your cancellation policy?</AccordionTrigger>
+                            <AccordionContent>
+                                Cancellation policies are set by individual property owners. Please review the specific terms on each listing before booking.
                             </AccordionContent>
                         </AccordionItem>
                     </Accordion>
                 </div>
             </section>
 
-            {/* Footer */}
-            <footer className="bg-[#1A3C34] text-white pt-8 pb-6">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-6">
-                        {/* Company Info */}
-                        <div>
-                            <h3 className="text-xl font-bold mb-4 flex items-center">
-                                <FaBuilding className="mr-2" />
-                                Dorm & Dish
-                            </h3>
-                            <p className="text-gray-400 text-sm mb-6">
-                                Your trusted platform for finding perfect accommodation and meals near campus.
-                                100% verified listings and transparent pricing.
-                            </p>
-                            <div className="flex space-x-4">
-                                <motion.div
-                                    whileHover={{ scale: 1.1 }}
-                                    className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-[#5D8C68] transition-colors cursor-pointer"
-                                >
-                                    <FaPhone className="text-sm" />
-                                </motion.div>
-                                <motion.div
-                                    whileHover={{ scale: 1.1 }}
-                                    className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-[#5D8C68] transition-colors cursor-pointer"
-                                >
-                                    <FaEnvelope className="text-sm" />
-                                </motion.div>
-                                <motion.div
-                                    whileHover={{ scale: 1.1 }}
-                                    className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-[#5D8C68] transition-colors cursor-pointer"
-                                >
-                                    <FaUsers className="text-sm" />
-                                </motion.div>
-                            </div>
-                        </div>
-
-                        {/* Quick Links */}
-                        <div>
-                            <h4 className="font-semibold mb-4">Quick Links</h4>
-                            <ul className="space-y-2">
-                                <li><Link to="/rooms" className="text-gray-400 hover:text-white transition-colors">Find Rooms</Link></li>
-                                <li><Link to="/mess" className="text-gray-400 hover:text-white transition-colors">Find Tiffin</Link></li>
-                                <li><Link to="/dashboard/create-room" className="text-gray-400 hover:text-white transition-colors">List Your Property</Link></li>
-                                <li><Link to="/dashboard/create-mess" className="text-gray-400 hover:text-white transition-colors">Register Mess</Link></li>
-                            </ul>
-                        </div>
-
-                        {/* Support */}
-                        <div>
-                            <h4 className="font-semibold mb-4">Support</h4>
-                            <ul className="space-y-2">
-                                <li><Link to="/help" className="text-gray-400 hover:text-white transition-colors">Help Center</Link></li>
-                                <li><Link to="/contact" className="text-gray-400 hover:text-white transition-colors">Contact Us</Link></li>
-                                <li><Link to="/safety" className="text-gray-400 hover:text-white transition-colors">Safety Guidelines</Link></li>
-                                <li><Link to="/privacy" className="text-gray-400 hover:text-white transition-colors">Privacy Policy</Link></li>
-                            </ul>
-                        </div>
-
-                        {/* Newsletter */}
-                        <div>
-                            <h4 className="font-semibold mb-4">Stay Updated</h4>
-                            <p className="text-gray-400 text-sm mb-4">
-                                Get notified about new listings and offers
-                            </p>
-                            <div className="flex">
-                                <input
-                                    type="email"
-                                    placeholder="Your email"
-                                    className="flex-1 px-4 py-2 rounded-l-lg bg-white/10 border-0 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#5D8C68]"
-                                />
-                                <Button className="bg-[#5D8C68] hover:bg-[#4A6F57] rounded-l-none rounded-r-lg px-4">
-                                    Subscribe
-                                </Button>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Copyright */}
-                    <div className="border-t border-gray-700 pt-2 text-center">
-                        <div className="text-gray-400 text-sm">
-                            © {new Date().getFullYear()} Dorm & Dish. All rights reserved.
-                        </div>
-                        <div className="text-gray-500 text-xs mt-2">
-                            Made with ❤️ for students
-                        </div>
-                    </div>
-                </div>
-            </footer>
+            <Footer />
         </div>
     );
 };

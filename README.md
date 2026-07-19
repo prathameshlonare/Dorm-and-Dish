@@ -1,721 +1,323 @@
-# Student Accommodation and Mess Service Finder
+# Dorm & Dish
 
-A comprehensive cloud-based web application designed to help students find safe, affordable accommodation and mess services near their colleges. The platform connects students with verified room and mess providers, offering seamless searching, filtering, and booking capabilities.
+Student Accommodation and Mess Service Finder
+
+Cloud-based web application connecting students with verified accommodation and mess services near colleges. Features location-based search, booking system, multi-criteria reviews, payment integration, recommendation engine, and role-based access.
+
+## 📑 Table of Contents
+
+- [Features](#-features)
+- [Technology Stack](#-technology-stack)
+- [Prerequisites](#-prerequisites)
+- [Installation](#-installation)
+- [Project Structure](#-project-structure)
+- [Architecture](#-architecture)
+- [Available Scripts](#-available-scripts)
+- [Environment Variables](#-environment-variables)
+- [API Documentation](#-api-documentation)
+- [Lambda Functions](#-lambda-functions)
+- [Troubleshooting](#-troubleshooting)
 
 ## 🌟 Features
 
 ### For Students
-- **Search & Discovery**: Find rooms and mess services with advanced filtering by location, price, facilities, and availability
-- **Interactive Maps**: Google Maps integration for visual location search and neighborhood exploration
-- **Booking System**: Secure reservation system for rooms and mess plans
-- **Owner Contact**: Connect with service providers after booking confirmation
-- **Profile Management**: Complete and manage personal profiles for better matching
+- **Smart Search**: Location-based filtering with "Near Me", distance radius (1-20km), price range, gender, room type, bathroom type, electricity included
+- **Interactive Maps**: Google Maps with advanced markers, neighborhood exploration
+- **Booking System**: Secure reservations with status workflow (pending → confirmed/rejected → completed/cancelled)
+- **Multi-Criteria Reviews**: Rate on 5 criteria (cleanliness, accuracy, communication, location, value) plus overall rating. 24-hour edit window
+- **Recommendations**: Preference-matching algorithm suggesting rooms/mess based on user preferences and past behavior
+- **Profile Management**: Complete profiles for better matching with profile completion tracking
+- **Payment Integration**: Booking confirmation with payment modal
 
-### For Owners (Room/Mess Providers)
-- **Listing Management**: Create, update, and manage room and mess service listings
-- **Availability Control**: Set real-time availability status for accommodations
-- **Booking Management**: View and respond to student booking requests
-- **Profile Completion**: Enhanced profiles to attract more students
+### For Owners
+- **Listing Management**: Create/edit room and mess listings with image uploads (S3 presigned URLs)
+- **Booking Dashboard**: Manage student requests, approve/reject bookings
+- **Listing Analytics**: View performance stats per listing
+- **Profile Verification**: Verified owner badges for trust (admin-approved)
 
 ### For Administrators
-- **User Management**: Monitor and manage all user accounts with role-based access control
-- **Content Moderation**: Approve or review suspicious listings
-- **System Oversight**: Comprehensive dashboard for monitoring platform activity
-- **Dispute Resolution**: Handle and resolve user disputes efficiently
+- **Dashboard**: System overview with charts (user growth, listing breakdown, booking stats)
+- **User Management**: Monitor accounts, approve owners, deactivate/block
+- **Content Moderation**: Review/approve listings and owner profiles
+- **Booking Oversight**: Track and manage all platform bookings
 
 ## 🚀 Technology Stack
 
 ### Frontend
-- **React 18.2.0** - Modern component-based UI framework
-- **React Router 7.8.2** - Client-side routing and navigation
-- **TailwindCSS** - Utility-first CSS framework for rapid UI development
-- **Radix UI** - Comprehensive set of accessible UI components
-- **Framer Motion** - Production-ready motion library for animations
-- **Lucide React** - Beautifully crafted icon library
+- **React 18.2.0** - Component-based UI with lazy loading
+- **React Router 7.8.2** - Client-side routing
+- **TailwindCSS** - Utility-first styling with custom design tokens
+- **Radix UI** - 35+ accessible component primitives
+- **Framer Motion** - Animations and transitions
+- **AWS Amplify v6** - AWS integration (Cognito, API)
+- **@react-google-maps/api** - Google Maps integration
+- **Chart.js + react-chartjs-2** - Analytics charts
+- **Sonner** - Toast notifications
+- **Lucide React** - Icon library
+- **date-fns** - Date utilities
+- **embla-carousel-react** - Carousel component
 
-### Backend & Cloud Infrastructure
-- **AWS Lambda** - Serverless compute for API endpoints
-- **AWS API Gateway** - Scalable API management
-- **AWS Cognito** - Secure user authentication and authorization
-- **Amazon DynamoDB** - NoSQL database for scalable data storage
-- **Amazon S3** - Object storage for images and documents
+### Backend (AWS Serverless)
+- **AWS Lambda** - 41 serverless functions (ES Modules)
+- **API Gateway** - REST API management
+- **AWS Cognito** - Authentication & authorization (User Pools + Groups)
+- **DynamoDB** - NoSQL database (users, rooms, mess, bookings, reviews)
+- **Amazon S3** - Image/document storage with CloudFront CDN
+- **Amazon CloudFront** - Content delivery network
 
 ### Third-Party Services
-- **Google Maps API** - Location services and mapping functionality
-- **AWS Amplify** - Simplified AWS integration for frontend
-
-### Development Tools
-- **Create React App** - React development environment setup
-- **ESLint & Jest** - Code quality and testing framework
-- **PostCSS & Autoprefixer** - CSS processing pipeline
+- **Google Maps API** - Location services (Maps JavaScript, Geocoding, Places)
+- **IP-API** - IP-based geolocation fallback
 
 ## 📋 Prerequisites
 
-Before running this application, ensure you have:
+- Node.js 14+
+- npm 6+ or yarn 1.22+
+- AWS Account with IAM permissions for Cognito, Lambda, DynamoDB, S3, API Gateway
+- Google Maps API Key (Maps JavaScript API, Geocoding API, Places API)
 
-- **Node.js** (version 14.x or higher)
-- **npm** (version 6.x or higher) or **yarn** (version 1.22.x or higher)
-- **AWS Account** with appropriate IAM permissions for:
-  - Cognito User Pool management
-  - Lambda function deployment
-  - DynamoDB table creation
-  - S3 bucket access
-  - API Gateway configuration
-- **Google Maps API Key** with enabled:
-  - Maps JavaScript API
-  - Geocoding API
-  - Places API
+## 🛠️ Installation
 
-## 🛠️ Installation and Setup
-
-### 1. Clone the Repository
 ```bash
-git clone https://github.com/your-username/student-accommodation-finder.git
-cd student-accommodation-finder
-```
+# Clone repository
+git clone <repository-url>
+cd mvp
 
-### 2. Install Dependencies
-```bash
+# Install dependencies
 npm install
-# or
-yarn install
-```
 
-### 3. Environment Configuration
-Create a `.env` file in the root directory with the following variables:
+# Configure environment
+cp .env.example .env
+# Edit .env with your credentials
 
-```env
-# AWS Configuration
-REACT_APP_AWS_REGION=your-aws-region
-REACT_APP_AWS_USER_POOL_ID=your-cognito-user-pool-id
-REACT_APP_AWS_USER_POOL_CLIENT_ID=your-cognito-client-id
-REACT_APP_AWS_IDENTITY_POOL_ID=your-identity-pool-id
-
-# Google Maps API
-REACT_APP_GOOGLE_MAPS_API_KEY=your-google-maps-api-key
-
-# API Configuration
-REACT_APP_API_GATEWAY_URL=your-api-gateway-url
-
-# Optional: Feature Flags
-REACT_APP_ENABLE_ANALYTICS=false
-REACT_APP_ENABLE_NOTIFICATIONS=false
-```
-
-### 4. AWS Backend Setup
-
-#### Configure AWS Cognito
-```bash
-# Create User Pool (via AWS Console or CLI)
-aws cognito-idp create-user-pool \
-  --pool-name StudentAccommodationPool \
-  --policies "PasswordPolicy={MinimumLength=8,RequireUppercase=true,RequireLowercase=true,RequireNumbers=true,RequireSymbols=true}" \
-  --auto-verified-attributes email
-
-# Create User Pool Client
-aws cognito-idp create-user-pool-client \
-  --user-pool-id YOUR_USER_POOL_ID \
-  --client-name StudentAccommodationClient \
-  --generate-secret \
-  --explicit-auth-flows ALLOW_USER_PASSWORD_AUTH ALLOW_REFRESH_TOKEN_AUTH
-```
-
-#### Set up DynamoDB Tables
-```bash
-# Users Table
-aws dynamodb create-table \
-  --table-name Users \
-  --attribute-definitions AttributeName=user_id,AttributeType=S \
-  --key-schema AttributeName=user_id,KeyType=HASH \
-  --billing-mode PAY_PER_REQUEST
-
-# Rooms Table
-aws dynamodb create-table \
-  --table-name Rooms \
-  --attribute-definitions AttributeName=room_id,AttributeType=S AttributeName=owner_id,AttributeType=S \
-  --key-schema AttributeName=room_id,KeyType=HASH \
-  --billing-mode PAY_PER_REQUEST
-
-# Mess Table
-aws dynamodb create-table \
-  --table-name Mess \
-  --attribute-definitions AttributeName=mess_id,AttributeType=S AttributeName=owner_id,AttributeType=S \
-  --key-schema AttributeName=mess_id,KeyType=HASH \
-  --billing-mode PAY_PER_REQUEST
-
-# Bookings Table
-aws dynamodb create-table \
-  --table-name Bookings \
-  --attribute-definitions AttributeName=booking_id,AttributeType=S AttributeName=user_id,AttributeType=S \
-  --key-schema AttributeName=booking_id,KeyType=HASH \
-  --billing-mode PAY_PER_REQUEST
-```
-
-### 5. Start the Development Server
-```bash
+# Start development server
 npm start
-# or
-yarn start
 ```
 
-The application will be available at `http://localhost:3000`
+App runs at `http://localhost:3000`
 
 ## 📁 Project Structure
 
 ```
-student-accommodation-finder/
-├── public/                          # Static assets
-│   ├── index.html                   # HTML template
-│   ├── favicon.png                  # Favicon
-│   ├── homepage_logo.png           # Logo assets
-│   └── manifest.json                # PWA manifest
-├── src/                             # Source code
-│   ├── components/                  # Reusable components
-│   │   ├── admin/                   # Admin dashboard components
-│   │   │   ├── AdminDashboard.jsx
-│   │   │   ├── ApproveListings.jsx
-│   │   │   ├── UserManagement.jsx
-│   │   │   └── BookingsManagement.jsx
-│   │   ├── common/                  # Common components
-│   │   │   ├── Layout.jsx
-│   │   │   ├── ErrorBoundary.jsx
-│   │   │   ├── Spinner.jsx
-│   │   │   └── DashboardRedirect.jsx
-│   │   ├── listings/                # Listing management
-│   │   │   ├── CreateRoomForm.jsx
-│   │   │   ├── CreateMessForm.jsx
-│   │   │   ├── OwnerBookings.jsx
-│   │   │   └── StudentBookings.jsx
-│   │   ├── profile/                 # Profile management
-│   │   │   ├── ProfileCompletePage.jsx
-│   │   │   ├── ProfileViewPage.jsx
-│   │   │   └── ProfileCompletionCheck.jsx
-│   │   ├── layout/                  # Layout components
-│   │   │   └── ProtectedRoute.jsx
-│   │   └── ui/                      # UI components (Radix UI based)
-│   │       ├── button.jsx
-│   │       ├── card.jsx
-│   │       ├── dialog.jsx
-│   │       ├── input.jsx
-│   │       ├── textarea.jsx
-│   │       ├── select.jsx
-│   │       ├── tabs.jsx
-│   │       ├── badge.jsx
-│   │       ├── avatar.jsx
-│   │       ├── calendar.jsx
-│   │       ├── carousel.jsx
-│   │       ├── dropdown-menu.jsx
-│   │       ├── navigation-menu.jsx
-│   │       ├── sheet.jsx
-│   │       ├── switch.jsx
-│   │       ├── table.jsx
-│   │       ├── tabs.jsx
-│   │       ├── toast.jsx
-│   │       └── sonner.jsx
-│   ├── context/                     # React contexts
-│   │   └── AuthContext.js           # Authentication context
-│   ├── lib/                         # Utility libraries
-│   │   └── utils.js                 # Helper functions
-│   ├── pages/                       # Page components
-│   │   ├── HomePage.js               # Landing page
-│   │   ├── LoginPage.js             # Authentication
-│   │   ├── SignUpPage.js            # User registration
-│   │   ├── ForgotPassword.js        # Password recovery
-│   │   ├── RoomsPage.js             # Room listings
-│   │   ├── MessPage.js              # Mess listings
-│   │   ├── RoomDetailPage.js        # Room details
-│   │   ├── MessDetailPage.js        # Mess details
-│   │   ├── OwnerRoomsPage.js        # Owner room management
-│   │   ├── OwnerMessPage.js         # Owner mess management
-│   │   ├── SettingsPage.js          # User settings
-│   │   ├── DashboardPage.js         # Main dashboard
-│   │   ├── MyListingsPage.js        # User listings
-│   │   └── NotFoundPage.js          # 404 page
-│   ├── App.js                       # Main application component
-│   ├── index.js                     # Application entry point
-│   ├── index.css                    # Global styles
-│   ├── setupTests.js                # Test configuration
-│   └── reportWebVitals.js           # Performance monitoring
-├── build/                           # Production build output
-├── .gitignore                       # Git ignore file
-├── package.json                     # Project dependencies and scripts
-├── yarn.lock                        # Dependency lock file
-├── tailwind.config.js               # TailwindCSS configuration
-├── postcss.config.js                # PostCSS configuration
-└── README.md                        # This file
+mvp/
+├── lambda-functions/          # 41 AWS Lambda functions (auth, rooms, mess, bookings, reviews, admin)
+├── public/                    # Static files (index.html, manifest, icons, robots.txt)
+├── src/
+│   ├── api/                   # API service layer (listingService.js)
+│   ├── assets/                # Images (logo, login, signup)
+│   ├── components/
+│   │   ├── admin/             # Admin dashboard + charts
+│   │   ├── common/            # Layout, Sidebar, Map, ErrorBoundary, Spinner, etc.
+│   │   ├── layout/            # ProtectedRoute
+│   │   ├── listings/          # Room/Mess cards, forms, reviews, bookings, payment
+│   │   ├── profile/           # Profile completion, view, verification
+│   │   └── ui/                # 35+ shadcn/ui primitives
+│   ├── context/               # AuthContext, GoogleMapsContext
+│   ├── hooks/                 # useDebounce, useFetchWithDeduplication
+│   ├── lib/                   # cn() utility
+│   ├── pages/                 # 17 route pages (Home, Login, Rooms, Mess, Detail, etc.)
+│   ├── utils/                 # distance.js (haversine, geolocation)
+│   ├── App.js / App.test.js
+│   └── index.js / index.css
+├── .env.example               # Environment variable template
+├── .gitignore / jsconfig.json / package.json
+├── postcss.config.js / tailwind.config.js
+└── LICENSE
 ```
 
-## 🧩 Core Components & Architecture
+## 🧩 Architecture
 
-### Authentication System
-- **AWS Cognito Integration**: Secure user authentication with role-based access control
-- **Role Management**: Three-tier system (Student, Owner, Admin) with different permissions
-- **Protected Routes**: Route-level protection with role verification
-- **Profile Completion**: Mandatory profile completion before accessing core features
-
-### Data Flow Architecture
+### Authentication Flow
 ```
-Frontend (React) → API Gateway → Lambda Functions → DynamoDB
-                      ↓
-                 AWS Cognito (Authentication)
-                      ↓
-                 Amazon S3 (File Storage)
+Login → AWS Cognito → JWT Token → Protected Routes → Role-based Access (Student/Owner/Admin)
 ```
 
-### Key Components
+### Data Flow
+```
+React Frontend → API Gateway → Lambda Functions → DynamoDB
+                     ↓
+          S3 (images via presigned URLs)
+```
 
-#### AuthContext.js
-Centralized authentication state management handling:
-- User login/logout
-- JWT token management
-- Role-based access control
-- Session persistence
+### Image Upload Flow
+```
+User Selects Image → Lambda generates S3 Presigned URL → Frontend uploads directly to S3
+                                                                     ↓
+                                                            CloudFront CDN serves image
+```
 
-#### ProtectedRoute.jsx
-Higher-order component for route protection:
-- Role-based route access
-- Authentication verification
-- Profile completion checks
-- Redirect logic
+### Location Search Flow
+```
+"Near Me" Click → Browser Geolocation → Fallback IP-API
+       ↓
+Haversine Distance Calculation (Lambda)
+       ↓
+Filter + Sort by Distance → Results with Distance Badges
+```
 
-#### Layout Components
-Responsive layout with:
-- Navigation bar with role-based menu items
-- User profile dropdown
-- Search functionality
-- Mobile-responsive design
+### Review Flow
+```
+Completed Booking → Write Review → Multi-Criteria Form (5 aspects)
+       ↓
+Review Stored in DynamoDB → Listing Rating Updated
+       ↓
+24hr Edit Window / Delete Anytime
+```
 
-#### UI Components Library
-Comprehensive component library built with:
-- **Radix UI**: Accessible primitives
-- **TailwindCSS**: Consistent styling
-- **Framer Motion**: Smooth animations
-- **Lucide React**: Beautiful icons
+### Key Utilities
+
+**`src/utils/distance.js`**
+- `haversineDistance(lat1, lng1, lat2, lng2)` - Distance in km using haversine formula
+- `getUserLocation()` - Browser geolocation with IP fallback
+- `getLocationByIP()` - IP-based geolocation via IP-API
+
+**`src/hooks/useDebounce.js`**
+- Debounce hook for search inputs (configurable delay)
+
+**`src/hooks/useFetchWithDeduplication.js`**
+- Fetch wrapper with request deduplication (prevents duplicate API calls)
 
 ## 🎯 Available Scripts
 
-### Development
-```bash
-npm start     # Start development server
-npm test      # Run tests in watch mode
-npm run build # Create production build
-```
+| Command | Description |
+|---------|-------------|
+| `npm start` | Development server at localhost:3000 |
+| `npm run build` | Production build to `build/` |
+| `npm test` | Run tests with Jest |
+| `npm run eject` | Eject from CRA (irreversible) |
 
-### Production
-```bash
-npm run build    # Build for production
-npm test         # Run tests once
-npm run eject    # Eject from Create React App (irreversible)
-```
+## 🔧 Environment Variables
 
-## 🔒 Security Features
-
-### Authentication & Authorization
-- **Multi-factor Authentication** (configurable)
-- **Role-based Access Control** (RBAC)
-- **JWT Token Management** with automatic refresh
-- **Session Management** with timeout handling
-
-### Data Protection
-- **Input Validation** on all forms
-- **XSS Protection** through React's built-in safeguards
-- **CSRF Protection** via same-site cookies
-- **Secure File Upload** validation and scanning
-
-### AWS Security Integration
-- **IAM Role-based** access to AWS resources
-- **VPC Configuration** for network isolation
-- **AWS WAF** protection for API endpoints
-- **CloudTrail Logging** for audit trails
-
-## 📊 Database Schema
-
-### Users Table
-| Field | Type | Description |
-|-------|------|-------------|
-| user_id | String (PK) | Cognito User ID |
-| name | String | User's full name |
-| email | String | User's email address |
-| role | String | student/owner/admin |
-| college_name | String | Associated college |
-| created_at | Timestamp | Account creation date |
-| profile_completed | Boolean | Profile completion status |
-
-### Rooms Table
-| Field | Type | Description |
-|-------|------|-------------|
-| room_id | String (PK) | Unique room identifier |
-| owner_id | String (FK) | Owner's user ID |
-| title | String | Room listing title |
-| description | String | Detailed description |
-| rent | Number | Monthly rent amount |
-| location | String | Address/area |
-| facilities | String | Available facilities |
-| availability | Boolean | Current availability |
-| images | String Array | Image URLs |
-| created_at | Timestamp | Listing creation date |
-
-### Mess Table
-| Field | Type | Description |
-|-------|------|-------------|
-| mess_id | String (PK) | Unique mess identifier |
-| owner_id | String (FK) | Owner's user ID |
-| name | String | Mess service name |
-| menu | String | Menu details |
-| price_per_month | Number | Monthly cost |
-| location | String | Service location |
-| availability | Boolean | Current availability |
-| created_at | Timestamp | Listing creation date |
-
-### Bookings Table
-| Field | Type | Description |
-|-------|------|-------------|
-| booking_id | String (PK) | Unique booking identifier |
-| user_id | String (FK) | Student's user ID |
-| item_id | String | Room/Mess ID |
-| item_type | String | room/mess |
-| status | String | pending/confirmed/cancelled |
-| start_date | Date | Booking start date |
-| end_date | Date | Booking end date |
-| created_at | Timestamp | Booking creation date |
-
-## 🚀 Deployment Guide
-
-### AWS Infrastructure Deployment
-
-#### 1. Serverless Application Model (SAM)
-```bash
-# Install AWS SAM CLI
-npm install -g aws-sam-cli
-
-# Build the application
-sam build
-
-# Deploy to AWS
-sam deploy --guided
-```
-
-#### 2. Frontend Deployment (S3 + CloudFront)
-```bash
-# Build the React application
-npm run build
-
-# Deploy to S3
-aws s3 sync build/ s3://your-bucket-name --delete
-
-# Invalidate CloudFront cache
-aws cloudfront create-invalidation --distribution-id YOUR_DISTRIBUTION_ID --paths "/*"
-```
-
-#### 3. CI/CD Pipeline (GitHub Actions)
-```yaml
-# .github/workflows/deploy.yml
-name: Deploy to Production
-on:
-  push:
-    branches: [main]
-jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v2
-      - name: Setup Node.js
-        uses: actions/setup-node@v2
-        with:
-          node-version: '18'
-      - name: Install dependencies
-        run: npm install
-      - name: Run tests
-        run: npm test
-      - name: Build application
-        run: npm run build
-      - name: Deploy to S3
-        run: aws s3 sync build/ s3://${{ secrets.S3_BUCKET }}
-```
-
-## 🧪 Testing Strategy
-
-### Unit Testing
-```bash
-# Run all tests
-npm test
-
-# Run tests in watch mode
-npm test -- --watch
-
-# Generate coverage report
-npm test -- --coverage
-```
-
-### Component Testing Example
-```javascript
-// src/components/__tests__/Button.test.js
-import { render, screen } from '@testing-library/react';
-import Button from '../ui/button';
-
-test('renders button with correct text', () => {
-  render(<Button>Click me</Button>);
-  const buttonElement = screen.getByText(/click me/i);
-  expect(buttonElement).toBeInTheDocument();
-});
-```
-
-### Integration Testing
-- Authentication flow testing
-- API integration testing
-- User journey testing
-
-## 📈 Performance Optimization
-
-### Frontend Optimization
-- **Code Splitting**: Lazy loading of routes and components
-- **Bundle Analysis**: Regular bundle size monitoring
-- **Image Optimization**: WebP format and lazy loading
-- **Caching Strategy**: Service worker implementation
-
-### Backend Optimization
-- **Lambda Cold Starts**: Provisioned concurrency
-- **Database Query Optimization**: Efficient DynamoDB queries
-- **API Response Caching**: CloudFront edge caching
-- **Compression**: Gzip compression for API responses
-
-### Monitoring & Analytics
-```javascript
-// Performance monitoring
-import { getCLS, getFID, getFCP, getLCP, getTTFB } from 'web-vitals';
-
-getCLS(console.log);
-getFID(console.log);
-getFCP(console.log);
-getLCP(console.log);
-getTTFB(console.log);
-```
-
-## 🔧 Configuration Options
-
-### Environment Variables
 ```env
-# Application Settings
-REACT_APP_APP_NAME=Student Accommodation Finder
-REACT_APP_VERSION=1.0.0
-REACT_APP_ENVIRONMENT=development
+# AWS Configuration
+REACT_APP_AWS_REGION=your-region
+REACT_APP_USER_POOL_ID=your-user-pool-id
+REACT_APP_USER_POOL_CLIENT_ID=your-user-pool-client-id
+REACT_APP_API_ENDPOINT=your-api-gateway-url
+REACT_APP_API_NAME=your-api-name
 
-# Feature Flags
-REACT_APP_ENABLE_ANALYTICS=false
-REACT_APP_ENABLE_NOTIFICATIONS=false
-REACT_APP_ENABLE_DARK_MODE=true
-
-# Map Configuration
-REACT_APP_DEFAULT_LATITUDE=28.6139
-REACT_APP_DEFAULT_LONGITUDE=77.2090
-REACT_APP_DEFAULT_ZOOM=12
-
-# API Settings
-REACT_APP_API_TIMEOUT=10000
-REACT_APP_RETRY_ATTEMPTS=3
-```
-
-### AWS Configuration
-```javascript
-// src/config/aws.js
-export const awsConfig = {
-  Auth: {
-    region: process.env.REACT_APP_AWS_REGION,
-    userPoolId: process.env.REACT_APP_AWS_USER_POOL_ID,
-    userPoolWebClientId: process.env.REACT_APP_AWS_USER_POOL_CLIENT_ID,
-    authenticationFlowType: 'USER_PASSWORD_AUTH'
-  },
-  API: {
-    endpoints: [
-      {
-        name: 'accommodationAPI',
-        endpoint: process.env.REACT_APP_API_GATEWAY_URL,
-        region: process.env.REACT_APP_AWS_REGION
-      }
-    ]
-  }
-};
-```
-
-## 🤝 Contributing Guidelines
-
-### Development Workflow
-1. **Fork** the repository
-2. **Create** a feature branch (`git checkout -b feature/amazing-feature`)
-3. **Commit** your changes (`git commit -m 'Add some amazing feature'`)
-4. **Push** to the branch (`git push origin feature/amazing-feature`)
-5. **Open** a Pull Request
-
-### Code Standards
-- **ESLint**: Follow configured linting rules
-- **Prettier**: Use automatic code formatting
-- **Commit Messages**: Conventional Commits format
-- **Component Naming**: PascalCase for components
-- **File Organization**: Follow established folder structure
-
-### Pull Request Process
-1. Update documentation if needed
-2. Ensure all tests pass
-3. Request code review from team members
-4. Address review comments
-5. Merge after approval
-
-## 🐛 Troubleshooting
-
-### Common Issues
-
-#### Authentication Problems
-```bash
-# Clear Cognito tokens
-aws cognito-idp admin-set-user-password \
-  --user-pool-id YOUR_POOL_ID \
-  --username user@example.com \
-  --password TempPassword123! \
-  --permanent
-```
-
-#### Build Issues
-```bash
-# Clear cache
-npm cache clean --force
-rm -rf node_modules package-lock.json
-npm install
-```
-
-#### AWS Permission Errors
-Ensure IAM role has these permissions:
-```json
-{
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Effect": "Allow",
-      "Action": [
-        "cognito-idp:*",
-        "dynamodb:*",
-        "lambda:*",
-        "apigateway:*",
-        "s3:*"
-      ],
-      "Resource": "*"
-    }
-  ]
-}
-```
-
-### Debug Mode
-```javascript
-// Enable debug logging in development
-if (process.env.REACT_APP_ENVIRONMENT === 'development') {
-  console.log('Debug mode enabled');
-  window.LOG_LEVEL = 'DEBUG';
-}
+# Google Maps
+REACT_APP_GOOGLE_MAPS_API_KEY=your-google-maps-api-key
+REACT_APP_GOOGLE_MAPS_MAP_ID=your-map-id
 ```
 
 ## 📚 API Documentation
 
-### Authentication Endpoints
+### Authentication
 ```
-POST /auth/login
-POST /auth/signup
-POST /auth/forgot-password
-POST /auth/confirm-signup
-POST /auth/logout
-```
-
-### Room Management
-```
-GET /rooms                    # List all rooms
-GET /rooms/:id               # Get room details
-POST /rooms                  # Create room listing
-PUT /rooms/:id               # Update room
-DELETE /rooms/:id            # Delete room
-GET /rooms/search            # Search rooms with filters
+POST /auth/login                  # User login
+POST /auth/signup                 # User registration
+POST /auth/confirm-signup         # Confirm email verification
+POST /auth/forgot-password        # Request password reset
+POST /auth/logout                 # User logout
 ```
 
-### Mess Management
+### Rooms
 ```
-GET /mess                    # List all mess services
-GET /mess/:id               # Get mess details
-POST /mess                  # Create mess listing
-PUT /mess/:id               # Update mess
-DELETE /mess/:id            # Delete mess
-```
-
-### Booking Management
-```
-GET /bookings               # Get user bookings
-POST /bookings              # Create booking
-PUT /bookings/:id           # Update booking status
-DELETE /bookings/:id        # Cancel booking
+GET    /rooms                     # List rooms (with filters)
+GET    /rooms/:id                 # Room details
+POST   /rooms                     # Create room listing
+PUT    /rooms/edit                # Update room listing
+DELETE /rooms/:id                 # Delete room listing
 ```
 
-## 🌍 Internationalization (Future)
+**Query Parameters:**
+| Param | Type | Description |
+|-------|------|-------------|
+| search | string | Title/address search |
+| minPrice/maxPrice | number | Price range |
+| gender | string | boys/girls/any |
+| roomType | string | single/double/triple |
+| bathroom | string | attached/shared |
+| lightBillIncluded | boolean | Include electricity |
+| lat/lng | number | User coordinates |
+| maxDistance | number | Distance radius in km |
+| sortBy | string | newest_first / price_low_high / price_high_low / distance_closest |
 
-### Language Support Structure
+### Mess Services
 ```
-src/
-├── locales/
-│   ├── en/
-│   │   └── common.json
-│   ├── hi/
-│   │   └── common.json
-│   └── es/
-│       └── common.json
+GET    /mess                     # List mess services (with filters)
+GET    /mess/:id                 # Mess details
+POST   /mess                     # Create mess listing
+PUT    /mess/edit                # Update mess listing
+DELETE /mess/:id                 # Delete mess listing
 ```
 
-### Implementation Example
+### Bookings
+```
+GET    /bookings                 # User bookings
+POST   /bookings                 # Create booking
+PUT    /bookings/:id             # Update booking status
+DELETE /bookings/:id             # Cancel booking
+```
+
+### Reviews
+```
+GET    /reviews                  # Get reviews for an item
+POST   /reviews                  # Create review
+PUT    /reviews/:id              # Update review (within 24hr window)
+DELETE /reviews/:id              # Delete review
+```
+
+### Admin
+```
+GET    /admin/stats              # System statistics
+GET    /admin/users              # List all users
+PUT    /admin/users/:id/status   # Update user status
+GET    /admin/listings/pending   # Get pending listings
+PUT    /admin/listings/:id/status # Approve/reject listing
+GET    /admin/profiles/pending   # Get pending owner profiles
+PUT    /admin/profiles/:id/verify # Verify owner profile
+GET    /admin/bookings           # All bookings (admin view)
+```
+
+### Profiles
+```
+GET    /profile                  # Get user profile
+POST   /profile                  # Save user profile
+PUT    /profile                  # Update user profile
+```
+
+### Image Upload
+```
+POST   /upload/generate-url      # Generate S3 presigned upload URL
+```
+
+## 📡 Lambda Functions
+
+The project includes 41 AWS Lambda functions:
+
+| Category | Functions |
+|----------|-----------|
+| **Auth** | addUserToDBOnConfirm, addUserToGroupFunction |
+| **Rooms** | createRoom, editRoom, deleteRoom, listRooms, getItemById |
+| **Mess** | createMess, editMess, deleteMess, listMess |
+| **Bookings** | createBooking, getBookingsForOwner, getBookingsForStudent, updateBookingStatus, updateAdminBookingStatus, getAdminBookings, getItemById |
+| **Reviews** | createReview, updateReview, deleteReview, getReviewsForItem, calculateListingRating, markReviewHelpful |
+| **Users/Profiles** | getProfile, saveProfile, updateProfile, getOwnerProfileById, listAllUsers, updateUserStatus |
+| **Admin** | getAdminStats, getListingsBreakdown, getUserGrowth, getPendingListings, updateListingStatus, getPendingOwnerProfiles, verifyOwnerProfile, updateOwnerListingStatus |
+| **Owner** | getOwnerListings, updateOwnerListingStatus |
+| **Payments** | confirmPayment |
+| **Upload** | generateUploadUrl |
+| **Recommendations** | recommendationsFunction |
+
+## 🐛 Troubleshooting
+
+### Clear Cache
+```bash
+npm cache clean --force
+Remove-Item -Recurse -Force node_modules, package-lock.json
+npm install
+```
+
+### Debug Mode
 ```javascript
-// Future i18n setup
-import i18n from 'i18next';
-import { initReactI18next } from 'react-i18next';
-
-i18n
-  .use(initReactI18next)
-  .init({
-    resources: {
-      en: { translation: require('./locales/en/common.json') },
-      hi: { translation: require('./locales/hi/common.json') }
-    },
-    lng: 'en',
-    fallbackLng: 'en'
-  });
+// Enable in development
+if (process.env.NODE_ENV === 'development') {
+  window.LOG_LEVEL = 'DEBUG';
+}
 ```
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 👥 Team
-
-- **Product Manager**: [Name](mailto:email@example.com)
-- **Lead Developer**: [Name](mailto:email@example.com)
-- **UI/UX Designer**: [Name](mailto:email@example.com)
-- **DevOps Engineer**: [Name](mailto:email@example.com)
-
-## 📞 Support
-
-For support and queries:
-- **Email**: support@accommodation-finder.com
-- **Documentation**: [Wiki](https://github.com/your-repo/wiki)
-- **Issues**: [GitHub Issues](https://github.com/your-repo/issues)
-
-## 🗺️ Roadmap
-
-### Version 2.0 (Planned)
-- [ ] Payment gateway integration (Razorpay/AWS Pay)
-- [ ] Real-time notifications (Email/SMS)
-- [ ] College ID verification system
-- [ ] Advanced search with AI recommendations
-- [ ] Mobile applications (iOS/Android)
-
-### Version 3.0 (Future)
-- [ ] Multi-language support
-- [ ] Roommate finder feature
-- [ ] Virtual tours for rooms
-- [ ] Integrated chat system
-- [ ] Analytics dashboard for owners
 
 ---
 
-**Built with ❤️ for students seeking better accommodation options**
+Built with React + AWS Serverless for students seeking better accommodation options

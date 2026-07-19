@@ -1,60 +1,67 @@
-import { CognitoIdentityProviderClient, AdminDisableUserCommand, AdminEnableUserCommand } from "@aws-sdk/client-cognito-identity-provider";
+import { CognitoIdentityProviderClient, AdminDisableUserCommand, AdminEnableUserCommand, AdminDeleteUserCommand, AdminGetUserCommand } from "@aws-sdk/client-cognito-identity-provider";
+import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import { DynamoDBDocumentClient, ScanCommand, UpdateCommand, DeleteCommand, BatchWriteCommand } from "@aws-sdk/lib-dynamodb";
 
-const cognitoClient = new CognitoIdentityProviderClient({ region: "eu-north-1" });
-const USER_POOL_ID = "eu-north-1_kel3wdfhy"; // Tumcha User Pool ID
+const cognitoClient = new CognitoIdentityProviderClient({ region: process.env.AWS_REGION });
+const dynamoClient = new DynamoDBClient({ region: process.env.AWS_REGION });
+const docClient = DynamoDBDocumentClient.from(dynamoClient);
+
+const USER_POOL_ID = process.env.USER_POOL_ID;
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token",
-  "Access-Control-Allow-Methods": "PUT,OPTIONS"
+    "Access-Control-Allow-Origin": process.env.ALLOWED_ORIGIN || "*",
+    "Access-Control-Allow-Headers": "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token",
+    "Access-Control-Allow-Methods": "PUT,OPTIONS"
 };
 
 export const handler = async (event) => {
-    // Handle CORS
     if (event.httpMethod === 'OPTIONS') {
         return { statusCode: 204, headers: corsHeaders, body: '' };
     }
 
     try {
-        // Step 1: Security check - Fakt admin ch he karu shakto
         const userGroups = event.requestContext.authorizer.claims['cognito:groups'] || [];
         if (!userGroups.includes('admin')) {
             return { statusCode: 403, body: JSON.stringify({ message: "Forbidden: Only admins can perform this action." }) };
         }
 
-        // Step 2: Request madhun data ghya
-        const username = event.pathParameters.username; // URL madhun username ghya
-        const { action } = JSON.parse(event.body); // Body madhun 'action' ghya ('suspend' kiva 'activate')
+        const username = event.pathParameters.username;
+        const { action } = JSON.parse(event.body);
 
-        // Step 3: Validation
         if (!username || !action) {
             throw new Error("Username and action are required.");
         }
-        if (action !== 'suspend' && action !== 'activate') {
-            throw new Error("Invalid action. Must be 'suspend' or 'activate'.");
+        if (action !== 'suspend' && action !== 'activate' && action !== 'delete') {
+            throw new Error("Invalid action. Must be 'suspend', 'activate', or 'delete'.");
         }
 
-        // Step 4: Cognito command tayar kara
-        const params = {
-            UserPoolId: USER_POOL_ID,
-            Username: username,
-        };
-
-        let command;
         let successMessage = '';
 
         if (action === 'suspend') {
-            command = new AdminDisableUserCommand(params);
-            successMessage = `User ${username} has been successfully suspended.`;
-        } else { // action === 'activate'
-            command = new AdminEnableUserCommand(params);
-            successMessage = `User ${username} has been successfully activated.`;
+            const command = new AdminDisableUserCommand({
+                UserPoolId: USER_POOL_ID,
+                Username: username,
+            });
+            await cognitoClient.send(command);
+            successMessage = `User ${username} has been suspended.`;
+        } 
+        else if (action === 'activate') {
+            const command = new AdminEnableUserCommand({
+                UserPoolId: USER_POOL_ID,
+                Username: username,
+            });
+            await cognitoClient.send(command);
+            successMessage = `User ${username} has been activated.`;
+        } 
+        else if (action === 'delete') {
+            const deleteCommand = new AdminDeleteUserCommand({
+                UserPoolId: USER_POOL_ID,
+                Username: username,
+            });
+            await cognitoClient.send(deleteCommand);
+            successMessage = `User ${username} deleted from Cognito. All database records preserved.`;
         }
-        
-        // Step 5: Cognito la command pathva
-        await cognitoClient.send(command);
 
-        // Step 6: Success response pathva
         return {
             statusCode: 200,
             headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -66,7 +73,7 @@ export const handler = async (event) => {
         return { 
             statusCode: 500, 
             headers: { ...corsHeaders, "Content-Type": "application/json" },
-            body: JSON.stringify({ message: "An error occurred.", error: error.message }) 
+            body: JSON.stringify({ message: "An error occurred." }) 
         };
     }
 };

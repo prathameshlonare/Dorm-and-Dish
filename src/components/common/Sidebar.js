@@ -1,9 +1,10 @@
 // src/components/common/Sidebar.js 
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { FaHome, FaCalendarAlt, FaTools, FaQuestionCircle, FaBuilding, FaUtensils, FaThLarge, FaUsers, FaEye, FaPlus, FaSignInAlt } from 'react-icons/fa';
+import { FaHome, FaCalendarAlt, FaTools, FaBuilding, FaUtensils, FaThLarge, FaUsers, FaEye, FaPlus, FaSignInAlt, FaIdCard } from 'react-icons/fa';
 import { FaArrowRightFromBracket as FaLogout } from 'react-icons/fa6';
 import { cn } from "../../lib/utils";
+import { Button } from "../ui/button";
 
 
 // Dashboard navigation items (dynamic based on role)
@@ -18,9 +19,9 @@ const getNavItems = (userRole) => {
             { title: 'Home', path: '/homepage', icon: FaHome },
             { title: 'Dashboard', path: '/admin/dashboard', icon: FaThLarge },
             { title: 'Approve Listings', path: '/admin/listings', icon: FaEye },
+            { title: 'Approve Owner Profiles', path: '/admin/owners', icon: FaIdCard },
             { title: 'User Management', path: '/admin/users', icon: FaUsers },
             { title: 'Bookings Management', path: '/admin/bookings', icon: FaCalendarAlt },
-            ...commonItems,
         ];
     }
 
@@ -68,10 +69,10 @@ const Sidebar = ({ userRole, handleLogout }) => {
                     key={item.title}
                     className={cn(
                         "flex items-center gap-3 p-3 rounded-lg transition-all duration-300 transform",
-                        "hover:scale-105 hover:bg-sidebar-accent/80 hover:shadow-md",
+                        "hover:scale-100 hover:bg-sidebar-accent/80 hover:shadow-md",
                         "active:scale-95",
                         location.pathname === item.path
-                            ? "bg-sidebar-accent shadow-lg scale-105"
+                            ? "bg-sidebar-accent shadow-lg scale-100"
                             : "hover:bg-sidebar-accent/50"
                     )}
                 >
@@ -93,15 +94,16 @@ const Sidebar = ({ userRole, handleLogout }) => {
                     <p className="text-xs text-green-400 mb-2 transition-all duration-300 hover:text-green-300">
                         {userRole.toUpperCase()} Control
                     </p>
-                    <button
+                    <Button
+                        variant="ghost"
                         onClick={handleLogout}
-                        className="flex w-full items-center gap-3 p-3 rounded-lg text-red-300 transition-all duration-300 transform hover:scale-105 hover:bg-red-900/50 hover:text-red-200 hover:shadow-md active:scale-95"
+                        className="flex w-full justify-start gap-3 p-3 rounded-lg text-red-300 hover:bg-red-900/50 hover:text-red-200"
                     >
-                        <FaLogout className="w-5 h-5 transition-transform duration-300 group-hover:scale-110" />
-                        <span className="font-medium transition-all duration-300 group-hover:font-semibold">
+                        <FaLogout className="w-5 h-5" />
+                        <span className="font-medium">
                             Logout
                         </span>
-                    </button>
+                    </Button>
                 </>
             ) : (
                 // Guest user
@@ -109,15 +111,18 @@ const Sidebar = ({ userRole, handleLogout }) => {
                     <p className="text-xs text-green-400 mb-2 transition-all duration-300 hover:text-green-300">
                         Guest Access
                     </p>
-                    <Link
-                        to="/login"
-                        className="flex w-full items-center gap-3 p-3 rounded-lg text-green-300 transition-all duration-300 transform hover:scale-105 hover:bg-green-900/50 hover:text-green-200 hover:shadow-md active:scale-95"
+                    <Button
+                        asChild
+                        variant="ghost"
+                        className="flex w-full justify-start gap-3 p-3 rounded-lg text-green-300 hover:bg-green-900/50 hover:text-green-200"
                     >
-                        <FaSignInAlt className="w-5 h-5 transition-transform duration-300 group-hover:scale-110" />
-                        <span className="font-medium transition-all duration-300 group-hover:font-semibold">
-                            Login / Signup
-                        </span>
-                    </Link>
+                        <Link to="/login">
+                            <FaSignInAlt className="w-5 h-5" />
+                            <span className="font-medium">
+                                Login / Signup
+                            </span>
+                        </Link>
+                    </Button>
                 </>
             )}
         </div>
@@ -126,7 +131,7 @@ const Sidebar = ({ userRole, handleLogout }) => {
     return (
         <div className="flex flex-col h-full p-4">
             <div className="flex-shrink-0">
-                <h2 className="text-xl font-bold mb-8 tracking-wider text-green-300 transition-all duration-300 hover:scale-105 hover:text-green-200 cursor-default">
+                <h2 className="text-xl font-bold mb-8 tracking-wider text-green-300 transition-all duration-300 hover:scale-100 hover:text-green-200 cursor-default">
                     Dorm & Dish
                 </h2>
             </div>

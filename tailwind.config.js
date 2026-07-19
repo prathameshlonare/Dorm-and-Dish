@@ -49,6 +49,10 @@ module.exports = {
         'muted': 'hsl(var(--muted))',
         'accent': 'hsl(var(--accent))',
         'popover': 'hsl(var(--popover))',
+        'card-foreground': 'hsl(var(--card-foreground))',
+        'muted-foreground': 'hsl(var(--muted-foreground))',
+        'accent-foreground': 'hsl(var(--accent-foreground))',
+        'popover-foreground': 'hsl(var(--popover-foreground))',
       },
       borderRadius: {
         lg: "var(--radius)",

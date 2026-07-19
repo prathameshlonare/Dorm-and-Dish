@@ -1,26 +1,33 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 
-const client = new DynamoDBClient({ region: "eu-north-1" });
+const client = new DynamoDBClient({ region: process.env.AWS_REGION || "eu-north-1" });
 const docClient = DynamoDBDocumentClient.from(client);
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": process.env.ALLOWED_ORIGIN || "*",
   "Access-Control-Allow-Headers": "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token",
   "Access-Control-Allow-Methods": "PUT,OPTIONS" // Allow PUT method
 };
 
 export const handler = async (event) => {
-  try {
-    // Security Check: Fakt admin he call karu shakto
-    const userGroups = event.requestContext.authorizer.claims['cognito:groups'] || [];
-    if (!userGroups.includes('admin')) {
-      return {
-        statusCode: 403,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-        body: JSON.stringify({ message: "Forbidden: Only admins can perform this action." }),
-      };
-    }
+    try {
+        const claims = event.requestContext?.authorizer?.claims;
+        if (!claims) {
+            return {
+                statusCode: 401,
+                headers: { ...corsHeaders, "Content-Type": "application/json" },
+                body: JSON.stringify({ message: "Unauthorized: Missing authorizer context" })
+            };
+        }
+        const userGroups = claims['cognito:groups'] || [];
+        if (!userGroups.includes('admin')) {
+            return {
+                statusCode: 403,
+                headers: { ...corsHeaders, "Content-Type": "application/json" },
+                body: JSON.stringify({ message: "Forbidden: Only admins can perform this action." }),
+            };
+        }
 
     // Request body madhun data ghya
     const { listingId, newStatus, itemType } = JSON.parse(event.body);
@@ -35,7 +42,7 @@ export const handler = async (event) => {
     }
 
     // Table name aani key dynamically decide kara
-    const tableName = itemType === 'room' ? 'Rooms' : 'Mess';
+    const tableName = itemType === 'room' ? (process.env.ROOMS_TABLE || 'Rooms') : (process.env.MESS_TABLE || 'Mess');
     const primaryKey = itemType === 'room' ? 'room_id' : 'mess_id';
 
     const params = {
@@ -66,7 +73,7 @@ export const handler = async (event) => {
     return {
       statusCode: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
-      body: JSON.stringify({ message: "Error updating listing status.", error: error.message }),
+      body: JSON.stringify({ message: "Error updating listing status." }),
     };
   }
 };

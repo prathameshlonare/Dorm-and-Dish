@@ -1,0 +1,46 @@
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Sid": "CognitoUserManagement",
+            "Effect": "Allow",
+            "Action": [
+                "cognito-idp:AdminGetUser",
+                "cognito-idp:AdminEnableUser",
+                "cognito-idp:AdminDisableUser",
+                "cognito-idp:AdminDeleteUser"
+            ],
+            "Resource": "arn:aws:cognito-idp:eu-north-1:AWS_ACCOUNT_ID:userpool/USER_POOL_ID"
+        },
+        {
+            "Sid": "DynamoDBReadAndUpdate",
+            "Effect": "Allow",
+            "Action": [
+                "dynamodb:Scan",
+                "dynamodb:Update"
+            ],
+            "Resource": [
+                "arn:aws:dynamodb:eu-north-1:AWS_ACCOUNT_ID:table/${ROOMS_TABLE}",
+                "arn:aws:dynamodb:eu-north-1:AWS_ACCOUNT_ID:table/${MESS_TABLE}"
+            ]
+        },
+        {
+            "Sid": "DynamoDBBookingsAccess",
+            "Effect": "Allow",
+            "Action": [
+                "dynamodb:Scan",
+                "dynamodb:Delete"
+            ],
+            "Resource": "arn:aws:dynamodb:eu-north-1:AWS_ACCOUNT_ID:table/${BOOKINGS_TABLE}"
+        },
+        {
+            "Sid": "DynamoDBUserDelete",
+            "Effect": "Allow",
+            "Action": [
+                "dynamodb:Scan",
+                "dynamodb:Delete"
+            ],
+            "Resource": "arn:aws:dynamodb:eu-north-1:AWS_ACCOUNT_ID:table/${USERS_TABLE}"
+        }
+    ]
+}

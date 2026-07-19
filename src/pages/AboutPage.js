@@ -1,9 +1,12 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { FaBed, FaUtensils, FaUsers, FaBuilding, FaShieldAlt, FaGlobe, FaMobileAlt, FaChartLine, FaMapMarkerAlt, FaStar, FaLock, FaCloud, FaDatabase, FaGraduationCap, FaLaptopCode, FaUserFriends, FaProjectDiagram } from 'react-icons/fa';
+import { useNavigate } from 'react-router-dom';
+import { FaBed, FaUtensils, FaUsers, FaBuilding, FaShieldAlt, FaGlobe, FaMobileAlt, FaMapMarkerAlt, FaCloud, FaDatabase, FaGraduationCap, FaLaptopCode, FaUserFriends, FaProjectDiagram } from 'react-icons/fa';
 import { Button } from '../components/ui/button';
+import Footer from '../components/common/Footer';
 
 const AboutPage = () => {
+    const navigate = useNavigate();
     const features = [
         {
             icon: <FaBed className="text-3xl" />,
@@ -81,10 +84,10 @@ const AboutPage = () => {
                         transition={{ duration: 0.6, delay: 0.4 }}
                         className="flex flex-wrap justify-center gap-4"
                     >
-                        <Button className="bg-[#6D9773] hover:bg-[#4A6F57] text-white px-6 py-3 rounded-xl text-lg">
+                        <Button className="bg-[#6D9773] hover:bg-[#4A6F57] text-white px-6 py-3 rounded-xl text-lg" onClick={() => document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' })}>
                             Learn More
                         </Button>
-                        <Button variant="outline" className="border-[#6D9773] text-[#6D9773] hover:bg-[#6D9773] hover:text-white px-6 py-3 rounded-xl text-lg">
+                        <Button variant="outline" className="border-[#6D9773] text-[#6D9773] hover:bg-[#6D9773] hover:text-white px-6 py-3 rounded-xl text-lg" onClick={() => navigate('/contact')}>
                             Contact Us
                         </Button>
                     </motion.div>
@@ -207,8 +210,7 @@ const AboutPage = () => {
                 </div>
             </section>
 
-            {/* Features Section */}
-            <section className="py-20 px-4 sm:px-6 lg:px-8">
+            <section id="features" className="py-20 px-4 sm:px-6 lg:px-8">
                 <div className="max-w-7xl mx-auto">
                     <motion.div
                         initial={{ opacity: 0, y: 20 }}
@@ -433,17 +435,19 @@ const AboutPage = () => {
                         transition={{ duration: 0.6, delay: 0.4 }}
                         className="flex flex-wrap justify-center gap-4"
                     >
-                        <Button className="bg-white text-[#6D9773] hover:bg-gray-100 px-8 py-3 rounded-xl text-lg font-semibold">
+                        <Button className="bg-white text-[#6D9773] hover:bg-gray-100 px-8 py-3 rounded-xl text-lg font-semibold" onClick={() => navigate('/rooms')}>
                             Start Searching
                         </Button>
-                        <Button variant="outline" className="border-white text-white hover:bg-white hover:text-[#6D9773] px-8 py-3 rounded-xl text-lg">
+                        <Button variant="outline" className="border-white text-white hover:bg-white hover:text-[#6D9773] px-8 py-3 rounded-xl text-lg" onClick={() => document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' })}>
                             Learn More
                         </Button>
                     </motion.div>
                 </div>
-            </section>
-        </div>
-    );
+</section>
+
+<Footer />
+</div>
+);
 };
 
 export default AboutPage;

@@ -1,18 +1,22 @@
 import { CognitoIdentityProviderClient, ListUsersCommand } from "@aws-sdk/client-cognito-identity-provider";
 
-const cognitoClient = new CognitoIdentityProviderClient({ region: "eu-north-1" });
-const USER_POOL_ID = "eu-north-1_kel3wdfhy"; // Tumcha User Pool ID
+const cognitoClient = new CognitoIdentityProviderClient({ region: process.env.AWS_REGION });
+const USER_POOL_ID = process.env.USER_POOL_ID;
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": process.env.ALLOWED_ORIGIN || "*",
   "Access-Control-Allow-Headers": "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token"
 };
 
 export const handler = async (event) => {
   try {
-    // ... (Security check jase ahe tase theva) ...
-    if (!event.requestContext.authorizer.claims['cognito:groups']?.includes('admin')) {
-        return { statusCode: 403, body: JSON.stringify({ message: "Forbidden..." }) };
+    const claims = event.requestContext?.authorizer?.claims;
+    if (!claims) {
+        return { statusCode: 401, body: JSON.stringify({ message: "Unauthorized: Missing authorizer context" }) };
+    }
+    const userGroups = claims['cognito:groups'] || [];
+    if (!userGroups.includes('admin')) {
+        return { statusCode: 403, body: JSON.stringify({ message: "Forbidden: Admin access required" }) };
     }
 
     const command = new ListUsersCommand({ UserPoolId: USER_POOL_ID });
@@ -50,7 +54,7 @@ export const handler = async (event) => {
     return {
       statusCode: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
-      body: JSON.stringify({ message: "Error listing users.", error: error.message }),
+      body: JSON.stringify({ message: "Error listing users." }),
     };
   }
 };

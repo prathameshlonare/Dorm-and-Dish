@@ -1,19 +1,37 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import { DynamoDBDocumentClient, ScanCommand, GetCommand } from "@aws-sdk/lib-dynamodb";
+import { DynamoDBDocumentClient, ScanCommand, GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 
-const client = new DynamoDBClient({ region: "eu-north-1" });
+const client = new DynamoDBClient({ region: process.env.AWS_REGION || "eu-north-1" });
 const docClient = DynamoDBDocumentClient.from(client);
 
 // Define CORS headers centrally for consistency and easy management
 const corsHeaders = {
-    "Access-Control-Allow-Origin": "*", // For development. In production, restrict this to your domain.
+    "Access-Control-Allow-Origin": process.env.ALLOWED_ORIGIN || "*", // For development. In production, restrict this to your domain.
     "Access-Control-Allow-Headers": "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token",
     "Access-Control-Allow-Methods": "OPTIONS,GET" // This endpoint only needs to handle GET and preflight OPTIONS
 };
 
-export const handler = async (event) => {
-    console.log("Received event:", JSON.stringify(event, null, 2));
+const isExpired = (expiryTime) => {
+    if (!expiryTime) return false;
+    return new Date(expiryTime) < new Date();
+};
 
+const expireBooking = async (bookingId) => {
+    try {
+        await docClient.send(new UpdateCommand({
+            TableName: process.env.BOOKINGS_TABLE || "Bookings",
+            Key: { booking_id: bookingId },
+            UpdateExpression: "SET #status = :status",
+            ExpressionAttributeNames: { "#status": "status" },
+            ExpressionAttributeValues: { ":status": "expired" }
+        }));
+        return true;
+    } catch (error) {
+        return false;
+    }
+};
+
+export const handler = async (event) => {
     // Handle the CORS preflight OPTIONS request immediately
     if (event.httpMethod === 'OPTIONS' || event.requestContext?.http?.method === 'OPTIONS') {
         return {
@@ -32,12 +50,25 @@ export const handler = async (event) => {
 
         // Step 2: Scan the Bookings table to find all bookings made by this user.
         const scanParams = {
-            TableName: "Bookings",
+            TableName: process.env.BOOKINGS_TABLE || "Bookings",
             FilterExpression: "user_id = :userId",
             ExpressionAttributeValues: { ":userId": userId }
         };
 
         const { Items: bookings } = await docClient.send(new ScanCommand(scanParams));
+
+        // Auto-expire bookings that have passed their expiry time
+        const expirePromises = bookings
+            .filter(b => b.status === 'approved_by_owner' && isExpired(b.expiryTime))
+            .map(b => expireBooking(b.booking_id));
+        await Promise.all(expirePromises);
+
+        // Update local bookings array with expired status
+        bookings.forEach(b => {
+            if (b.status === 'approved_by_owner' && isExpired(b.expiryTime)) {
+                b.status = 'expired';
+            }
+        });
 
         // If the user has no bookings, return an empty array immediately.
         if (!bookings || bookings.length === 0) {
@@ -64,7 +95,7 @@ export const handler = async (event) => {
                     };
                 }
 
-                const itemTableName = booking.item_type === 'room' ? 'Rooms' : 'Mess';
+                const itemTableName = booking.item_type === 'room' ? (process.env.ROOMS_TABLE || 'Rooms') : (process.env.MESS_TABLE || 'Mess');
                 const itemKey = booking.item_type === 'room' ? 'room_id' : 'mess_id';
                 const getItemParams = { TableName: itemTableName, Key: { [itemKey]: booking.item_id } };
 
@@ -72,10 +103,16 @@ export const handler = async (event) => {
                 let roomType = 'N/A';
                 let gender = 'N/A';
                 let messType = 'N/A';
+                let isAvailable = false;
 
                 try {
                     const { Item } = await docClient.send(new GetCommand(getItemParams));
-                    itemName = Item?.title || Item?.name || 'Listing No Longer Available';
+                    
+                    // Check if listing exists and its availability status
+                    if (Item) {
+                        isAvailable = Item.availability !== false && Item.availability !== 'false';
+                        itemName = Item?.title || Item?.name || 'Listing No Longer Available';
+                    }
 
                     let rent = null;
                     
@@ -89,6 +126,10 @@ export const handler = async (event) => {
                         rent = Item?.pricing?.monthlyTwoTime || Item?.pricing?.monthlyTiffin || null;
                     }
 
+                    // Mess bookings don't have expiry - they're instant confirmations
+                    const isMess = booking.item_type === 'mess';
+                    const bookingExpiryTime = isMess ? null : (booking.expiryTime || null);
+
                     return {
                         ...booking,
                         itemName,
@@ -98,11 +139,13 @@ export const handler = async (event) => {
                         messType,
                         rent,
                         note: booking.note || '',
-                        expiryTime: booking.expiryTime || null,
-                        paymentStatus: booking.payment_status || 'unpaid'
+                        expiryTime: bookingExpiryTime,
+                        paymentStatus: booking.payment_status || 'unpaid',
+                        listingAvailable: isAvailable
                     };
                 } catch (getItemError) {
-                    console.error(`Failed to get details for item ${booking.item_id}`, getItemError);
+                    // Mess bookings don't have expiry
+                    const isMess = booking.item_type === 'mess';
                     return {
                         ...booking,
                         itemName: 'Details Unavailable',
@@ -112,8 +155,9 @@ export const handler = async (event) => {
                         messType: 'N/A',
                         rent: null,
                         note: booking.note || '',
-                        expiryTime: booking.expiryTime || null,
-                        paymentStatus: booking.payment_status || 'unpaid'
+                        expiryTime: isMess ? null : (booking.expiryTime || null),
+                        paymentStatus: booking.payment_status || 'unpaid',
+                        listingAvailable: false
                     };
                 }
             })
@@ -127,11 +171,10 @@ export const handler = async (event) => {
         };
 
     } catch (error) {
-        console.error("Critical Error in getBookingsForStudentFunction:", error);
         return {
             statusCode: 500,
             headers: { ...corsHeaders, "Content-Type": "application/json" },
-            body: JSON.stringify({ message: "An error occurred while fetching your bookings.", error: error.message })
+            body: JSON.stringify({ message: "An error occurred while fetching your bookings." })
         };
     }
 };

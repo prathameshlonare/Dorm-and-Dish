@@ -2,6 +2,12 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { FaMapMarkerAlt, FaPhone, FaEnvelope, FaClock, FaFacebook, FaTwitter, FaInstagram, FaLinkedin, FaBuilding, FaUser, FaComments } from 'react-icons/fa';
 import { Button } from '../components/ui/button';
+import { Input } from '../components/ui/input';
+import { Label } from '../components/ui/label';
+import { Textarea } from '../components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
+import Footer from '../components/common/Footer';
+import { toast } from 'sonner';
 
 const ContactPage = () => {
     const [formData, setFormData] = useState({
@@ -18,8 +24,7 @@ const ContactPage = () => {
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        // Simulate form submission
-        alert('Thank you for your message! We will get back to you soon.');
+        toast.success("Message sent! We'll get back to you soon.");
         setFormData({ name: '', email: '', subject: '', message: '' });
     };
 
@@ -132,64 +137,61 @@ const ContactPage = () => {
                             <form onSubmit={handleSubmit} className="space-y-6">
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center">
+                                        <Label className="mb-2 flex items-center">
                                             <FaUser className="mr-2 text-[#6D9773] text-sm" />
                                             Full Name
-                                        </label>
-                                        <input
-                                            type="text"
+                                        </Label>
+                                        <Input
                                             name="name"
                                             value={formData.name}
                                             onChange={handleInputChange}
-                                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#6D9773] focus:border-[#6D9773] outline-none transition-colors"
                                             placeholder="Enter your full name"
                                             required
                                         />
                                     </div>
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center">
+                                        <Label className="mb-2 flex items-center">
                                             <FaEnvelope className="mr-2 text-[#6D9773] text-sm" />
                                             Email Address
-                                        </label>
-                                        <input
+                                        </Label>
+                                        <Input
                                             type="email"
                                             name="email"
                                             value={formData.email}
                                             onChange={handleInputChange}
-                                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#6D9773] focus:border-[#6D9773] outline-none transition-colors"
                                             placeholder="Enter your email"
                                             required
                                         />
                                     </div>
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">Subject</label>
-                                    <select
-                                        name="subject"
+                                    <Label className="mb-2">Subject</Label>
+                                    <Select
                                         value={formData.subject}
-                                        onChange={handleInputChange}
-                                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#6D9773] focus:border-[#6D9773] outline-none transition-colors"
-                                        required
+                                        onValueChange={(value) => setFormData(prev => ({ ...prev, subject: value }))}
                                     >
-                                        <option value="">Select a subject</option>
-                                        <option value="general">General Inquiry</option>
-                                        <option value="support">Technical Support</option>
-                                        <option value="business">Business Partnership</option>
-                                        <option value="feedback">Feedback</option>
-                                        <option value="report">Report an Issue</option>
-                                    </select>
+                                        <SelectTrigger>
+                                            <SelectValue placeholder="Select a subject" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="general">General Inquiry</SelectItem>
+                                            <SelectItem value="support">Technical Support</SelectItem>
+                                            <SelectItem value="business">Business Partnership</SelectItem>
+                                            <SelectItem value="feedback">Feedback</SelectItem>
+                                            <SelectItem value="report">Report an Issue</SelectItem>
+                                        </SelectContent>
+                                    </Select>
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">Your Message</label>
-                                    <textarea
+                                    <Label className="mb-2">Your Message</Label>
+                                    <Textarea
                                         name="message"
                                         value={formData.message}
                                         onChange={handleInputChange}
                                         rows="6"
-                                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#6D9773] focus:border-[#6D9773] outline-none transition-colors resize-none"
                                         placeholder="Tell us about your inquiry or feedback..."
                                         required
-                                    ></textarea>
+                                    />
                                 </div>
                                 <Button
                                     type="submit"
@@ -321,9 +323,11 @@ const ContactPage = () => {
                         </div>
                     </motion.div>
                 </div>
-            </section>
-        </div>
-    );
+</section>
+
+<Footer />
+</div>
+);
 };
 
 export default ContactPage;

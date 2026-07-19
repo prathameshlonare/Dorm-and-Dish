@@ -1,15 +1,15 @@
 // src/pages/MyListingsPage.jsx
-import React, { useState, useEffect } from 'react';
-import { getOwnerListings } from '../api/listingService';
-import Spinner from '../components/common/Spinner';
-import toast from 'react-hot-toast';
+import React, { useState, useEffect, useMemo } from 'react';
+import { getOwnerListings, deleteRoom, deleteMess } from '../api/listingService';
+import { toast } from "sonner";
 import { Button } from "../components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../components/ui/dialog";
 import { Badge } from "../components/ui/badge";
 import { Input } from "../components/ui/input";
-import { CalendarCheck, Clock, X, Check, Pencil, Trash2, Building, Utensils, Eye } from 'lucide-react';
+import { CalendarCheck, Clock, X, Check, Pencil, Trash2, Building, Utensils, Eye, Search, MapPin, IndianRupee, Plus } from 'lucide-react';
 import { cn } from "../lib/utils";
 import { useNavigate } from 'react-router-dom';
+import Pagination from '../components/ui/Pagination';
 
 const MyListingsPage = () => {
     const [listings, setListings] = useState([]);
@@ -18,6 +18,8 @@ const MyListingsPage = () => {
     const [activeFilter, setActiveFilter] = useState('all');
     const [searchQuery, setSearchQuery] = useState('');
     const [deleteDialog, setDeleteDialog] = useState({ open: false, listingId: null });
+    const [currentPage, setCurrentPage] = useState(1);
+    const itemsPerPage = 8;
     const navigate = useNavigate();
 
     const fetchListings = async () => {
@@ -41,11 +43,18 @@ const MyListingsPage = () => {
     const handleDeleteListing = async () => {
         if (!deleteDialog.listingId) return;
 
+        const listing = listings.find(l => l.id === deleteDialog.listingId);
+        if (!listing) return;
+
         try {
-            // API call to delete listing (to be implemented)
+            if (listing.itemType === 'room') {
+                await deleteRoom(deleteDialog.listingId);
+            } else {
+                await deleteMess(deleteDialog.listingId);
+            }
             toast.success("Listing deleted successfully!");
             setDeleteDialog({ open: false, listingId: null });
-            fetchListings(); // Refresh listings
+            fetchListings();
         } catch (err) {
             toast.error(err.message || 'Failed to delete listing.');
         }
@@ -88,7 +97,61 @@ const MyListingsPage = () => {
         return matchesFilter && matchesSearch;
     });
 
-    if (loading) return <Spinner />;
+    // Paginate listings
+    const paginatedListings = useMemo(() => {
+        const startIndex = (currentPage - 1) * itemsPerPage;
+        return filteredListings.slice(startIndex, startIndex + itemsPerPage);
+    }, [filteredListings, currentPage]);
+
+    const handlePageChange = (page) => {
+        setCurrentPage(page);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    if (loading) {
+        return (
+            <div className="bg-white p-6 shadow-lg rounded-lg border border-gray-200">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+                    <div className="flex items-center gap-3">
+                        <div className="w-12 h-12 bg-gray-200 rounded-lg animate-pulse"></div>
+                        <div>
+                            <div className="h-6 w-32 bg-gray-200 rounded animate-pulse mb-2"></div>
+                            <div className="h-4 w-48 bg-gray-200 rounded animate-pulse"></div>
+                        </div>
+                    </div>
+                    <div className="h-10 w-40 bg-gray-200 rounded animate-pulse"></div>
+                </div>
+                <div className="flex flex-wrap gap-2 mb-6">
+                    {[1, 2, 3, 4].map(i => (
+                        <div key={i} className="h-9 w-20 bg-gray-200 rounded animate-pulse"></div>
+                    ))}
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {[1, 2, 3, 4, 5, 6].map(i => (
+                        <div key={i} className="border rounded-xl p-4 bg-gray-50 animate-pulse">
+                            <div className="flex items-start gap-3 mb-3">
+                                <div className="w-16 h-16 bg-gray-200 rounded-xl"></div>
+                                <div className="flex-1">
+                                    <div className="h-5 w-full bg-gray-200 rounded mb-2"></div>
+                                    <div className="h-4 w-3/4 bg-gray-200 rounded"></div>
+                                </div>
+                            </div>
+                            <div className="space-y-2 mb-4">
+                                <div className="h-4 w-1/2 bg-gray-200 rounded"></div>
+                                <div className="h-4 w-2/3 bg-gray-200 rounded"></div>
+                                <div className="h-4 w-3/4 bg-gray-200 rounded"></div>
+                            </div>
+                            <div className="flex gap-2">
+                                <div className="h-9 flex-1 bg-gray-200 rounded"></div>
+                                <div className="h-9 flex-1 bg-gray-200 rounded"></div>
+                                <div className="h-9 w-20 bg-gray-200 rounded"></div>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="bg-white p-6 shadow-lg rounded-lg border border-gray-200">
@@ -103,12 +166,13 @@ const MyListingsPage = () => {
                         <p className="text-gray-500 text-sm">Manage all your room and mess listings</p>
                     </div>
                 </div>
-                <div className="flex gap-2">
+                <div className="relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
                     <Input
                         placeholder="Search listings..."
                         value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="max-w-xs"
+                        onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
+                        className="pl-10 max-w-xs"
                     />
                 </div>
             </div>
@@ -124,7 +188,7 @@ const MyListingsPage = () => {
                                 ? "bg-green-600 hover:bg-green-700 text-white"
                                 : "border-green-300 text-green-700 hover:bg-green-50"
                         )}
-                        onClick={() => setActiveFilter(status.toLowerCase())}
+                        onClick={() => { setActiveFilter(status.toLowerCase()); setCurrentPage(1); }}
                     >
                         {status}
                     </Button>
@@ -136,8 +200,8 @@ const MyListingsPage = () => {
 
             {/* Card Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {filteredListings.length > 0 ? (
-                    filteredListings.map(listing => (
+                {paginatedListings.length > 0 ? (
+                    paginatedListings.map(listing => (
                         <div
                             key={listing.id}
                             className={cn(
@@ -165,7 +229,12 @@ const MyListingsPage = () => {
                                     )}
                                 </div>
                                 <div className="flex-1">
-                                    <h4 className="font-semibold text-gray-900">{listing.title}</h4>
+                                <h4 
+                                    className="font-semibold text-gray-900 hover:text-green-600 cursor-pointer transition-colors"
+                                    onClick={() => navigate(listing.itemType === 'room' ? `/rooms/${listing.id}` : `/mess/${listing.id}`)}
+                                >
+                                    {listing.title}
+                                </h4>
                                     <p className="text-sm text-gray-600 mt-1 line-clamp-2">{listing.description}</p>
                                 </div>
                             </div>
@@ -173,19 +242,25 @@ const MyListingsPage = () => {
                             {/* Card Body - Listing Details */}
                             <div className="space-y-2 mb-4">
                                 <div className="flex justify-between text-sm">
-                                    <span className="text-gray-600">Type:</span>
+                                    <span className="text-gray-600 flex items-center">
+                                        <Building className="h-4 w-4 mr-1" /> Type:
+                                    </span>
                                     <span className="font-medium flex items-center">
                                         {listing.itemType === 'room' ?
-                                            <><Building className="h-4 w-4 mr-1" /> Room</> :
-                                            <><Utensils className="h-4 w-4 mr-1" /> Mess</>}
+                                            <><Building className="h-4 w-4 mr-1 text-blue-600" /> Room</> :
+                                            <><Utensils className="h-4 w-4 mr-1 text-orange-600" /> Mess</>}
                                     </span>
                                 </div>
                                 <div className="flex justify-between text-sm">
-                                    <span className="text-gray-600">Price:</span>
+                                    <span className="text-gray-600 flex items-center">
+                                        <IndianRupee className="h-4 w-4 mr-1" /> Price:
+                                    </span>
                                     <span className="font-medium text-green-700">₹{listing.price_per_month || listing.rent}/month</span>
                                 </div>
                                 <div className="flex justify-between text-sm">
-                                    <span className="text-gray-600">Location:</span>
+                                    <span className="text-gray-600 flex items-center">
+                                        <MapPin className="h-4 w-4 mr-1" /> Location:
+                                    </span>
                                     <span className="font-medium text-gray-800 line-clamp-1">{listing.address}</span>
                                 </div>
                             </div>
@@ -198,18 +273,18 @@ const MyListingsPage = () => {
 
                                 {/* Action Buttons */}
                                 <div className="flex gap-2">
-                                    <Button
-                                        variant="outline"
-                                        className="flex-1 border-green-300 text-green-700 hover:bg-green-50"
-                                        onClick={() => navigate(`/dashboard/edit-${listing.itemType}/${listing.id}`)}
-                                    >
-                                        <Pencil className="h-4 w-4 mr-2" />
-                                        Edit
-                                    </Button>
+                                        <Button
+                                            variant="outline"
+                                            className="flex-1 border-green-300 text-green-700 hover:bg-green-50"
+                                            onClick={() => navigate(`/dashboard/create-${listing.itemType}?edit=${listing.id}`)}
+                                        >
+                                            <Pencil className="h-4 w-4 mr-2" />
+                                            Edit
+                                        </Button>
                                     <Button
                                         variant="outline"
                                         className="flex-1 border-blue-300 text-blue-700 hover:bg-blue-50"
-                                        onClick={() => navigate(`/${listing.itemType}/${listing.id}`)}
+                                        onClick={() => navigate(listing.itemType === 'room' ? `/rooms/${listing.id}` : `/mess/${listing.id}`)}
                                     >
                                         <Eye className="h-4 w-4 mr-2" />
                                         View
@@ -262,14 +337,14 @@ const MyListingsPage = () => {
                                     className="bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2"
                                     onClick={() => navigate('/dashboard/create-room')}
                                 >
-                                    <Building className="h-4 w-4 mr-2" />
+                                    <Plus className="h-4 w-4 mr-2" />
                                     Create Room
                                 </Button>
                                 <Button
                                     className="bg-amber-600 hover:bg-amber-700 text-white font-medium px-4 py-2"
                                     onClick={() => navigate('/dashboard/create-mess')}
                                 >
-                                    <Utensils className="h-4 w-4 mr-2" />
+                                    <Plus className="h-4 w-4 mr-2" />
                                     Create Mess
                                 </Button>
                             </div>
@@ -277,6 +352,13 @@ const MyListingsPage = () => {
                     </div>
                 )}
             </div>
+
+            <Pagination
+                currentPage={currentPage}
+                totalItems={filteredListings.length}
+                itemsPerPage={itemsPerPage}
+                onPageChange={handlePageChange}
+            />
 
             {/* Delete Confirmation Modal */}
             <Dialog open={deleteDialog.open} onOpenChange={() => setDeleteDialog({ open: false, listingId: null })}>

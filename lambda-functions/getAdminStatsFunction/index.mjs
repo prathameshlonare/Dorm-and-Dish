@@ -2,23 +2,31 @@ import { CognitoIdentityProviderClient, ListUsersCommand } from "@aws-sdk/client
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, ScanCommand } from "@aws-sdk/lib-dynamodb";
 
-const cognitoClient = new CognitoIdentityProviderClient({ region: "eu-north-1" });
-const dbClient = new DynamoDBClient({ region: "eu-north-1" });
+const cognitoClient = new CognitoIdentityProviderClient({ region: process.env.AWS_REGION });
+const dbClient = new DynamoDBClient({ region: process.env.AWS_REGION });
 const docClient = DynamoDBDocumentClient.from(dbClient);
 
-const USER_POOL_ID = "eu-north-1_kel3wdfhy"; 
-const ROOMS_TABLE_NAME = "Rooms";
-const MESS_TABLE_NAME = "Mess";
-const BOOKINGS_TABLE_NAME = "Bookings";
+const USER_POOL_ID = process.env.USER_POOL_ID;
+const ROOMS_TABLE_NAME = process.env.ROOMS_TABLE || "Rooms";
+const MESS_TABLE_NAME = process.env.MESS_TABLE || "Mess";
+const BOOKINGS_TABLE_NAME = process.env.BOOKINGS_TABLE || "Bookings";
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": process.env.ALLOWED_ORIGIN || "*",
   "Access-Control-Allow-Headers": "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token"
 };
 
 export const handler = async (event) => {
   try {
-    const userGroups = event.requestContext.authorizer.claims['cognito:groups'] || [];
+    const claims = event.requestContext?.authorizer?.claims;
+    if (!claims) {
+      return {
+        statusCode: 401,
+        headers: corsHeaders,
+        body: JSON.stringify({ message: "Unauthorized: Missing authorizer context" }),
+      };
+    }
+    const userGroups = claims['cognito:groups'] || [];
     if (!userGroups.includes('admin')) {
       return {
         statusCode: 403,
@@ -107,7 +115,7 @@ export const handler = async (event) => {
     return {
       statusCode: 500,
       headers: corsHeaders,
-      body: JSON.stringify({ message: "Error fetching admin statistics.", error: error.message }),
+      body: JSON.stringify({ message: "Error fetching admin statistics." }),
     };
   }
 };

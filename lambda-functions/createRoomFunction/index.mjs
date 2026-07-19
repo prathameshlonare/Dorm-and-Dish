@@ -1,12 +1,18 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import { DynamoDBDocumentClient, PutCommand } from "@aws-sdk/lib-dynamodb";
+import { DynamoDBDocumentClient, PutCommand, GetCommand } from "@aws-sdk/lib-dynamodb";
 import { randomUUID } from "crypto";
 
-const dynamoClient = new DynamoDBClient({ region: "eu-north-1" });
-const docClient = DynamoDBDocumentClient.from(dynamoClient);
+const dynamoClient = new DynamoDBClient({ region: process.env.AWS_REGION || "eu-north-1" });
+const docClient = DynamoDBDocumentClient.from(dynamoClient, {
+    marshallOptions: {
+        removeUndefinedValues: true
+    }
+});
+
+const USER_PROFILES_TABLE = process.env.USER_PROFILES_TABLE || "UserProfiles";
 
 const corsHeaders = {
-    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Origin": process.env.ALLOWED_ORIGIN || "*",
     "Access-Control-Allow-Headers": "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token",
     "Access-Control-Allow-Methods": "OPTIONS,POST"
 };
@@ -23,6 +29,22 @@ export const handler = async (event) => {
                 statusCode: 403,
                 headers: { ...corsHeaders, "Content-Type": "application/json" },
                 body: JSON.stringify({ message: "Error: User is not authorized." }),
+            };
+        }
+
+        // Verify owner profile is approved by admin
+        const profileParams = {
+            TableName: USER_PROFILES_TABLE,
+            Key: { user_id: userClaims.sub }
+        };
+        const profileResult = await docClient.send(new GetCommand(profileParams));
+        const ownerProfile = profileResult.Item;
+
+        if (!ownerProfile || ownerProfile.verificationStatus !== 'approved') {
+            return {
+                statusCode: 403,
+                headers: { ...corsHeaders, "Content-Type": "application/json" },
+                body: JSON.stringify({ message: "Error: Your owner profile must be verified by an admin before you can create listings." }),
             };
         }
         
@@ -44,7 +66,7 @@ export const handler = async (event) => {
         }
 
         const params = {
-            TableName: "Rooms",
+            TableName: process.env.ROOMS_TABLE || "Rooms",
             Item: {
                 room_id: randomUUID(),
                 owner_id: userClaims.sub,
@@ -52,7 +74,7 @@ export const handler = async (event) => {
                 rent: Number(rent),
                 description: description || null,
                 address,
-                location: { lat: location.lat, lng: location.long },
+                location: { lat: location.lat, lng: location.lng },
                 cover_photo_url: cover_photo_url,
                 other_photos_urls: other_photos_urls || [],
                 
@@ -82,7 +104,7 @@ export const handler = async (event) => {
         return {
             statusCode: 500,
             headers: { ...corsHeaders, "Content-Type": "application/json" },
-            body: JSON.stringify({ message: "An internal server error occurred.", error: error.message }),
+            body: JSON.stringify({ message: "An internal server error occurred." }),
         };
     }
 };

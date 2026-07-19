@@ -9,7 +9,7 @@ import ErrorBoundary from './components/common/ErrorBoundary';
 import Spinner from './components/common/Spinner';
 import ProfileCompletionCheck from './components/profile/ProfileCompletionCheck';
 import { Toaster } from './components/ui/sonner';
-import SettingsPage from './pages/SettingsPage';
+const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const SignUpPage = lazy(() => import('./pages/SignUpPage'));
 const ForgotPasswordPage = lazy(() => import('./pages/ForgotPassword'));
@@ -33,6 +33,7 @@ const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard'));
 const ApproveListings = lazy(() => import('./components/admin/ApproveListings'));
 const UserManagement = lazy(() => import('./components/admin/UserManagement'));
 const BookingsManagement = lazy(() => import('./components/admin/BookingsManagement'));
+const ApproveOwnerProfiles = lazy(() => import('./components/admin/ApproveOwnerProfiles'));
 
 // Lazy Load Listing/Booking Components
 const CreateRoomForm = lazy(() => import('./components/listings/CreateRoomForm'));
@@ -49,7 +50,6 @@ const DashboardRedirect = lazy(() => import('./components/common/DashboardRedire
 function App() {
   return (
     <AuthProvider>
-      <Toaster position="bottom-right" />
       <ErrorBoundary>
         <Suspense fallback={<div className="flex justify-center items-center h-screen"><Spinner /></div>}>
           <Routes>
@@ -87,7 +87,9 @@ function App() {
                 path="/profile/view"
                 element={
                   <ProtectedRoute roles={['student', 'owner']}>
-                    <ProfileViewPage />
+                    <ProfileCompletionCheck>
+                      <ProfileViewPage />
+                    </ProfileCompletionCheck>
                   </ProtectedRoute>
                 }
               />
@@ -97,7 +99,9 @@ function App() {
                 path="/settings"
                 element={
                   <ProtectedRoute roles={['student', 'owner']}>
-                    <SettingsPage />
+                    <ProfileCompletionCheck>
+                      <SettingsPage />
+                    </ProfileCompletionCheck>
                   </ProtectedRoute>
                 }
               />
@@ -105,7 +109,7 @@ function App() {
               <Route
                 path="/dashboard/bookings"
                 element={
-                  <ProtectedRoute roles={['owner']} mandatoryCheck>
+                  <ProtectedRoute roles={['owner']}>
                     <ProfileCompletionCheck>
                       <OwnerBookings />
                     </ProfileCompletionCheck>
@@ -116,7 +120,9 @@ function App() {
                 path="/owner/rooms"
                 element={
                   <ProtectedRoute roles={['owner']}>
-                    <OwnerRoomsPage />
+                    <ProfileCompletionCheck>
+                      <OwnerRoomsPage />
+                    </ProfileCompletionCheck>
                   </ProtectedRoute>
                 }
               />
@@ -124,14 +130,16 @@ function App() {
                 path="/owner/mess"
                 element={
                   <ProtectedRoute roles={['owner']}>
-                    <OwnerMessPage />
+                    <ProfileCompletionCheck>
+                      <OwnerMessPage />
+                    </ProfileCompletionCheck>
                   </ProtectedRoute>
                 }
               />
               <Route
                 path="/dashboard/create-room"
                 element={
-                  <ProtectedRoute roles={['owner']} mandatoryCheck>
+                  <ProtectedRoute roles={['owner']}>
                     <ProfileCompletionCheck>
                       <CreateRoomForm />
                     </ProfileCompletionCheck>
@@ -141,7 +149,7 @@ function App() {
               <Route
                 path="/dashboard/create-mess"
                 element={
-                  <ProtectedRoute roles={['owner']} mandatoryCheck>
+                  <ProtectedRoute roles={['owner']}>
                     <ProfileCompletionCheck>
                       <CreateMessForm />
                     </ProfileCompletionCheck>
@@ -153,7 +161,7 @@ function App() {
               <Route
                 path="/student/bookings"
                 element={
-                  <ProtectedRoute roles={['student']} mandatoryCheck>
+                  <ProtectedRoute roles={['student']}>
                     <ProfileCompletionCheck>
                       <StudentBookings />
                     </ProfileCompletionCheck>
@@ -166,6 +174,7 @@ function App() {
               <Route path="/admin/listings" element={<ProtectedRoute roles={['admin']}><ApproveListings /></ProtectedRoute>} />
               <Route path="/admin/users" element={<ProtectedRoute roles={['admin']}><UserManagement /></ProtectedRoute>} />
               <Route path="/admin/bookings" element={<ProtectedRoute roles={['admin']}><BookingsManagement /></ProtectedRoute>} />
+              <Route path="/admin/owners" element={<ProtectedRoute roles={['admin']}><ApproveOwnerProfiles /></ProtectedRoute>} />
             </Route>
 
             {/* Generic Dashboard Route - Redirect based on user role */}
@@ -188,6 +197,7 @@ function App() {
           </Routes>
         </Suspense>
       </ErrorBoundary>
+      <Toaster richColors position="bottom-right" />
     </AuthProvider>
   );
 }

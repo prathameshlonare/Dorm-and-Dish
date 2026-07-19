@@ -2,8 +2,8 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import { Amplify } from 'aws-amplify';
-import '@aws-amplify/ui-react/styles.css';
 import { BrowserRouter } from 'react-router-dom';
+import { GoogleMapsProvider } from './context/GoogleMapsContext';
 
 Amplify.configure({
   Auth: {
@@ -28,7 +28,9 @@ const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <React.StrictMode>
     <BrowserRouter>
-    <App />
+      <GoogleMapsProvider>
+        <App />
+      </GoogleMapsProvider>
     </BrowserRouter>
   </React.StrictMode>
 );
