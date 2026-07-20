@@ -1,0 +1,30 @@
+# Dorm and Dish - Production Docker Compose
+# Run: docker compose -f docker/docker-compose.yml up --build -d
+# Access: http://localhost:8080
+
+version: '3.8'
+
+services:
+  frontend:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: dorm-and-dish-frontend
+    ports:
+      - "8080:80"
+    environment:
+      - NODE_ENV=production
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - dorm-and-dish-network
+
+networks:
+  dorm-and-dish-network:
+    driver: bridge
+    name: dorm-and-dish-network
