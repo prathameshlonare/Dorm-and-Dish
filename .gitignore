@@ -9,6 +9,7 @@
 # Teporary files
 temp.txt
 whiteboard.tldr
+*.md
 # Testing
 /coverage
 whiteboard.tldr
@@ -16,6 +17,7 @@ temp.txt
 
 # Production build
 /build
+/aws-backup
 
 # Environment files
 .env

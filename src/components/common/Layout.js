@@ -7,7 +7,7 @@ import Sidebar from './Sidebar';
 import { FaBars, FaUserCircle, FaSignOutAlt, FaCalendarAlt, FaCog, FaQuestionCircle } from 'react-icons/fa';
 import { cn } from '../../lib/utils';
 import { Button } from '../../components/ui/button';
-import { Sheet, SheetContent, SheetTrigger } from '../ui/Sheet';
+import { Sheet, SheetContent, SheetTrigger } from '../ui/sheet';
 import { NavigationMenu, NavigationMenuList, NavigationMenuItem, NavigationMenuLink } from '../../components/ui/navigation-menu';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '../../components/ui/dropdown-menu';
 import { Badge } from '../../components/ui/badge';
@@ -15,7 +15,7 @@ import { Toaster } from '../../components/ui/sonner';
 import { Avatar, AvatarFallback, AvatarImage } from '../../components/ui/avatar';
 
 const Layout = () => {
-    const { user } = useAuth();
+    const { user, logout } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
     const isHomepage = location.pathname === '/homepage' || location.pathname === '/';
@@ -23,14 +23,22 @@ const Layout = () => {
     // User Role Olakha
     let role = null;
     if (user) {
-        if (user.groups?.includes('admin')) role = 'admin';
-        else if (user.groups?.includes('owner')) role = 'owner';
+        if (user.groups?.includes('admin') || user.role === 'admin') role = 'admin';
+        else if (user.groups?.includes('owner') || user.role === 'owner') role = 'owner';
         else role = 'student';
     }
 
     const handleLogout = async () => {
-        try { await signOut(); navigate('/login'); }
-        catch (error) { console.error('Error signing out: ', error); }
+        try {
+            if (logout) {
+                await logout();
+            } else {
+                await signOut();
+            }
+            navigate('/login');
+        } catch (error) {
+            navigate('/login');
+        }
     };
 
     // Header cha title dynamically page nusar set kara

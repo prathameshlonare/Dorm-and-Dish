@@ -1,328 +1,370 @@
-import { fetchAuthSession } from '@aws-amplify/core';
+// src/api/listingService.js
+// 100% Self-Contained Demo Data Layer - Zero external API or .env dependency
 
-const API_ENDPOINT = process.env.REACT_APP_API_ENDPOINT;
+import {
+  MOCK_ROOMS,
+  MOCK_MESS,
+  MOCK_REVIEWS,
+  MOCK_STUDENT_BOOKINGS,
+  MOCK_OWNER_BOOKINGS,
+  MOCK_ADMIN_STATS,
+  MOCK_USERS_LIST,
+  MOCK_PENDING_LISTINGS,
+  MOCK_PENDING_OWNERS
+} from '../data/mockData';
 
-// ===== 1. GET JWT TOKEN =====
-async function getJwtToken() {
-    try {
-        const session = await fetchAuthSession();
-        const token = session?.tokens?.idToken?.toString();
-        if (!token || typeof token !== 'string' || !token.startsWith('eyJ')) {
-            return null;
-        }
-        return token;
-    } catch (error) {
-        return null;
+// In-memory state for dynamic client actions during demo sessions
+let inMemoryRooms = [...MOCK_ROOMS];
+let inMemoryMess = [...MOCK_MESS];
+let inMemoryStudentBookings = [...MOCK_STUDENT_BOOKINGS];
+let inMemoryOwnerBookings = [...MOCK_OWNER_BOOKINGS];
+let inMemoryReviews = { ...MOCK_REVIEWS };
+let inMemoryUsers = [...MOCK_USERS_LIST];
+let inMemoryPendingListings = [...MOCK_PENDING_LISTINGS];
+let inMemoryPendingOwners = [...MOCK_PENDING_OWNERS];
+
+// ===== PUBLIC GET REQUESTS =====
+export const getRooms = async (filters = {}) => {
+  let filtered = [...inMemoryRooms];
+
+  if (filters.search || filters.searchQuery) {
+    const q = (filters.search || filters.searchQuery).toLowerCase();
+    filtered = filtered.filter(
+      r =>
+        (r.title && r.title.toLowerCase().includes(q)) ||
+        (r.name && r.name.toLowerCase().includes(q)) ||
+        (r.address && r.address.toLowerCase().includes(q)) ||
+        (r.description && r.description.toLowerCase().includes(q))
+    );
+  }
+
+  if (filters.roomType && filters.roomType !== 'all') {
+    filtered = filtered.filter(r => r.roomType === filters.roomType);
+  }
+
+  if (filters.gender && filters.gender !== 'any') {
+    filtered = filtered.filter(r => r.gender === filters.gender || r.gender === 'any');
+  }
+
+  if (filters.maxPrice && Number(filters.maxPrice) > 0) {
+    const max = Number(filters.maxPrice);
+    filtered = filtered.filter(r => (r.rent || r.price_per_month) <= max);
+  }
+
+  return filtered;
+};
+
+export const getMess = async (filters = {}) => {
+  let filtered = [...inMemoryMess];
+
+  if (filters.search || filters.searchQuery) {
+    const q = (filters.search || filters.searchQuery).toLowerCase();
+    filtered = filtered.filter(
+      m =>
+        (m.title && m.title.toLowerCase().includes(q)) ||
+        (m.name && m.name.toLowerCase().includes(q)) ||
+        (m.address && m.address.toLowerCase().includes(q)) ||
+        (m.description && m.description.toLowerCase().includes(q))
+    );
+  }
+
+  if (filters.messType && filters.messType !== 'all') {
+    filtered = filtered.filter(m => m.messType === filters.messType || m.messType === 'both');
+  }
+
+  if (filters.maxPrice && Number(filters.maxPrice) > 0) {
+    const max = Number(filters.maxPrice);
+    filtered = filtered.filter(m => (m.price_per_month || m.pricing?.monthlyOneTime || 0) <= max);
+  }
+
+  return filtered;
+};
+
+export const getItemById = async (itemType, itemId) => {
+  if (itemType === 'mess') {
+    const item = inMemoryMess.find(m => m.mess_id === itemId || m.id === itemId);
+    return item || inMemoryMess[0];
+  } else {
+    const item = inMemoryRooms.find(r => r.room_id === itemId || r.id === itemId);
+    return item || inMemoryRooms[0];
+  }
+};
+
+// ===== ACTIONS & MUTATIONS =====
+export const createRoom = async (roomData) => {
+  const newRoom = {
+    ...roomData,
+    room_id: `room-custom-${Date.now()}`,
+    title: roomData.title || roomData.name,
+    status: 'approved',
+    created_at: new Date().toISOString(),
+    rating: 5.0,
+    cover_photo_url: roomData.cover_photo_url || MOCK_ROOMS[0].cover_photo_url,
+    location: roomData.location || { lat: 21.1458, lng: 79.0882 }
+  };
+  inMemoryRooms.unshift(newRoom);
+  return newRoom;
+};
+
+export const createMess = async (messData) => {
+  const newMess = {
+    ...messData,
+    mess_id: `mess-custom-${Date.now()}`,
+    status: 'approved',
+    created_at: new Date().toISOString(),
+    rating: 5.0,
+    cover_photo_url: messData.cover_photo_url || MOCK_MESS[0].cover_photo_url,
+    location: messData.location || { lat: 21.1460, lng: 79.0890 }
+  };
+  inMemoryMess.unshift(newMess);
+  return newMess;
+};
+
+export const getUploadUrl = async (fileType, itemType) => {
+  return {
+    uploadUrl: "https://mock-s3-upload-url.local",
+    fileKey: `mock-photo-${Date.now()}.jpg`,
+    finalUrl: "https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=1000&q=80"
+  };
+};
+
+export const createBooking = async (bookingData) => {
+  const newBooking = {
+    booking_id: `bk-${Date.now()}`,
+    ...bookingData,
+    status: 'pending',
+    created_at: new Date().toISOString(),
+    title: bookingData.itemType === 'room' 
+      ? (inMemoryRooms.find(r => r.room_id === bookingData.itemId)?.title || "Selected Room") 
+      : "Selected Mess"
+  };
+  inMemoryStudentBookings.unshift(newBooking);
+  return { success: true, booking: newBooking, message: "Booking inquiry submitted successfully!" };
+};
+
+export const getBookingsForOwner = async () => {
+  return inMemoryOwnerBookings;
+};
+
+export const getBookingsForStudent = async () => {
+  return inMemoryStudentBookings;
+};
+
+export const updateBookingStatus = async (bookingId, newStatus) => {
+  inMemoryStudentBookings = inMemoryStudentBookings.map(b => b.booking_id === bookingId ? { ...b, status: newStatus } : b);
+  inMemoryOwnerBookings = inMemoryOwnerBookings.map(b => b.booking_id === bookingId ? { ...b, status: newStatus } : b);
+  return { success: true, newStatus };
+};
+
+export const confirmPayment = async (bookingId) => {
+  return updateBookingStatus(bookingId, 'confirmed');
+};
+
+export const getPendingListings = async () => {
+  return inMemoryPendingListings;
+};
+
+export const updateListingStatus = async (listingId, newStatus) => {
+  inMemoryPendingListings = inMemoryPendingListings.filter(l => l.listingId !== listingId && l.room_id !== listingId);
+  return { success: true, listingId, newStatus };
+};
+
+export const getAllUsers = async () => {
+  return inMemoryUsers;
+};
+
+export const updateUserStatus = async (username, action) => {
+  if (action === 'delete') {
+    inMemoryUsers = inMemoryUsers.filter(u => u.username !== username && u.userId !== username);
+  } else if (action === 'suspend') {
+    inMemoryUsers = inMemoryUsers.map(u => (u.username === username || u.userId === username) ? { ...u, status: 'DISABLED' } : u);
+  } else if (action === 'activate') {
+    inMemoryUsers = inMemoryUsers.map(u => (u.username === username || u.userId === username) ? { ...u, status: 'CONFIRMED' } : u);
+  }
+  return { success: true, username, action };
+};
+
+export const getAdminStats = async () => {
+  return {
+    ...MOCK_ADMIN_STATS,
+    totalUsers: inMemoryUsers.length,
+    totalRooms: inMemoryRooms.length,
+    totalMess: inMemoryMess.length,
+    activeBookings: inMemoryStudentBookings.length + inMemoryOwnerBookings.length,
+    pendingRoomApprovals: inMemoryPendingListings.filter(l => l.itemType === 'room').length,
+    pendingMessApprovals: inMemoryPendingListings.filter(l => l.itemType === 'mess').length
+  };
+};
+
+export const getAdminBookings = async () => {
+  return [...inMemoryOwnerBookings, ...inMemoryStudentBookings];
+};
+
+export const updateAdminBookingStatus = async (bookingId, action) => {
+  const newStatus = action === 'approve' ? 'confirmed' : 'rejected';
+  return updateBookingStatus(bookingId, newStatus);
+};
+
+export const getUserGrowth = async () => {
+  return {
+    dailySignups: {
+      "2026-08-18": 3,
+      "2026-08-19": 5,
+      "2026-08-20": 4,
+      "2026-08-21": 7,
+      "2026-08-22": 6,
+      "2026-08-23": 8,
+      "2026-08-24": 5,
+      "2026-08-25": 9,
+      "2026-08-26": 6,
+      "2026-08-27": 11,
+      "2026-08-28": 8,
+      "2026-08-29": 10,
+      "2026-08-30": 7,
+      "2026-08-31": 12
+    },
+    newUsersLast7Days: 63
+  };
+};
+
+export const getListingsBreakdown = async () => {
+  return {
+    rooms: { total: inMemoryRooms.length, pending: inMemoryPendingListings.filter(l => l.itemType === 'room').length, available: inMemoryRooms.length, rejected: 1, maintenance: 0 },
+    mess: { total: inMemoryMess.length, pending: inMemoryPendingListings.filter(l => l.itemType === 'mess').length, available: inMemoryMess.length, rejected: 0, maintenance: 0 }
+  };
+};
+
+export const getPendingOwnerProfiles = async () => {
+  return inMemoryPendingOwners;
+};
+
+export const getOwnerProfileById = async (ownerId) => {
+  const profile = inMemoryPendingOwners.find(o => o.ownerId === ownerId);
+  return profile || {
+    ownerId,
+    name: "Rajesh Sharma",
+    email: "owner.demo@dormdish.com",
+    phone: "+91 98230 45678",
+    serviceType: "both",
+    verificationStatus: "approved",
+    profileType: "completed"
+  };
+};
+
+export const verifyOwnerProfile = async (ownerId, verificationData) => {
+  inMemoryPendingOwners = inMemoryPendingOwners.filter(o => o.ownerId !== ownerId);
+  return { success: true, ownerId, verificationData };
+};
+
+export const getAllOwners = async () => {
+  return [
+    {
+      ownerId: "owner-rajesh-001",
+      name: "Rajesh Sharma",
+      email: "owner.demo@dormdish.com",
+      phone: "+91 98230 45678",
+      status: "approved",
+      listingsCount: 4
     }
-}
-
-// ===== 2. UNIVERSAL API REQUEST HANDLER =====
-// Uses native fetch for authenticated requests (avoids Amplify SigV4 conflict)
-// Uses Amplify REST API for public requests
-const MAX_RETRIES = 3;
-const RETRY_DELAY = 1000;
-
-const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
-
-async function apiRequest(httpMethod, path, body = null, requireAuth = true, retryCount = 0) {
-    const url = `${API_ENDPOINT}${path}`;
-
-    if (requireAuth) {
-        // Authenticated request — use native fetch with JWT token
-        const token = await getJwtToken();
-        if (!token) {
-            throw new Error("User is not authenticated. Please log in.");
-        }
-
-        const options = {
-            method: httpMethod,
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`,
-            },
-        };
-
-        if (body) {
-            options.body = JSON.stringify(body);
-        }
-
-        try {
-            const response = await fetch(url, options);
-            if (response.status === 204) {
-                return null;
-            }
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(data.message || `Server error: ${response.status}`);
-            }
-
-            if (data.body && typeof data.body === 'string') {
-                return JSON.parse(data.body);
-            }
-            return data;
-        } catch (error) {
-            if (retryCount < MAX_RETRIES && (error.message?.includes('network') || error.message?.includes('fetch') || error.message?.includes('Failed to fetch'))) {
-                await sleep(RETRY_DELAY * Math.pow(2, retryCount));
-                return apiRequest(httpMethod, path, body, requireAuth, retryCount + 1);
-            }
-            throw error;
-        }
-    } else {
-        // Public request — use native fetch (no auth)
-        const options = {
-            method: httpMethod,
-            headers: {
-                'Content-Type': 'application/json',
-            },
-        };
-
-        if (body) {
-            options.body = JSON.stringify(body);
-        }
-
-        try {
-            const response = await fetch(url, options);
-            if (response.status === 204) {
-                return null;
-            }
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(data.message || `Server error: ${response.status}`);
-            }
-
-            if (data.body && typeof data.body === 'string') {
-                return JSON.parse(data.body);
-            }
-            return data;
-        } catch (error) {
-            if (retryCount < MAX_RETRIES && (error.message?.includes('network') || error.message?.includes('fetch') || error.message?.includes('Failed to fetch'))) {
-                await sleep(RETRY_DELAY * Math.pow(2, retryCount));
-                return apiRequest(httpMethod, path, body, requireAuth, retryCount + 1);
-            }
-            throw error;
-        }
-    }
-}
-
-// ===== PUBLIC GET REQUESTS (no auth required) =====
-export const getRooms = (filters = {}) => {
-    const params = new URLSearchParams();
-    const skipDefaults = { roomType: 'all', gender: 'any', messType: 'all', sortBy: 'newest_first' };
-    Object.entries(filters).forEach(([key, value]) => {
-        if (value !== null && value !== undefined && value !== '' && value !== skipDefaults[key]) {
-            params.append(key, value);
-        }
-    });
-    const queryString = params.toString();
-    const path = queryString ? `/rooms?${queryString}` : '/rooms';
-    return apiRequest('GET', path, null, false);
+  ];
 };
 
-export const getMess = (filters = {}) => {
-    const params = new URLSearchParams();
-    const skipDefaults = { roomType: 'all', gender: 'any', messType: 'all', sortBy: 'newest_first' };
-    Object.entries(filters).forEach(([key, value]) => {
-        if (value !== null && value !== undefined && value !== '' && value !== skipDefaults[key]) {
-            params.append(key, value);
-        }
-    });
-    const queryString = params.toString();
-    const path = queryString ? `/mess?${queryString}` : '/mess';
-    return apiRequest('GET', path, null, false);
+export const getProfile = async () => {
+  return {
+    profileType: "completed",
+    verificationStatus: "approved",
+    serviceType: "both",
+    given_name: "Demo",
+    family_name: "User",
+    phone: "+91 98765 43210",
+    college: "Government Engineering College",
+    bio: "Active member of the Dorm & Dish accommodation community."
+  };
 };
 
-export const getItemById = (itemType, itemId) => {
-    const basePath = itemType === 'mess' ? 'mess' : `${itemType}s`;
-    const path = `/${basePath}/${itemId}`;
-    return apiRequest('GET', path, null, false);
+export const saveProfile = async (profileData) => {
+  return { success: true, profileData };
 };
 
-// ===== PROTECTED REQUESTS (auth required) =====
-export const createRoom = (roomData) => {
-    return apiRequest('POST', '/rooms', roomData, true);
+export const updateProfile = async (profileData) => {
+  return { success: true, profileData };
 };
 
-export const createMess = (messData) => {
-    return apiRequest('POST', '/mess', messData, true);
+export const getMessForOwner = async () => {
+  return inMemoryMess;
 };
 
-export const getUploadUrl = (fileType, itemType) => {
-    const body = { fileType, itemType };
-    return apiRequest('POST', '/uploads', body, true);
+export const updateMessStatus = async (messId, newStatus) => {
+  inMemoryMess = inMemoryMess.map(m => m.mess_id === messId ? { ...m, status: newStatus } : m);
+  return { success: true, messId, newStatus };
 };
 
-export const createBooking = (bookingData) => {
-    return apiRequest('POST', '/bookings', bookingData, true);
+export const deleteMess = async (messId) => {
+  inMemoryMess = inMemoryMess.filter(m => m.mess_id !== messId);
+  return { success: true, messId };
 };
 
-export const getBookingsForOwner = () => {
-    return apiRequest('GET', '/bookings/owner', null, true);
+export const editRoom = async (roomData) => {
+  inMemoryRooms = inMemoryRooms.map(r => r.room_id === roomData.room_id ? { ...r, ...roomData } : r);
+  return { success: true, roomData };
 };
 
-export const getBookingsForStudent = () => {
-    return apiRequest('GET', '/bookings/student', null, true);
+export const editMess = async (messData) => {
+  inMemoryMess = inMemoryMess.map(m => m.mess_id === messData.mess_id ? { ...m, ...messData } : m);
+  return { success: true, messData };
 };
 
-export const updateBookingStatus = (bookingId, newStatus, reason = '') => {
-    const path = `/bookings/${bookingId}`;
-    const body = { newStatus, reason };
-    return apiRequest('PUT', path, body, true);
+export const getRoomsForOwner = async () => {
+  return inMemoryRooms;
 };
 
-export const confirmPayment = (bookingId, paymentMethod = 'card') => {
-    return updateBookingStatus(bookingId, 'confirmed', 'payment_completed');
+export const updateRoomStatus = async (roomId, newStatus) => {
+  inMemoryRooms = inMemoryRooms.map(r => r.room_id === roomId ? { ...r, status: newStatus } : r);
+  return { success: true, roomId, newStatus };
 };
 
-export const getPendingListings = () => {
-    return apiRequest('GET', '/admin/listings', null, true);
+export const deleteRoom = async (roomId) => {
+  inMemoryRooms = inMemoryRooms.filter(r => r.room_id !== roomId);
+  return { success: true, roomId };
 };
 
-export const updateListingStatus = (listingId, newStatus, itemType) => {
-    const body = { listingId, newStatus, itemType };
-    return apiRequest('PUT', '/admin/listings', body, true);
-};
-
-export const getAllUsers = () => apiRequest('GET', '/admin/users', null, true);
-
-export const updateUserStatus = (username, action) => {
-    const path = `/admin/users/${username}`;
-    const body = { action };
-    return apiRequest('PUT', path, body, true);
-};
-
-export const getAdminStats = () => {
-    return apiRequest('GET', '/admin/stats', null, true);
-};
-
-export const getAdminBookings = () => {
-    return apiRequest('GET', '/admin/bookings', null, true);
-};
-
-export const updateAdminBookingStatus = (bookingId, action) => {
-    const path = `/admin/bookings/${bookingId}`;
-    const body = { action };
-    return apiRequest('PUT', path, body, true);
-};
-
-export const getUserGrowth = () => {
-    return apiRequest('GET', '/admin/user-growth', null, true);
-};
-
-export const getListingsBreakdown = () => {
-    return apiRequest('GET', '/admin/listings-breakdown', null, true);
-};
-
-export const getPendingOwnerProfiles = () => {
-    return apiRequest('GET', '/admin/owners/pending', null, true);
-};
-
-export const getOwnerProfileById = (ownerId) => {
-    return apiRequest('GET', `/admin/owners/${ownerId}`, null, true);
-};
-
-export const verifyOwnerProfile = (ownerId, verificationData) => {
-    return apiRequest('PUT', `/admin/owners/${ownerId}/verify`, verificationData, true);
-};
-
-export const getAllOwners = (filters = {}) => {
-    const params = new URLSearchParams();
-    Object.entries(filters).forEach(([key, value]) => {
-        if (value !== null && value !== undefined && value !== '') {
-            params.append(key, value);
-        }
-    });
-    const queryString = params.toString();
-    const path = queryString ? `/admin/owners?${queryString}` : '/admin/owners';
-    return apiRequest('GET', path, null, true);
-};
-
-export const getProfile = () => {
-    return apiRequest('GET', '/profiles/me', null, true);
-};
-
-export const saveProfile = (profileData) => {
-    return apiRequest('POST', '/profiles', profileData, true);
-};
-
-export const updateProfile = (profileData) => {
-    return apiRequest('PUT', '/profiles', profileData, true);
-};
-
-export const getMessForOwner = () => {
-    return apiRequest('GET', '/owner/listings?type=mess', null, true);
-};
-
-export const updateMessStatus = (messId, newStatus) => {
-    const path = `/mess/${messId}`;
-    const body = { status: newStatus };
-    return apiRequest('PUT', path, body, true);
-};
-
-export const deleteMess = (messId) => {
-    return apiRequest('DELETE', `/mess/${messId}`, null, true);
-};
-
-// ===== ROOM FUNCTIONS =====
-export const editRoom = (roomData) => {
-    return apiRequest('PUT', '/rooms/edit', roomData, true);
-};
-
-export const editMess = (messData) => {
-    return apiRequest('PUT', '/mess/edit', messData, true);
-};
-
-export const getRoomsForOwner = () => {
-    return apiRequest('GET', '/owner/listings?type=room', null, true);
-};
-
-export const updateRoomStatus = (roomId, newStatus) => {
-    const path = `/rooms/${roomId}`;
-    const body = { status: newStatus };
-    return apiRequest('PUT', path, body, true);
-};
-
-export const deleteRoom = (roomId) => {
-    return apiRequest('DELETE', `/rooms/${roomId}`, null, true);
-};
-
-// ===== RECOMMENDATIONS (auth required) =====
-export const getRecommendations = (type, limit = 8) => {
-    return apiRequest('GET', `/recommendations?type=${type}&limit=${limit}`, null, true);
+export const getRecommendations = async (type, limit = 8) => {
+  if (type === 'mess') return inMemoryMess.slice(0, limit);
+  return inMemoryRooms.slice(0, limit);
 };
 
 // ==========================================
 // REVIEWS & RATINGS API
 // ==========================================
-
 export const reviewService = {
-    // Fetch all reviews for a specific item (Room or Mess)
-    getReviewsForItem: async (itemId, limit = 10, lastKey = null) => {
-        let url = `/reviews/item/${itemId}?limit=${limit}`;
-        if (lastKey) {
-            url += `&lastEvaluatedKey=${encodeURIComponent(JSON.stringify(lastKey))}`;
-        }
-        return await apiRequest('GET', url, null, false);
-    },
-    
-    // Create a new review (Requires student role & completed booking)
-    createReview: async (reviewData) => {
-        return await apiRequest('POST', '/reviews', reviewData, true);
-    },
-    
-    // Update an existing review (Requires author, 24-hour window)
-    updateReview: async (reviewId, reviewData) => {
-        return await apiRequest('PUT', `/reviews/${reviewId}`, reviewData, true);
-    },
-    
-    // Delete a review (Requires author or admin)
-    deleteReview: async (reviewId) => {
-        return await apiRequest('DELETE', `/reviews/${reviewId}`, null, true);
-    },
-    
-    // Mark a review as helpful or not helpful
-    markReviewHelpful: async (reviewId, isHelpful) => {
-        return await apiRequest('POST', `/reviews/${reviewId}/helpful`, { isHelpful }, true);
+  getReviewsForItem: async (itemId) => {
+    return inMemoryReviews[itemId] || [];
+  },
+
+  createReview: async (reviewData) => {
+    const newRev = {
+      review_id: `rev-${Date.now()}`,
+      ...reviewData,
+      author_name: "Demo Student",
+      created_at: new Date().toISOString(),
+      helpful_count: 0
+    };
+    if (!inMemoryReviews[reviewData.itemId]) {
+      inMemoryReviews[reviewData.itemId] = [];
     }
+    inMemoryReviews[reviewData.itemId].unshift(newRev);
+    return newRev;
+  },
+
+  updateReview: async (reviewId, reviewData) => {
+    return { success: true, reviewId, reviewData };
+  },
+
+  deleteReview: async (reviewId) => {
+    return { success: true, reviewId };
+  },
+
+  markReviewHelpful: async (reviewId, isHelpful) => {
+    return { success: true, reviewId, isHelpful };
+  }
 };

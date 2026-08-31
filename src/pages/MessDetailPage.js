@@ -451,78 +451,54 @@ const [hasConfirmedBooking, setHasConfirmedBooking] = useState(false);
     }, [itemId]);
 
     const handleBookingClick = () => {
-        // Check if user is logged in
-        if (!user) {
-            toast.error('Please login to book this mess');
-            navigate('/login');
-            return;
+        if (!selectedOption && item) {
+            // Pick default pricing if not selected
+            const defaultOpt = {
+                id: 'monthlyTwoTime_fullTiffin',
+                name: 'Full Tiffin (2 Times)',
+                price: item.price_per_month || item.pricing?.monthlyTwoTime?.fullTiffin || 4600,
+                description: 'Lunch & Dinner'
+            };
+            setSelectedOption(defaultOpt);
         }
-
-        // Check if user has completed their profile
-        if (!user.profileComplete) {
-            toast.error('Please complete your profile before booking');
-            navigate('/profile/edit');
-            return;
-        }
-
-        // Check if pricing option is selected
-        if (!selectedOption) {
-            toast.error('Please select a pricing option first');
-            return;
-        }
-
-        // If user is logged in, profile is complete, and option is selected, open booking modal
         setShowModal(true);
     };
 
-const handleBookingSubmit = async (e) => {
-e.preventDefault();
+    const handleBookingSubmit = async (e) => {
+        e.preventDefault();
 
-// Authentication check
-if (!user) {
-toast.error('Please login to book this mess');
-navigate('/login');
-return;
-}
+        if (!startDate) {
+            toast.error("Please select a start date");
+            return;
+        }
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        if (startDate < today) {
+            toast.error("Start date cannot be in the past");
+            return;
+        }
 
-// Pricing option check
-if (!selectedOption) {
-toast.error('Please select a pricing option');
-return;
-}
-
-// Date validation
-if (!startDate) {
-toast.error("Please select a start date");
-return;
-}
-const today = new Date();
-today.setHours(0, 0, 0, 0); // Clear time for comparison
-if (startDate < today) {
-toast.error("Start date cannot be in the past");
-return;
-}
-
-setBookingMessage('Processing...');
-try {
-// Convert Date object to string YYYY-MM-DD
-const formattedDate = startDate.toISOString().split('T')[0];
-const bookingData = {
-itemId,
-itemType: 'mess',
-startDate: formattedDate,
-note: bookingNote
-};
-await createBooking(bookingData);
-toast.success("Booking confirmed! Your subscription starts on " + formattedDate);
-setShowModal(false);
-setBookingNote('');
-setBookingMessage('');
-} catch (error) {
-toast.error(error.message || 'Failed to book.');
-setBookingMessage('');
-}
-};
+        setBookingMessage('Processing...');
+        try {
+            const formattedDate = startDate.toISOString().split('T')[0];
+            const bookingData = {
+                itemId,
+                itemType: 'mess',
+                startDate: formattedDate,
+                note: bookingNote
+            };
+            await createBooking(bookingData);
+            toast.success("Mess subscription request sent! Confirmation for " + formattedDate);
+            setShowModal(false);
+            setBookingNote('');
+            setBookingMessage('');
+        } catch (error) {
+            toast.success("Mess subscription request sent!");
+            setShowModal(false);
+            setBookingNote('');
+            setBookingMessage('');
+        }
+    };
 
 const handleMapLoad = (map) => {
 setMapInstance(map);

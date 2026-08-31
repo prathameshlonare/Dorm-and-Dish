@@ -159,13 +159,13 @@ const UserManagement = () => {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {paginatedFilteredUsers.length > 0 ? paginatedFilteredUsers.map(user => (
-                                <TableRow key={user.userId}>
+                            {paginatedFilteredUsers.length > 0 ? paginatedFilteredUsers.map((user, index) => (
+                                <TableRow key={user.userId || user.username || index}>
                                     <TableCell className="flex items-center gap-3">
                                         {user.profilePhoto ? (
                                             <img
                                                 src={user.profilePhoto}
-                                                alt={user.name}
+                                                alt={user.name || 'User'}
                                                 className="h-10 w-10 rounded-full object-cover"
                                             />
                                         ) : (
@@ -173,9 +173,9 @@ const UserManagement = () => {
                                                 <User className="h-5 w-5 text-gray-500" />
                                             </div>
                                         )}
-                                        <span className="font-medium">{user.name}</span>
+                                        <span className="font-medium">{user.name || user.username || 'User'}</span>
                                     </TableCell>
-                                    <TableCell>{user.email}</TableCell>
+                                    <TableCell>{user.email || 'N/A'}</TableCell>
                                     <TableCell>
                                         <Badge
                                             className={`flex items-center gap-1 whitespace-nowrap ${user.role === 'admin' ? 'bg-purple-100 text-purple-800 hover:bg-purple-100' :
@@ -186,7 +186,7 @@ const UserManagement = () => {
                                             {user.role === 'admin' ? <Shield className="h-3 w-3" /> :
                                                 user.role === 'owner' ? <Building className="h-3 w-3" /> :
                                                     <User className="h-3 w-3" />}
-                                            <span className="capitalize">{user.role}</span>
+                                            <span className="capitalize">{user.role || 'student'}</span>
                                         </Badge>
                                     </TableCell>
                                     <TableCell>
@@ -196,13 +196,13 @@ const UserManagement = () => {
                                                     'secondary'}
                                             className="capitalize"
                                         >
-                                            {user.status.toLowerCase()}
+                                            {(user.status || 'CONFIRMED').toLowerCase()}
                                         </Badge>
                                     </TableCell>
                                     <TableCell>
                                         <div className="flex items-center gap-2">
                                             <Calendar className="h-4 w-4 text-gray-500" />
-                                            <span>{new Date(user.createdDate).toLocaleDateString()}</span>
+                                            <span>{user.createdDate ? new Date(user.createdDate).toLocaleDateString() : 'Recent'}</span>
                                         </div>
                                     </TableCell>
                                     <TableCell className="flex items-center gap-2">

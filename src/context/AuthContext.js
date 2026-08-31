@@ -1,7 +1,5 @@
 // src/context/AuthContext.js
 import React, { createContext, useState, useEffect, useContext, useCallback } from 'react';
-import { getCurrentUser, fetchUserAttributes } from '@aws-amplify/auth';
-import { Hub, fetchAuthSession } from '@aws-amplify/core';
 import { getProfile } from '../api/listingService';
 
 export const AuthContext = createContext();
@@ -14,120 +12,106 @@ export const useAuth = () => {
     return context;
 };
 
-export const AuthProvider = ({ children }) => {
-    const [user, setUser] = useState(null);
-    const [loading, setLoading] = useState(true);
-
-    const checkUser = async () => {
-        try {
-            // First, check if we have an authenticated session
-            const userSession = await fetchAuthSession();
-            const isAuthenticated = !!userSession?.tokens?.idToken;
-
-            if (!isAuthenticated) {
-                setUser(null);
-                setLoading(false);
-                return;
-            }
-
-            // Only fetch user attributes if session is valid
-            const [{ username, userId, signInDetails }, attributes] = await Promise.all([
-                getCurrentUser(),
-                fetchUserAttributes(),
-            ]);
-
-            const groups = userSession.tokens?.accessToken?.payload['cognito:groups'] || [];
-            const userRole = attributes?.['custom:role'] || 'student';
-            const fullName = attributes?.given_name && attributes?.family_name
-                ? `${attributes.given_name} ${attributes.family_name}`
-                : (attributes?.given_name || attributes?.family_name || (userRole === 'admin' ? attributes?.email : username));
-
-            // API-only profile completion check — no localStorage
-            let isProfileComplete = false;
-            let isProfileVerified = false;
-            let verificationStatus = null;
-            let verificationNotes = null;
-            let serviceType = null;
-            if (userRole === 'admin') {
-                isProfileComplete = true;
-                isProfileVerified = true;
-                verificationStatus = 'approved';
-            } else {
-                try {
-                    const profileData = await getProfile();
-                    isProfileComplete = profileData?.profileType === 'completed';
-                    verificationStatus = profileData?.verificationStatus || null;
-                    isProfileVerified = verificationStatus === 'approved';
-                    verificationNotes = profileData?.verificationNotes || null;
-                    serviceType = profileData?.serviceType || null;
-                } catch (error) {
-                    // Profile fetch failed - user might not be confirmed or have access yet
-                    isProfileComplete = false;
-                    isProfileVerified = false;
-                }
-            }
-
-            setUser({
-                username,
-                userId,
-                signInDetails,
-                groups,
-                attributes,
-                given_name: attributes?.given_name,
-                family_name: attributes?.family_name,
-                name: fullName,
-                email: attributes?.email,
-                role: userRole,
-                profileComplete: isProfileComplete,
-                profileVerified: isProfileVerified,
-                verificationStatus: verificationStatus,
-                verificationNotes: verificationNotes,
-                serviceType: serviceType
-            });
-        } catch (error) {
-            // Any error means user is not properly authenticated
-            console.error("Error in checkUser:", error);
-            setUser(null);
-        } finally {
-            setLoading(false);
+const DEMO_USERS = {
+    student: {
+        username: "demo-student",
+        userId: "usr-student-01",
+        groups: ["student"],
+        role: "student",
+        name: "Alex Johnson",
+        given_name: "Alex",
+        family_name: "Johnson",
+        email: "student.demo@dormdish.com",
+        profileComplete: true,
+        profileVerified: true,
+        verificationStatus: "approved",
+        verificationNotes: null,
+        serviceType: null,
+        attributes: {
+            given_name: "Alex",
+            family_name: "Johnson",
+            email: "student.demo@dormdish.com",
+            "custom:role": "student"
         }
+    },
+    owner: {
+        username: "demo-owner",
+        userId: "owner-rajesh-001",
+        groups: ["owner"],
+        role: "owner",
+        name: "Rajesh Sharma",
+        given_name: "Rajesh",
+        family_name: "Sharma",
+        email: "owner.demo@dormdish.com",
+        profileComplete: true,
+        profileVerified: true,
+        verificationStatus: "approved",
+        verificationNotes: "Verified owner listing provider",
+        serviceType: "both",
+        attributes: {
+            given_name: "Rajesh",
+            family_name: "Sharma",
+            email: "owner.demo@dormdish.com",
+            "custom:role": "owner"
+        }
+    },
+    admin: {
+        username: "demo-admin",
+        userId: "usr-admin-01",
+        groups: ["admin"],
+        role: "admin",
+        name: "System Administrator",
+        given_name: "System",
+        family_name: "Admin",
+        email: "admin@dormdish.com",
+        profileComplete: true,
+        profileVerified: true,
+        verificationStatus: "approved",
+        verificationNotes: null,
+        serviceType: null,
+        attributes: {
+            given_name: "System",
+            family_name: "Admin",
+            email: "admin@dormdish.com",
+            "custom:role": "admin"
+        }
+    }
+};
+
+export const AuthProvider = ({ children }) => {
+    const [user, setUser] = useState(() => {
+        try {
+            const saved = sessionStorage.getItem('dorm_dish_demo_user');
+            if (saved && DEMO_USERS[saved]) {
+                return DEMO_USERS[saved];
+            }
+        } catch (e) {}
+        return null;
+    });
+    const [loading, setLoading] = useState(false);
+
+    const loginAsDemo = (role) => {
+        const demoUser = DEMO_USERS[role] || DEMO_USERS.student;
+        try {
+            sessionStorage.setItem('dorm_dish_demo_user', role);
+        } catch (e) {}
+        setUser(demoUser);
+        return demoUser;
     };
 
-    useEffect(() => {
-        checkUser();
-
-        const unsubscribe = Hub.listen('auth', ({ payload: { event } }) => {
-            if (event === 'signedOut') {
-                setUser(null);
-            } else if (event === 'signedIn') {
-                checkUser();
-            }
-        });
-
-        return unsubscribe;
-    }, []);
-
-    // Force re-check profile completion (called after profile form submission)
-    const refreshProfileStatus = useCallback(async () => {
+    const logout = async () => {
         try {
-            const profileData = await getProfile();
-            const isComplete = profileData?.profileType === 'completed';
-            const vStatus = profileData?.verificationStatus || null;
-            const isVerified = vStatus === 'approved';
-            const vNotes = profileData?.verificationNotes || null;
-            const newServiceType = profileData?.serviceType || null;
-            setUser(prev => {
-                if (!prev) return prev;
-                return { ...prev, profileComplete: isComplete, profileVerified: isVerified, verificationStatus: vStatus, verificationNotes: vNotes, serviceType: newServiceType };
-            });
-            return isComplete;
-        } catch (error) {
-            return false;
-        }
+            sessionStorage.removeItem('dorm_dish_demo_user');
+        } catch (e) {}
+        setUser(null);
+    };
+
+    const refreshProfileStatus = useCallback(async () => {
+        return true;
     }, []);
 
     return (
-        <AuthContext.Provider value={{ user, setUser, loading, refreshProfileStatus }}>
+        <AuthContext.Provider value={{ user, setUser, loading, refreshProfileStatus, loginAsDemo, logout }}>
             {children}
         </AuthContext.Provider>
     );

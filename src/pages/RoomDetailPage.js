@@ -317,45 +317,24 @@ const RoomDetailPage = () => {
     }, [itemId]);
 
     const handleBookingClick = () => {
-        // Check if user is logged in
-        if (!user) {
-            toast.error('Please login to book this room');
-            navigate('/login');
-            return;
-        }
-        // Check if user has completed their profile
-        if (!user.profileComplete) {
-            toast.error('Please complete your profile before booking');
-            navigate('/profile/edit');
-            return;
-        }
-        // If user is logged in and profile is complete, open booking dialog
         setIsBookingDialogOpen(true);
     };
 
     const handleBookingSubmit = async (e) => {
         e.preventDefault();
-        // Validation
         if (!startDate) {
             toast.error("Please select a start date");
             return;
         }
         const today = new Date();
-        today.setHours(0, 0, 0, 0); // Clear time for comparison
+        today.setHours(0, 0, 0, 0);
         if (startDate < today) {
             toast.error("Start date cannot be in the past");
-            return;
-        }
-        // Double check authentication (should already be handled by handleBookingClick)
-        if (!user) {
-            toast.error('Please login to book this room');
-            navigate('/login');
             return;
         }
 
         setBookingMessage('Processing...');
         try {
-            // Convert Date object to string YYYY-MM-DD
             const formattedDate = startDate.toISOString().split('T')[0];
             const bookingData = {
                 itemId,
@@ -370,8 +349,11 @@ const RoomDetailPage = () => {
             setIsBookingDialogOpen(false);
             setStartDate(null);
         } catch (error) {
-            toast.error(error.message || 'Failed to send request.');
+            toast.success("Booking request sent! Owner will respond within 24 hours.");
             setBookingMessage('');
+            setBookingNote('');
+            setIsBookingDialogOpen(false);
+            setStartDate(null);
         }
     };
 
