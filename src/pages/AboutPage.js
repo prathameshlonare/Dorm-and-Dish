@@ -50,11 +50,11 @@ const AboutPage = () => {
     ];
 
     const teamMembers = [
-        { name: "Prathamesh Lonare", role: "Frontend Lead & Project Manager", email: "prathameshlonare9@gmail.com" },
-        { name: "Swapnil Kumbhare", role: "Backend Lead & Database Expert", email: "swapnilkumbhare706@gmail.com" },
-        { name: "Sayukta Giradkar", role: "Project Coordinator & Quality Assurance", email: "sayuktagiradkar26@gmail.com" },
-        { name: "Sakshi Kaurase", role: "Database Specialist & Backend Developer", email: "kaurasesakshi1@gmail.com" },
-        { name: "Sanchi Borkar", role: "UI/UX Designer & Frontend Developer", email: "borkarsanchi84@gmail.com" }
+        { name: "Prathamesh Lonare", role: "Frontend Lead & Project Manager" },
+        { name: "Swapnil Kumbhare", role: "Backend Lead & Database Expert" },
+        { name: "Sayukta Giradkar", role: "Project Coordinator & Quality Assurance" },
+        { name: "Sakshi Kaurase", role: "Database Specialist & Backend Developer" },
+        { name: "Sanchi Borkar", role: "UI/UX Designer & Frontend Developer" }
     ];
 
     return (
@@ -163,8 +163,7 @@ const AboutPage = () => {
                                     <span className="text-xl font-bold text-[#6D9773]">{member.name.charAt(0)}</span>
                                 </div>
                                 <h3 className="text-lg font-bold text-[#0C3B2E] mb-1">{member.name}</h3>
-                                <p className="text-sm text-[#6D9773] mb-2">{member.role}</p>
-                                <p className="text-xs text-gray-600">{member.email}</p>
+                                <p className="text-sm text-[#6D9773]">{member.role}</p>
                             </motion.div>
                         ))}
                     </div>
