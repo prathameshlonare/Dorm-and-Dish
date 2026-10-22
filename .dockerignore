@@ -7,14 +7,15 @@ yarn-error.log*
 # Build output
 dist
 build
-# Environment files (use .env.example as template)
+
+# Environment files
 .env
 .env.local
 .env.development.local
 .env.test.local
 .env.production.local
 
-# IDE
+# IDE & Editor
 .vscode
 .idea
 *.swp
@@ -40,6 +41,11 @@ coverage
 Dockerfile*
 docker-compose*.yml
 *.dockerfile
+
+# AWS Backup & Serverless reference code (not needed in frontend container)
+aws-backup
+lambda-functions
+scripts
 
 # Misc
 *.pem

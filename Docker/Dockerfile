@@ -1,4 +1,4 @@
-# Stage 1
+# Stage 1: Build the React Application
 FROM node:20-alpine AS builder
 
 WORKDIR /app
@@ -13,13 +13,12 @@ COPY . .
 
 RUN yarn build
 
-# Stage 2
-
+# Stage 2: Serve with Nginx Alpine
 FROM nginx:alpine AS runner
 
 RUN apk add --no-cache curl
 
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY Docker/nginx.conf /etc/nginx/conf.d/default.conf
 
 COPY --from=builder /app/build /usr/share/nginx/html
 
@@ -30,7 +29,6 @@ RUN chown -R nginx:nginx /usr/share/nginx/html && \
     chown -R nginx:nginx /var/cache/nginx && \
     chown -R nginx:nginx /var/log/nginx && \
     chown -R nginx:nginx /etc/nginx/conf.d
-
 
 USER nginx
 

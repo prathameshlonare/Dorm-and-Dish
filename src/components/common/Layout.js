@@ -2,7 +2,6 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Link, useNavigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { signOut } from '@aws-amplify/auth';
 import Sidebar from './Sidebar';
 import { FaBars, FaUserCircle, FaSignOutAlt, FaCalendarAlt, FaCog, FaQuestionCircle } from 'react-icons/fa';
 import { cn } from '../../lib/utils';
@@ -31,7 +30,7 @@ const Layout = () => {
             if (logout) {
                 await logout();
             } else {
-                await signOut();
+                
             }
             navigate('/login');
         } catch (error) {
