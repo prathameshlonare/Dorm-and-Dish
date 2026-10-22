@@ -129,17 +129,18 @@ export const getUploadUrl = async (fileType, itemType) => {
 };
 
 export const createBooking = async (bookingData) => {
+  const isMess = bookingData.itemType === 'mess';
   const newBooking = {
     booking_id: `bk-${Date.now()}`,
     ...bookingData,
-    status: 'pending',
+    status: isMess ? 'confirmed' : 'pending',
     created_at: new Date().toISOString(),
-    title: bookingData.itemType === 'room' 
-      ? (inMemoryRooms.find(r => r.room_id === bookingData.itemId)?.title || "Selected Room") 
-      : "Selected Mess"
+    title: isMess
+      ? (inMemoryMess.find(m => m.mess_id === bookingData.itemId)?.name || inMemoryMess.find(m => m.mess_id === bookingData.itemId)?.title || "Selected Mess")
+      : (inMemoryRooms.find(r => r.room_id === bookingData.itemId)?.title || "Selected Room")
   };
   inMemoryStudentBookings.unshift(newBooking);
-  return { success: true, booking: newBooking, message: "Booking inquiry submitted successfully!" };
+  return { success: true, booking: newBooking, message: isMess ? "Mess subscription confirmed!" : "Booking inquiry submitted successfully!" };
 };
 
 export const getBookingsForOwner = async () => {
@@ -274,10 +275,27 @@ export const getProfile = async () => {
     profileType: "completed",
     verificationStatus: "approved",
     serviceType: "both",
-    given_name: "Demo",
-    family_name: "User",
+    given_name: "Alex",
+    family_name: "Johnson",
     phone: "+91 98765 43210",
-    college: "Government Engineering College",
+    college: "Government Engineering College, Nagpur",
+    personal: {
+      firstName: "Alex",
+      lastName: "Johnson",
+      email: "student.demo@dormdish.com",
+      phone: "+91 98765 43210",
+      college: "Government Engineering College, Nagpur",
+      collegeLat: 21.1458,
+      collegeLng: 79.0882,
+      bio: "Computer Science student looking for quiet study-friendly housing."
+    },
+    room: {
+      roomType: "single",
+      dietaryPreference: "vegetarian"
+    },
+    mess: {
+      dietaryPreference: "vegetarian"
+    },
     bio: "Active member of the Dorm & Dish accommodation community."
   };
 };
@@ -329,8 +347,8 @@ export const deleteRoom = async (roomId) => {
 };
 
 export const getRecommendations = async (type, limit = 8) => {
-  if (type === 'mess') return inMemoryMess.slice(0, limit);
-  return inMemoryRooms.slice(0, limit);
+  const items = type === 'mess' ? inMemoryMess.slice(0, limit) : inMemoryRooms.slice(0, limit);
+  return { recommendations: items };
 };
 
 // ==========================================
@@ -338,7 +356,27 @@ export const getRecommendations = async (type, limit = 8) => {
 // ==========================================
 export const reviewService = {
   getReviewsForItem: async (itemId) => {
-    return inMemoryReviews[itemId] || [];
+    const list = inMemoryReviews[itemId] || inMemoryReviews.d1 || [];
+    const normalizedReviews = list.map(r => ({
+      ...r,
+      text: r.comment || r.text || "Great accommodation and service!",
+      helpful_count: r.helpful_count || 0,
+      not_helpful_count: r.not_helpful_count || 0,
+      rating: Number(r.rating) || 5,
+      created_at: r.created_at || new Date().toISOString()
+    }));
+    const total = normalizedReviews.length;
+    const avg = total > 0 ? (normalizedReviews.reduce((acc, r) => acc + r.rating, 0) / total).toFixed(1) : 4.8;
+    return {
+      reviews: normalizedReviews,
+      summary: {
+        total_reviews: total,
+        average_rating: avg,
+        rating_distribution: { "5": total, "4": 0, "3": 0, "2": 0, "1": 0 },
+        criteria_averages: { cleanliness: 4.8, value: 4.7, location: 4.9, amenities: 4.6 }
+      },
+      pagination: { hasMore: false, lastEvaluatedKey: null }
+    };
   },
 
   createReview: async (reviewData) => {

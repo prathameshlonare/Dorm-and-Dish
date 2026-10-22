@@ -71,12 +71,16 @@ export function getUserLocation() {
 // This function uses ipapi.co (https://ipapi.co) to determine location by IP address.
 // Users should be informed that their IP address will be sent to a third-party service.
 async function getLocationByIP() {
-    const response = await fetch('https://ipapi.co/json/');
-    const data = await response.json();
-    if (data.error) {
-        throw new Error('Could not determine your location. Please try again.');
+    try {
+        const response = await fetch('https://ipapi.co/json/');
+        const data = await response.json();
+        if (data.latitude && data.longitude) {
+            return { lat: data.latitude, lng: data.longitude };
+        }
+    } catch (e) {
+        // Fallback to default demo coordinates (Nagpur campus area)
     }
-    return { lat: data.latitude, lng: data.longitude };
+    return { lat: 21.1458, lng: 79.0882 };
 }
 
 function extractCoords(item) {

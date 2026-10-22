@@ -18,7 +18,7 @@ import { useAuth } from '../context/AuthContext';
 import { toast } from "sonner";
 
 // Filter Controls Component
-const MessFilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNearMe, onClearNearMe, onPlaceSelected, onClearSearch, isMapLoaded, autocompleteRef, selectedPlace, setSelectedPlace, onFilterChange, isPending, setFiltersOptimized }) => {
+const MessFilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, onNearMe, onClearNearMe, onPlaceSelected, onClearSearch, isMapsAvailable, autocompleteRef, selectedPlace, setSelectedPlace, onFilterChange, isPending, setFiltersOptimized }) => {
     const handleFilterChange = (key, value) => {
         if (setFiltersOptimized) {
             setFiltersOptimized(key, value);
@@ -36,7 +36,7 @@ const MessFilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, 
                 <div className="flex-1 flex items-center gap-2 bg-gray-50 rounded-lg px-4 py-3 border border-gray-200 min-w-[400px]">
                     <FaSearch className="text-gray-400 flex-shrink-0 text-xl" />
                     <div className="flex-1">
-                        {isMapLoaded ? (
+                        {isMapsAvailable ? (
                             <Autocomplete
                                 onLoad={(ref) => (autocompleteRef.current = ref)}
                                 onPlaceChanged={onPlaceSelected}
@@ -174,7 +174,7 @@ const MessFilterControls = ({ filters, setFilters, nearMeActive, nearMeLoading, 
                             <div className="space-y-4">
                                 <div>
                                     <label className="block text-sm font-medium mb-1">Search College/Area/Name</label>
-                                    {isMapLoaded ? (
+                                    {isMapsAvailable ? (
                                         <Autocomplete
                                             onLoad={(ref) => (autocompleteRef.current = ref)}
                                             onPlaceChanged={onPlaceSelected}
@@ -460,7 +460,7 @@ const MessPage = ({ headerContent }) => {
             </div>
 
             <div className="container mx-auto px-4 py-8">
-                <MessFilterControls filters={filters} setFilters={setFilters} nearMeActive={nearMeActive} nearMeLoading={nearMeLoading} onNearMe={handleNearMe} onClearNearMe={handleClearNearMe} onPlaceSelected={handlePlaceSelected} onClearSearch={handleClearSearch} isMapLoaded={isMapLoaded} autocompleteRef={autocompleteRef} selectedPlace={selectedPlace} setSelectedPlace={setSelectedPlace} onFilterChange={handleFilterChange} isPending={isPending} setFiltersOptimized={setFiltersOptimized} />
+                <MessFilterControls filters={filters} setFilters={setFilters} nearMeActive={nearMeActive} nearMeLoading={nearMeLoading} onNearMe={handleNearMe} onClearNearMe={handleClearNearMe} onPlaceSelected={handlePlaceSelected} onClearSearch={handleClearSearch} isMapsAvailable={isMapsAvailable} autocompleteRef={autocompleteRef} selectedPlace={selectedPlace} setSelectedPlace={setSelectedPlace} onFilterChange={handleFilterChange} isPending={isPending} setFiltersOptimized={setFiltersOptimized} />
 
                 {/* ── Recommended For You ── skeleton while loading */}
                 {loadingRecommendations && (

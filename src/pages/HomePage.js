@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { getRooms, getMess } from '../api/listingService';
-import { FaUtensils, FaBed, FaUsers, FaBuilding, FaSearch, FaFilter, FaMapMarkerAlt, FaStar, FaPhone, FaEnvelope, FaChevronLeft, FaChevronRight } from 'react-icons/fa';
+import { FaUtensils, FaBed, FaSearch, FaFilter, FaMapMarkerAlt, FaStar, FaChevronLeft, FaChevronRight } from 'react-icons/fa';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
@@ -461,7 +461,7 @@ const HomePage = () => {
                                 {/* Main Window - Image Background */}
                                 <div className="absolute inset-0 bg-gradient-to-br from-white/20 to-white/5 backdrop-blur-md rounded-3xl border-2 border-white/30 shadow-2xl overflow-hidden">
                                     <img
-                                        src="/homepage_logo.png"
+                                        src={`${process.env.PUBLIC_URL || ''}/homepage_logo.png`}
                                         alt="Student Accommodation"
                                         className="w-full h-full object-cover"
                                         onError={(e) => { e.target.style.display = 'none'; }}

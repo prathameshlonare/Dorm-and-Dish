@@ -27,7 +27,7 @@ return (
 };
 
 const GoogleMapsProviderWithoutKey = ({ children }) => (
-<GoogleMapsContext.Provider value={{ isLoaded: true, loadError: null, isMapsAvailable: false }}>
+<GoogleMapsContext.Provider value={{ isLoaded: false, loadError: null, isMapsAvailable: false }}>
 {children}
 </GoogleMapsContext.Provider>
 );

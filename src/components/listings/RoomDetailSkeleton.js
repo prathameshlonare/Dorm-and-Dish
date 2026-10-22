@@ -1,6 +1,5 @@
 import React from 'react';
 import { Skeleton } from '../ui/skeleton';
-import { Avatar } from '../ui/avatar';
 
 const RoomDetailSkeleton = () => {
     return (

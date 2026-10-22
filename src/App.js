@@ -186,14 +186,14 @@ function App() {
                 </ProtectedRoute>
               } />
 
+            {/* Root route redirect */}
+            <Route path="/" element={<Navigate to="/homepage" replace />} />
+
             {/* 404 Route */}
             <Route path="/404" element={<NotFoundPage />} />
 
             {/* Catch-all 404 for unmatched routes */}
             <Route path="*" element={<NotFoundPage />} />
-
-            {/* Fallback routes */}
-            <Route path="/" element={<Navigate to="/homepage" replace />} />
           </Routes>
         </Suspense>
       </ErrorBoundary>

@@ -70,10 +70,6 @@ const UserManagement = () => {
         }
     };
 
-    const paginatedUsers = useMemo(() => {
-        const startIndex = (currentPage - 1) * itemsPerPage;
-        return users.slice(startIndex, startIndex + itemsPerPage);
-    }, [users, currentPage]);
 
     const filteredUsers = useMemo(() => {
         if (!searchQuery.trim()) return users;

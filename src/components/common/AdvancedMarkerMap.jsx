@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+import { useRef, useEffect } from 'react';
 
 const AdvancedMarker = ({ position, map, draggable, onDragEnd, onMarkerError }) => {
   const markerRef = useRef(null);

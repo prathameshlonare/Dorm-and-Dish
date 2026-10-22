@@ -1,6 +1,5 @@
 // src/context/AuthContext.js
-import React, { createContext, useState, useEffect, useContext, useCallback } from 'react';
-import { getProfile } from '../api/listingService';
+import React, { createContext, useState, useContext, useCallback } from 'react';
 
 export const AuthContext = createContext();
 
@@ -88,7 +87,7 @@ export const AuthProvider = ({ children }) => {
         } catch (e) {}
         return null;
     });
-    const [loading, setLoading] = useState(false);
+    const [loading] = useState(false);
 
     const loginAsDemo = (role) => {
         const demoUser = DEMO_USERS[role] || DEMO_USERS.student;

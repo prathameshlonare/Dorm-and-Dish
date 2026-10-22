@@ -396,7 +396,7 @@ navigate('/owner/mess');
         };
     }, [coverPhotoPreview, otherPhotosPreviews]);
 
-    const { isLoaded, loadError } = useGoogleMaps();
+    const { isLoaded, loadError, isMapsAvailable } = useGoogleMaps();
 
     const handleMapLoad = (map) => {
         setMapInstance(map);
@@ -552,13 +552,21 @@ navigate('/owner/mess');
             if (coverPhoto) {
                 const coverToast = toast.loading('Uploading cover photo...');
                 try {
-                    const { uploadUrl: coverUploadUrl, imageUrl: newCoverUrl } = await getUploadUrl(coverPhoto.type, 'mess');
-                    await fetch(coverUploadUrl, {
-                        method: 'PUT',
-                        body: coverPhoto,
-                        headers: { 'Content-Type': coverPhoto.type }
-                    });
-                    finalCoverUrl = newCoverUrl;
+                    const uploadRes = await getUploadUrl(coverPhoto.type, 'mess');
+                    const coverUploadUrl = uploadRes?.uploadUrl;
+                    const newCoverUrl = uploadRes?.imageUrl || uploadRes?.finalUrl;
+                    if (coverUploadUrl && !coverUploadUrl.includes('mock')) {
+                        try {
+                            await fetch(coverUploadUrl, {
+                                method: 'PUT',
+                                body: coverPhoto,
+                                headers: { 'Content-Type': coverPhoto.type }
+                            });
+                        } catch (e) {
+                            console.info("Demo Mode: Simulating cover photo upload", e);
+                        }
+                    }
+                    finalCoverUrl = newCoverUrl || (typeof coverPhoto === 'string' ? coverPhoto : URL.createObjectURL(coverPhoto));
                 } finally {
                     toast.dismiss(coverToast);
                 }
@@ -570,13 +578,21 @@ navigate('/owner/mess');
                 try {
                     const newPhotoUrls = await Promise.all(
                         otherPhotos.map(async (photo) => {
-                            const { uploadUrl, imageUrl } = await getUploadUrl(photo.type, 'mess');
-                            await fetch(uploadUrl, {
-                                method: 'PUT',
-                                body: photo,
-                                headers: { 'Content-Type': photo.type }
-                            });
-                            return imageUrl;
+                            const uploadRes = await getUploadUrl(photo.type, 'mess');
+                            const uploadUrl = uploadRes?.uploadUrl;
+                            const imageUrl = uploadRes?.imageUrl || uploadRes?.finalUrl;
+                            if (uploadUrl && !uploadUrl.includes('mock')) {
+                                try {
+                                    await fetch(uploadUrl, {
+                                        method: 'PUT',
+                                        body: photo,
+                                        headers: { 'Content-Type': photo.type }
+                                    });
+                                } catch (e) {
+                                    console.info("Demo Mode: Simulating additional photo upload", e);
+                                }
+                            }
+                            return imageUrl || (typeof photo === 'string' ? photo : URL.createObjectURL(photo));
                         })
                     );
                     finalOtherUrls = [...existingOtherUrls, ...newPhotoUrls];
@@ -641,9 +657,6 @@ navigate('/owner/mess');
             setIsLoading(false);
         }
     };
-
-    if (loadError) return <div className="text-center py-12">Error loading maps</div>;
-    if (!isLoaded) return <div className="text-center py-12">Loading Maps...</div>;
 
     return (
         <div className="min-h-[calc(100vh-64px)] py-8 px-4 bg-[#d4c6a6]">
@@ -891,22 +904,32 @@ navigate('/owner/mess');
                                                         <label className="font-serif text-lg font-bold text-gray-800 flex items-center gap-1">
                                                             Location Address <span className="text-red-500">*</span>
                                                         </label>
-                                                        <Autocomplete
-                                                            onLoad={(ref) => (searchBoxRef.current = ref)}
-                                                            onPlaceChanged={handlePlaceSelect}
-                                                            options={{
-                                                                componentRestrictions: { country: 'in' },
-                                                                fields: ['formatted_address', 'geometry', 'name'],
-                                                            }}
-                                                        >
+                                                        {isMapsAvailable ? (
+                                                            <Autocomplete
+                                                                onLoad={(ref) => (searchBoxRef.current = ref)}
+                                                                onPlaceChanged={handlePlaceSelect}
+                                                                options={{
+                                                                    componentRestrictions: { country: 'in' },
+                                                                    fields: ['formatted_address', 'geometry', 'name'],
+                                                                }}
+                                                            >
+                                                                <Input
+                                                                    placeholder="Search for your mess address..."
+                                                                    value={address}
+                                                                    onChange={e => setAddress(e.target.value)}
+                                                                    required
+                                                                    className="border-2 focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                                                />
+                                                            </Autocomplete>
+                                                        ) : (
                                                             <Input
-                                                                placeholder="Search for your mess address..."
+                                                                placeholder="Enter your mess address..."
                                                                 value={address}
                                                                 onChange={e => setAddress(e.target.value)}
                                                                 required
                                                                 className="border-2 focus:border-primary focus:ring-2 focus:ring-primary/20"
                                                             />
-                                                        </Autocomplete>
+                                                        )}
                                                         <p className="text-xs text-gray-500 mt-1">
                                                             Search your address, then drag the pin on the map below to the exact building location.
                                                         </p>
@@ -918,7 +941,7 @@ navigate('/owner/mess');
                                                             <FaMapPin className="text-green-700" /> Pinpoint Location
                                                         </label>
                                                         <div className="relative w-full h-[300px] overflow-hidden rounded-xl border-2 border-gray-300 shadow-md">
-                                                            {isLoaded && !loadError && !mapError ? (
+                                                            {isMapsAvailable && isLoaded && !loadError && !mapError ? (
                                                                 <GoogleMap
                                                                     mapContainerStyle={{ width: '100%', height: '100%' }}
                                                                     center={location || mapCenter}

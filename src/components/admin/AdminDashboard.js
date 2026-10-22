@@ -224,12 +224,6 @@ const AdminDashboard = () => {
         }
     };
 
-    // Growth indicators
-    const last7DaysUsers = userGrowth?.newUsersLast7Days || 0;
-    const prev7DaysUsers = chartData.slice(-14, -7)?.reduce((a, b) => a + b, 0) || 0;
-    const growthRate = prev7DaysUsers > 0 ? ((last7DaysUsers - prev7DaysUsers) / prev7DaysUsers * 100).toFixed(1) : 0;
-    const isGrowthPositive = growthRate >= 0;
-
     return (
         <div className="container mx-auto px-4 py-8">
             {/* Stats Grid */}

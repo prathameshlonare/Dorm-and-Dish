@@ -3,7 +3,6 @@ import { reviewService } from '../../api/listingService';
 import RatingSummary from './RatingSummary';
 import ReviewCard from './ReviewCard';
 import { Button } from '../ui/button';
-import { Skeleton } from '../ui/skeleton';
 import { toast } from 'sonner';
 
 const ReviewList = ({ itemId, currentUser, onStatsChange }) => {
@@ -63,14 +62,14 @@ const ReviewList = ({ itemId, currentUser, onStatsChange }) => {
             setLoading(false);
             setLoadingMore(false);
         }
-    }, [itemId, lastKey]);
+    }, [itemId, lastKey, onStatsChange]);
 
     // Initial fetch
     useEffect(() => {
         if (itemId) {
             fetchReviews(true);
         }
-    }, [itemId]);
+    }, [itemId, fetchReviews]);
 
     const handleDeleteReview = async (reviewId) => {
         if (!window.confirm("Are you sure you want to delete this review?")) return;

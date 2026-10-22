@@ -118,6 +118,7 @@ const BookingsManagement = () => {
                                 <TableHead>Type</TableHead>
                                 <TableHead>Start Date</TableHead>
                                 <TableHead>Status</TableHead>
+                                <TableHead className="text-right">Actions</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -173,10 +174,44 @@ const BookingsManagement = () => {
                                             {booking.status}
                                         </Badge>
                                     </TableCell>
+                                    <TableCell className="text-right">
+                                        {booking.status === 'pending' ? (
+                                            <div className="flex items-center justify-end gap-1.5">
+                                                <Button
+                                                    size="sm"
+                                                    variant="outline"
+                                                    className="h-8 px-2 text-green-700 hover:bg-green-50 border-green-300 text-xs"
+                                                    onClick={() => {
+                                                        setSelectedBooking(booking);
+                                                        setActionType('approve');
+                                                        setShowActionDialog(true);
+                                                    }}
+                                                >
+                                                    <CheckCircle className="h-3.5 w-3.5 mr-1" />
+                                                    Approve
+                                                </Button>
+                                                <Button
+                                                    size="sm"
+                                                    variant="outline"
+                                                    className="h-8 px-2 text-red-700 hover:bg-red-50 border-red-300 text-xs"
+                                                    onClick={() => {
+                                                        setSelectedBooking(booking);
+                                                        setActionType('reject');
+                                                        setShowActionDialog(true);
+                                                    }}
+                                                >
+                                                    <XCircle className="h-3.5 w-3.5 mr-1" />
+                                                    Reject
+                                                </Button>
+                                            </div>
+                                        ) : (
+                                            <span className="text-xs text-gray-400">Completed</span>
+                                        )}
+                                    </TableCell>
                                 </TableRow>
                             )) : (
                                 <TableRow>
-                                    <TableCell colSpan="5" className="text-center py-8">
+                                    <TableCell colSpan="6" className="text-center py-8">
                                         <div className="flex flex-col items-center justify-center">
                                             <CalendarCheck className="h-8 w-8 text-gray-400 mb-2" />
                                             <p className="text-gray-500">No bookings found</p>

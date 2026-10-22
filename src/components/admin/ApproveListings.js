@@ -13,11 +13,6 @@ import { Separator } from '../ui/separator';
 const RoomDetailsModal = ({ room, open, onClose, onApprove, onReject }) => {
     if (!room) return null;
 
-    const formatFacilities = (facilities) => {
-        if (!facilities || !Array.isArray(facilities)) return [];
-        return facilities.join(', ');
-    };
-
     return (
         <Dialog open={open} onOpenChange={onClose}>
             <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">

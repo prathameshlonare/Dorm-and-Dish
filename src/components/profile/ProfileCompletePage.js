@@ -18,8 +18,6 @@ import { Label } from "../ui/label";
 import { Button } from "../ui/button";
 import { Card, CardContent } from "../ui/card";
 import { Slider } from "../ui/slider";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
-import { RadioGroup, RadioGroupItem } from "../ui/RadioGroup";
 
 import { Autocomplete } from '@react-google-maps/api';
 import { useGoogleMaps } from '../../context/GoogleMapsContext';
@@ -99,7 +97,7 @@ const ProfileCompletePage = () => {
         { id: "review", title: "Review" },
     ];
 
-    const { isLoaded: isMapsLoaded } = useGoogleMaps();
+    const { isMapsAvailable: isMapsLoaded } = useGoogleMaps();
 
     const collegeAutocompleteRef = useRef(null);
 

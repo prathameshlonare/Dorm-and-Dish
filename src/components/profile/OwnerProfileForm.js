@@ -12,7 +12,7 @@ import { saveProfile, updateProfile, getProfile, getUploadUrl } from "../../api/
 import { toast } from "sonner";
 import {
     FaUser, FaHome, FaUsers, FaCamera, FaEnvelope,
-    FaPhone, FaWhatsapp, FaUpload, FaImage, FaFileAlt, FaFile,
+    FaPhone, FaWhatsapp, FaUpload, FaImage,
     FaCreditCard, FaLock, FaAddressCard, FaShieldAlt, FaUtensils
 } from 'react-icons/fa';
 
@@ -164,21 +164,26 @@ const OwnerProfileForm = ({ onComplete, user }) => {
                     const uploadResponse = await getUploadUrl(file.type, 'profile');
 
                     if (uploadResponse && uploadResponse.uploadUrl) {
-                        // Upload file to S3 using pre-signed URL
-                        await fetch(uploadResponse.uploadUrl, {
-                            method: 'PUT',
-                            headers: {
-                                'Content-Type': file.type,
-                            },
-                            body: file,
-                        });
+                        if (!uploadResponse.uploadUrl.includes('mock')) {
+                            try {
+                                await fetch(uploadResponse.uploadUrl, {
+                                    method: 'PUT',
+                                    headers: {
+                                        'Content-Type': file.type,
+                                    },
+                                    body: file,
+                                });
+                            } catch (e) {
+                                console.info("Demo Mode: Simulating document upload", e);
+                            }
+                        }
 
                         // Store the file URL from response
                         uploadedFileUrls.push({
                             name: file.name,
                             type: file.type,
                             size: file.size,
-                            url: uploadResponse.fileUrl || uploadResponse.url || uploadResponse.imageUrl
+                            url: uploadResponse.finalUrl || uploadResponse.fileUrl || uploadResponse.url || uploadResponse.imageUrl || URL.createObjectURL(file)
                         });
                     }
                 } catch (uploadError) {
@@ -389,7 +394,7 @@ const OwnerProfileForm = ({ onComplete, user }) => {
 
             // Check if profile was submitted for verification (pending admin approval)
             const isPendingVerification = response?.verificationStatus === 'pending' || 
-                                        response?.profileType === 'completed' && !response?.verificationStatus;
+                                        (response?.profileType === 'completed' && !response?.verificationStatus);
                                         
             if (isPendingVerification) {
                 toast.success("Owner profile submitted successfully! Awaiting admin verification.");

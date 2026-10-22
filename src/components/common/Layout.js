@@ -8,9 +8,7 @@ import { FaBars, FaUserCircle, FaSignOutAlt, FaCalendarAlt, FaCog, FaQuestionCir
 import { cn } from '../../lib/utils';
 import { Button } from '../../components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '../ui/sheet';
-import { NavigationMenu, NavigationMenuList, NavigationMenuItem, NavigationMenuLink } from '../../components/ui/navigation-menu';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '../../components/ui/dropdown-menu';
-import { Badge } from '../../components/ui/badge';
 import { Toaster } from '../../components/ui/sonner';
 import { Avatar, AvatarFallback, AvatarImage } from '../../components/ui/avatar';
 

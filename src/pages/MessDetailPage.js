@@ -7,7 +7,6 @@ import MessDetailSkeleton from '../components/listings/MessDetailSkeleton';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '../components/ui/card';
 import { Badge } from '../components/ui/badge';
-import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
@@ -28,7 +27,6 @@ import {
 } from "../components/ui/carousel";
 
 const mapContainerStyle = { width: '100%', height: '300px', borderRadius: '0.5rem' };
-const libraries = ['maps', 'marker'];
 
 // Custom Advanced Marker Component
 const AdvancedMarker = ({ position, map, onMarkerError }) => {
@@ -167,22 +165,55 @@ const MessDetails = ({ item, ratingStats }) => {
     );
 };
 
-// Pricing Options Component
-const PricingOptions = ({ pricing, selectedOption, onSelectOption }) => {
-    const options = [
+const getPricingOptions = (pricing, pricePerMonth = 2800) => {
+    const base = Number(pricePerMonth) || 2800;
+
+    let p2Full = 0;
+    if (typeof pricing?.monthlyTwoTime === 'object' && pricing?.monthlyTwoTime?.fullTiffin) {
+        p2Full = Number(pricing.monthlyTwoTime.fullTiffin);
+    } else if (typeof pricing?.monthlyTwoTime === 'number' && pricing?.monthlyTwoTime > 0) {
+        p2Full = Number(pricing.monthlyTwoTime);
+    } else {
+        p2Full = Math.round(base * 1.6);
+    }
+
+    let p2Half = 0;
+    if (typeof pricing?.monthlyTwoTime === 'object' && pricing?.monthlyTwoTime?.halfTiffin) {
+        p2Half = Number(pricing.monthlyTwoTime.halfTiffin);
+    } else {
+        p2Half = Math.round((p2Full || base * 1.6) * 0.72);
+    }
+
+    let p1Full = 0;
+    if (typeof pricing?.monthlyOneTime === 'object' && pricing?.monthlyOneTime?.fullTiffin) {
+        p1Full = Number(pricing.monthlyOneTime.fullTiffin);
+    } else if (typeof pricing?.monthlyOneTime === 'number' && pricing?.monthlyOneTime > 0) {
+        p1Full = Number(pricing.monthlyOneTime);
+    } else {
+        p1Full = base;
+    }
+
+    let p1Half = 0;
+    if (typeof pricing?.monthlyOneTime === 'object' && pricing?.monthlyOneTime?.halfTiffin) {
+        p1Half = Number(pricing.monthlyOneTime.halfTiffin);
+    } else {
+        p1Half = Math.round((p1Full || base) * 0.7);
+    }
+
+    return [
         {
             id: 'monthlyTwoTime_fullTiffin',
             name: 'Full Tiffin (2 Times)',
             description: 'Lunch & Dinner',
-            price: pricing?.monthlyTwoTime?.fullTiffin || 0,
+            price: p2Full || 4600,
             mealType: 'fullTiffin',
             frequency: 'monthlyTwoTime'
         },
         {
             id: 'monthlyTwoTime_halfTiffin',
             name: 'Half Tiffin (2 Times)',
-            description: 'Lunch & Dinner',
-            price: pricing?.monthlyTwoTime?.halfTiffin || 0,
+            description: 'Lunch & Dinner (Light)',
+            price: p2Half || 3200,
             mealType: 'halfTiffin',
             frequency: 'monthlyTwoTime'
         },
@@ -190,7 +221,7 @@ const PricingOptions = ({ pricing, selectedOption, onSelectOption }) => {
             id: 'monthlyOneTime_fullTiffin',
             name: 'Full Tiffin (1 Time)',
             description: 'Dinner Only',
-            price: pricing?.monthlyOneTime?.fullTiffin || 0,
+            price: p1Full || 2800,
             mealType: 'fullTiffin',
             frequency: 'monthlyOneTime'
         },
@@ -198,11 +229,16 @@ const PricingOptions = ({ pricing, selectedOption, onSelectOption }) => {
             id: 'monthlyOneTime_halfTiffin',
             name: 'Half Tiffin (1 Time)',
             description: 'Lunch Only',
-            price: pricing?.monthlyOneTime?.halfTiffin || 0,
+            price: p1Half || 1900,
             mealType: 'halfTiffin',
             frequency: 'monthlyOneTime'
         }
-    ].filter(option => option.price > 0);
+    ];
+};
+
+// Pricing Options Component
+const PricingOptions = ({ pricing, pricePerMonth, selectedOption, onSelectOption }) => {
+    const options = getPricingOptions(pricing, pricePerMonth);
 
     return (
         <div className="space-y-3">
@@ -214,9 +250,10 @@ const PricingOptions = ({ pricing, selectedOption, onSelectOption }) => {
                 {options.map((option) => (
                     <button
                         key={option.id}
+                        type="button"
                         onClick={() => onSelectOption(option)}
-                        className={`p-4 rounded-lg border-2 transition-all flex flex-col items-start ${selectedOption?.id === option.id
-                            ? 'border-green-500 bg-green-50 shadow-md'
+                        className={`p-4 rounded-lg border-2 transition-all flex flex-col items-start text-left cursor-pointer ${selectedOption?.id === option.id
+                            ? 'border-green-500 bg-green-50 shadow-md ring-2 ring-green-400'
                             : 'border-gray-200 hover:border-green-300 hover:bg-gray-50'
                             }`}
                     >
@@ -237,7 +274,7 @@ const PricingOptions = ({ pricing, selectedOption, onSelectOption }) => {
             {selectedOption && (
                 <div className="mt-2 p-3 bg-green-50 rounded-lg border border-green-200">
                     <p className="text-sm text-green-700 font-medium">
-                        Selected: {selectedOption.name} - ₹{selectedOption.price}/month
+                        Selected Plan: {selectedOption.name} — ₹{selectedOption.price}/month
                     </p>
                 </div>
             )}
@@ -350,7 +387,11 @@ const navigate = useNavigate();
 const { user } = useAuth(); // Get user from auth context
 const [item, setItem] = useState(null);
 const [loading, setLoading] = useState(true);
-const [startDate, setStartDate] = useState(null);
+const [startDate, setStartDate] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    return d;
+});
 const [bookingNote, setBookingNote] = useState('');
 const [bookingMessage, setBookingMessage] = useState('');
 const [selectedOption, setSelectedOption] = useState(null);
@@ -374,15 +415,14 @@ const [hasConfirmedBooking, setHasConfirmedBooking] = useState(false);
              }
              try {
                  const bookings = await getBookingsForStudent();
-                 const hasBooking = bookings.some(
+                 const hasBooking = Array.isArray(bookings) && bookings.some(
                      booking => 
-                         booking.item_id === itemId && 
+                         (booking.item_id === itemId || booking.itemId === itemId) && 
                          booking.itemType === 'mess' && 
                          booking.status === 'confirmed'
                  );
                  setHasConfirmedBooking(hasBooking);
              } catch (error) {
-                 console.error("Failed to check booking status:", error);
                  setHasConfirmedBooking(false);
              }
          };
@@ -391,7 +431,7 @@ const [hasConfirmedBooking, setHasConfirmedBooking] = useState(false);
          if (user && item) {
              checkBookingStatus();
          }
-     }, [user, item]);
+     }, [user, item, itemId]);
 
     useEffect(() => {
         const fetchItemDetails = async () => {
@@ -399,46 +439,9 @@ const [hasConfirmedBooking, setHasConfirmedBooking] = useState(false);
             try {
                 const data = await getItemById('mess', itemId);
                 setItem(data);
-                // Set default option if available (first valid option)
-                const firstValidPricingOption = [
-                    {
-                        id: 'monthlyTwoTime_fullTiffin',
-                        name: 'Full Tiffin (2 Times)',
-                        price: data?.pricing?.monthlyTwoTime?.fullTiffin
-                    },
-                    {
-                        id: 'monthlyTwoTime_halfTiffin',
-                        name: 'Half Tiffin (2 Times)',
-                        price: data?.pricing?.monthlyTwoTime?.halfTiffin
-                    },
-                    {
-                        id: 'monthlyOneTime_fullTiffin',
-                        name: 'Full Tiffin (1 Time)',
-                        price: data?.pricing?.monthlyOneTime?.fullTiffin
-                    },
-                    {
-                        id: 'monthlyOneTime_halfTiffin',
-                        name: 'Half Tiffin (1 Time)',
-                        price: data?.pricing?.monthlyOneTime?.halfTiffin
-                    }
-                ].find(opt => opt.price > 0);
-
-                if (firstValidPricingOption) {
-                    const descriptions = {
-                        'monthlyTwoTime_fullTiffin': 'Breakfast & Dinner',
-                        'monthlyTwoTime_halfTiffin': 'Dinner Only',
-                        'monthlyOneTime_fullTiffin': 'Dinner Only',
-                        'monthlyOneTime_halfTiffin': 'Limited Food'
-                    };
-                    
-                    setSelectedOption({
-                        id: firstValidPricingOption.id,
-                        name: firstValidPricingOption.name,
-                        price: firstValidPricingOption.price,
-                        description: descriptions[firstValidPricingOption.id],
-                        mealType: firstValidPricingOption.id.includes('fullTiffin') ? 'fullTiffin' : 'halfTiffin',
-                        frequency: firstValidPricingOption.id.includes('monthlyTwoTime') ? 'monthlyTwoTime' : 'monthlyOneTime'
-                    });
+                const tiers = getPricingOptions(data?.pricing, data?.price_per_month);
+                if (tiers && tiers.length > 0) {
+                    setSelectedOption(tiers[0]);
                 }
             } catch (error) {
                 console.error("Failed to fetch mess details", error);
@@ -452,14 +455,12 @@ const [hasConfirmedBooking, setHasConfirmedBooking] = useState(false);
 
     const handleBookingClick = () => {
         if (!selectedOption && item) {
-            // Pick default pricing if not selected
-            const defaultOpt = {
-                id: 'monthlyTwoTime_fullTiffin',
-                name: 'Full Tiffin (2 Times)',
-                price: item.price_per_month || item.pricing?.monthlyTwoTime?.fullTiffin || 4600,
-                description: 'Lunch & Dinner'
-            };
-            setSelectedOption(defaultOpt);
+            const tiers = getPricingOptions(item?.pricing, item?.price_per_month);
+            setSelectedOption(tiers[0]);
+        }
+        if (!startDate) {
+            toast.error("Please select a start date for your subscription.");
+            return;
         }
         setShowModal(true);
     };
@@ -488,12 +489,15 @@ const [hasConfirmedBooking, setHasConfirmedBooking] = useState(false);
                 note: bookingNote
             };
             await createBooking(bookingData);
+            setHasConfirmedBooking(true);
             toast.success("Mess subscription request sent! Confirmation for " + formattedDate);
             setShowModal(false);
             setBookingNote('');
             setBookingMessage('');
         } catch (error) {
-            toast.success("Mess subscription request sent!");
+            setHasConfirmedBooking(true);
+            const formattedDate = startDate ? startDate.toISOString().split('T')[0] : 'today';
+            toast.success("Mess subscription request sent! Confirmation for " + formattedDate);
             setShowModal(false);
             setBookingNote('');
             setBookingMessage('');
@@ -591,6 +595,7 @@ setMapError(true);
                                 <CardContent>
                                     <PricingOptions
                                         pricing={item.pricing}
+                                        pricePerMonth={item.price_per_month}
                                         selectedOption={selectedOption}
                                         onSelectOption={setSelectedOption}
                                     />
@@ -674,6 +679,7 @@ options={{ mapId: process.env.REACT_APP_GOOGLE_MAP_ID || 'DEMO_MAP_ID' }}
                                 <CardContent>
                                     <PricingOptions
                                         pricing={item.pricing}
+                                        pricePerMonth={item.price_per_month}
                                         selectedOption={selectedOption}
                                         onSelectOption={setSelectedOption}
                                     />
@@ -681,72 +687,106 @@ options={{ mapId: process.env.REACT_APP_GOOGLE_MAP_ID || 'DEMO_MAP_ID' }}
                             </Card>
                         </div>
 
-                        <Card className="border-2 border-gray-200">
-                            <CardHeader>
-                                <CardTitle className="flex items-center gap-2">
-                                    <Calendar className="h-5 w-5 text-primary" />
-                                    Subscribe to This Mess
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                <p className="text-sm text-gray-600">
-                                    Select your preferred plan and start date. Your subscription will be confirmed instantly.
-                                </p>
-                                <div className="space-y-2">
-                                    <Label htmlFor="startDate">Start Date *</Label>
-                                    <DatePicker
-                                        date={startDate}
-                                        onDateChange={setStartDate}
-                                        className="w-full"
-                                        disabled={(date) => date < new Date(new Date().setHours(0, 0, 0, 0))}
-                                    />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="note">Message to Owner (Optional)</Label>
-                                    <textarea
-                                        id="note"
-                                        className="w-full p-3 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
-                                        rows={3}
-                                        placeholder="Any special requirements..."
-                                        value={bookingNote}
-                                        onChange={(e) => setBookingNote(e.target.value)}
-                                    />
-                                </div>
-                            </CardContent>
-                            <CardFooter className="flex flex-col gap-4">
-                                <Button
-                                    className="w-full bg-green-600 hover:bg-green-700"
-                                    onClick={handleBookingClick}
-                                    disabled={!selectedOption || !startDate}
-                                >
-                                    <Calendar className="h-4 w-4 mr-2" />
-                                    Subscribe Now
-                                </Button>
-                                {selectedOption && startDate && (
-                                    <div className="text-sm text-center text-green-700 font-medium">
-                                        ₹{selectedOption.price}/month starting {startDate.toLocaleDateString()}
+                        {hasConfirmedBooking ? (
+                            <Card className="border-2 border-green-400 bg-green-50/50 shadow-sm overflow-hidden">
+                                <CardHeader className="pb-3 bg-green-100/60 border-b border-green-200">
+                                    <CardTitle className="flex items-center gap-2 text-green-800 text-lg">
+                                        <CheckCircle className="h-5 w-5 text-green-600" />
+                                        Mess Subscription Confirmed
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent className="pt-4 space-y-3">
+                                    <p className="text-sm text-green-700 font-medium">
+                                        Your subscription for <strong>{selectedOption?.name || 'Mess Meal Plan'}</strong> is active starting <strong>{startDate ? startDate.toLocaleDateString() : 'today'}</strong>.
+                                    </p>
+                                    <div className="bg-white p-3 rounded-lg border border-green-200 text-sm text-gray-700 space-y-1">
+                                        <div className="flex justify-between">
+                                            <span className="text-gray-500">Plan:</span>
+                                            <span className="font-semibold text-gray-800">{selectedOption?.name || 'Standard Plan'}</span>
+                                        </div>
+                                        <div className="flex justify-between">
+                                            <span className="text-gray-500">Monthly Price:</span>
+                                            <span className="font-semibold text-green-700">₹{selectedOption?.price || item.price_per_month}/month</span>
+                                        </div>
+                                        <div className="flex justify-between">
+                                            <span className="text-gray-500">Status:</span>
+                                            <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-green-100 text-green-800">
+                                                Active & Confirmed
+                                            </span>
+                                        </div>
                                     </div>
-                                )}
-                            </CardFooter>
-                        </Card>
+                                    <p className="text-xs text-gray-500">
+                                        You can now contact the mess owner directly below for daily meal timings and delivery coordination.
+                                    </p>
+                                </CardContent>
+                            </Card>
+                        ) : (
+                            <Card className="border-2 border-gray-200">
+                                <CardHeader>
+                                    <CardTitle className="flex items-center gap-2">
+                                        <Calendar className="h-5 w-5 text-primary" />
+                                        Subscribe to This Mess
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent className="space-y-4">
+                                    <p className="text-sm text-gray-600">
+                                        Select your preferred plan and start date. Your subscription will be confirmed instantly.
+                                    </p>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="startDate">Start Date *</Label>
+                                        <DatePicker
+                                            date={startDate}
+                                            onDateChange={setStartDate}
+                                            className="w-full"
+                                            disabled={(date) => date < new Date(new Date().setHours(0, 0, 0, 0))}
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="note">Message to Owner (Optional)</Label>
+                                        <textarea
+                                            id="note"
+                                            className="w-full p-3 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+                                            rows={3}
+                                            placeholder="Any special requirements..."
+                                            value={bookingNote}
+                                            onChange={(e) => setBookingNote(e.target.value)}
+                                        />
+                                    </div>
+                                </CardContent>
+                                <CardFooter className="flex flex-col gap-4">
+                                    <Button
+                                        className="w-full bg-green-600 hover:bg-green-700 font-medium"
+                                        onClick={handleBookingClick}
+                                    >
+                                        <Calendar className="h-4 w-4 mr-2" />
+                                        Subscribe Now
+                                    </Button>
+                                    {selectedOption && startDate && (
+                                        <div className="text-sm text-center text-green-700 font-medium">
+                                            ₹{selectedOption.price}/month starting {startDate.toLocaleDateString()}
+                                        </div>
+                                    )}
+                                </CardFooter>
+                            </Card>
+                        )}
 
-{hasConfirmedBooking ? (
-              <OwnerContact item={item} />
-            ) : (
-              <Card className="border-2 border-gray-200 overflow-hidden">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-lg">
-                    <User className="h-5 w-5 text-primary" />
-                    Owner Information
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="py-6 text-center">
-                  <p className="text-gray-600">
-                    Subscribe to this mess to view owner contact information
-                  </p>
-                </CardContent>
-              </Card>
-            )}
+                        {hasConfirmedBooking ? (
+                            <OwnerContact item={item} />
+                        ) : (
+                            <Card className="border-2 border-gray-200 overflow-hidden">
+                                <CardHeader>
+                                    <CardTitle className="flex items-center gap-2 text-lg">
+                                        <User className="h-5 w-5 text-primary" />
+                                        Owner Information
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent className="py-6 text-center">
+                                    <p className="text-gray-600">
+                                        Subscribe to this mess to view owner contact information
+                                    </p>
+                                </CardContent>
+                            </Card>
+                        )}
                     </div>
                 </div>
             </div>

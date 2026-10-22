@@ -151,24 +151,20 @@ const OwnerBookings = () => {
         fetchBookings();
     }, []);
 
-    const handleUpdateStatus = async (bookingId, status, reason = '') => {
-        const booking = bookings.find(b => b.booking_id === bookingId);
-        if (!booking) return;
-
-        const updatedBookings = bookings.map(b =>
+    const handleUpdateStatus = useCallback(async (bookingId, status, reason = '') => {
+        setBookings(prev => prev.map(b =>
             b.booking_id === bookingId ? { ...b, status: status } : b
-        );
-        setBookings(updatedBookings);
+        ));
 
         try {
             await updateBookingStatus(bookingId, status, reason);
             toast.success(`Booking ${bookingId.substring(0, 8)}... has been ${status}.`);
-            if (openReject === bookingId) setOpenReject(null);
+            setOpenReject(prev => prev === bookingId ? null : prev);
         } catch (err) {
             toast.error(err.message || 'Failed to update booking status.');
             fetchBookings();
         }
-    };
+    }, []);
 
     const handleApprove = useCallback((bookingId) => {
         handleUpdateStatus(bookingId, 'approved_by_owner');

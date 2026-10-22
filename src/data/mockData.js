@@ -119,8 +119,14 @@ export const MOCK_MESS = [
     availability: true,
     price_per_month: 2800,
     pricing: {
-      monthlyOneTime: 2800,
-      monthlyTwoTime: 4600
+      monthlyOneTime: {
+        fullTiffin: 2800,
+        halfTiffin: 1900
+      },
+      monthlyTwoTime: {
+        fullTiffin: 4600,
+        halfTiffin: 3200
+      }
     },
     menu: {
       type: "veg",
@@ -149,8 +155,14 @@ export const MOCK_MESS = [
     availability: true,
     price_per_month: 3200,
     pricing: {
-      monthlyOneTime: 3200,
-      monthlyTwoTime: 5400
+      monthlyOneTime: {
+        fullTiffin: 3200,
+        halfTiffin: 2200
+      },
+      monthlyTwoTime: {
+        fullTiffin: 5400,
+        halfTiffin: 3800
+      }
     },
     menu: {
       type: "both",
@@ -179,8 +191,14 @@ export const MOCK_MESS = [
     availability: true,
     price_per_month: 3000,
     pricing: {
-      monthlyOneTime: 3000,
-      monthlyTwoTime: 5000
+      monthlyOneTime: {
+        fullTiffin: 3000,
+        halfTiffin: 2000
+      },
+      monthlyTwoTime: {
+        fullTiffin: 5000,
+        halfTiffin: 3500
+      }
     },
     menu: {
       type: "veg",

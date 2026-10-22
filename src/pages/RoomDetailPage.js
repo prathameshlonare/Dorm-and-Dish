@@ -282,15 +282,14 @@ const RoomDetailPage = () => {
             }
             try {
                 const bookings = await getBookingsForStudent();
-                const hasBooking = bookings.some(
+                const hasBooking = Array.isArray(bookings) && bookings.some(
                     booking =>
-                        booking.item_id === itemId &&
+                        (booking.item_id === itemId || booking.itemId === itemId) &&
                         booking.itemType === 'room' &&
                         booking.status === 'confirmed'
                 );
                 setHasConfirmedBooking(hasBooking);
             } catch (error) {
-                console.error("Failed to check booking status:", error);
                 setHasConfirmedBooking(false);
             }
         };
@@ -299,7 +298,7 @@ const RoomDetailPage = () => {
         if (user && item) {
             checkBookingStatus();
         }
-    }, [user, item]);
+    }, [user, item, itemId]);
 
     useEffect(() => {
         const fetchItemDetails = async () => {
