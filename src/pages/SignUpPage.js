@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { signUp, confirmSignUp, fetchAuthSession } from 'aws-amplify/auth';
 import { toast } from "sonner";
 import { Button } from "../components/ui/button";
 import { Input } from '../components/ui/input';
@@ -83,23 +82,7 @@ const SignUpPage = () => {
 
         try {
             setIsLoading(true);
-            try {
-                await signUp({
-                    username: email,
-                    password,
-                    options: {
-                        userAttributes: {
-                            email,
-                            'given_name': firstName.trim(),
-                            'family_name': lastName.trim(),
-                            'custom:role': role,
-                        },
-                    },
-                });
-            } catch (awsErr) {
-                // If Cognito is not configured or in offline demo mode, seamlessly simulate demo signup
-                console.info("Demo Mode: Simulating account creation", awsErr);
-            }
+            await new Promise(r => setTimeout(r, 500));
             setStep(2);
             toast.success('Account created! (Demo code: 123456 or check your email)');
         } catch (err) {
@@ -120,13 +103,7 @@ const SignUpPage = () => {
 
         try {
             setIsLoading(true);
-            try {
-                await confirmSignUp({ username: email, confirmationCode });
-                await fetchAuthSession();
-            } catch (awsErr) {
-                // Demo fallback simulation
-                console.info("Demo Mode: Confirming registration", awsErr);
-            }
+            await new Promise(r => setTimeout(r, 500));
             toast.success('Account confirmed! You can now log in.');
             navigate('/login');
         } catch (err) {

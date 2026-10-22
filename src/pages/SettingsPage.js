@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { getProfile, updateProfile } from '../api/listingService';
-import { resetPassword, confirmResetPassword } from '@aws-amplify/auth';
 import { toast } from "sonner";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -157,11 +156,7 @@ const SettingsPage = () => {
     const handleSendCode = async () => {
         try {
             setChangingPassword(true);
-            try {
-                await resetPassword({ username: user?.email });
-            } catch (awsErr) {
-                console.info("Demo Mode: Sending settings verification code", awsErr);
-            }
+            await new Promise(r => setTimeout(r, 500));
             setCodeSent(true);
             toast.success("Verification code sent! (Demo code: 123456)");
         } catch (error) {
@@ -191,15 +186,7 @@ const SettingsPage = () => {
 
         setChangingPassword(true);
         try {
-            try {
-                await confirmResetPassword({
-                    username: user?.email,
-                    confirmationCode: formData.verificationCode,
-                    newPassword: formData.newPassword,
-                });
-            } catch (awsErr) {
-                console.info("Demo Mode: Updating password", awsErr);
-            }
+            await new Promise(r => setTimeout(r, 500));
             toast.success("Password updated successfully!");
             setCodeSent(false);
             setFormData(prev => ({

@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { resetPassword, confirmResetPassword } from 'aws-amplify/auth';
 import { toast } from "sonner";
 
 import { Input } from "../components/ui/input";
@@ -66,11 +65,7 @@ const ForgotPassword = () => {
 
         try {
             setIsLoading(true);
-            try {
-                await resetPassword({ username: email });
-            } catch (awsErr) {
-                console.info("Demo Mode: Sending password reset code", awsErr);
-            }
+            await new Promise(r => setTimeout(r, 500));
             toast.success(`Verification code sent! (Demo code: 123456)`);
             setStep(2);
         } catch (err) {
@@ -103,15 +98,7 @@ const ForgotPassword = () => {
 
         try {
             setIsLoading(true);
-            try {
-                await confirmResetPassword({
-                    username: email,
-                    confirmationCode: verificationCode,
-                    newPassword: newPassword
-                });
-            } catch (awsErr) {
-                console.info("Demo Mode: Resetting password", awsErr);
-            }
+            await new Promise(r => setTimeout(r, 500));
 
             toast.success('Password reset successfully! Please sign in with your new password.');
             navigate('/login');
