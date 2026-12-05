@@ -1,5 +1,5 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import { DynamoDBDocumentClient, GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { DynamoDBDocumentClient, QueryCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { LambdaClient as AWSSDKLambdaClient, InvokeCommand as AWSSDKInvokeCommand } from "@aws-sdk/client-lambda";
 
 const client = new DynamoDBClient({});
@@ -42,17 +42,18 @@ export const handler = async (event) => {
              return { statusCode: 400, headers, body: JSON.stringify({ message: "Review text must be between 20 and 1000 characters" }) };
         }
 
-        // Fetch existing review
-        const reviewResponse = await docClient.send(new GetCommand({
+        // Fetch existing review (Reviews table uses composite key: review_id + created_at)
+        const reviewResponse = await docClient.send(new QueryCommand({
             TableName: process.env.REVIEWS_TABLE || "Reviews",
-            Key: { review_id: reviewId }
+            KeyConditionExpression: "review_id = :review_id",
+            ExpressionAttributeValues: { ":review_id": reviewId },
+            Limit: 1
         }));
 
-        if (!reviewResponse.Item) {
+        const review = reviewResponse.Items?.[0];
+        if (!review) {
              return { statusCode: 404, headers, body: JSON.stringify({ message: "Review not found" }) };
         }
-
-        const review = reviewResponse.Item;
 
         // Verify Ownership
         if (review.user_id !== userId) {
@@ -72,7 +73,7 @@ export const handler = async (event) => {
         const updatedTime = new Date().toISOString();
         const updateParams = {
             TableName: process.env.REVIEWS_TABLE || "Reviews",
-            Key: { review_id: reviewId },
+            Key: { review_id: review.review_id, created_at: review.created_at },
             UpdateExpression: "set rating = :r, criteria = :c, #txt = :t, edited = :e, editedAt = :ea",
             ExpressionAttributeNames: {
                 "#txt": "text" // 'text' is a reserved word in dynamo

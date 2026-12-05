@@ -1,5 +1,5 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import { DynamoDBDocumentClient, UpdateCommand, GetCommand, ScanCommand } from "@aws-sdk/lib-dynamodb";
+import { DynamoDBDocumentClient, UpdateCommand, GetCommand, ScanCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 
 const client = new DynamoDBClient({ region: process.env.AWS_REGION || "eu-north-1" });
 const docClient = DynamoDBDocumentClient.from(client);
@@ -153,52 +153,73 @@ export const handler = async (event) => {
             console.log(`Rejected ${rejectedCount} other bookings for the same room`);
         }
         
-        // If student confirms payment (status: confirmed), mark as paid and book the room
+        // If student confirms payment (status: confirmed), atomically mark paid and lock room availability
         if (newStatus === 'confirmed') {
-            updateExpression += ", payment_status = :paid, paid_at = :paidAt";
-            expressionAttributeValues[":paid"] = "paid";
-            expressionAttributeValues[":paidAt"] = new Date().toISOString();
-            
+            if (bookingItem.status !== 'approved_by_owner') {
+                return {
+                    statusCode: 400,
+                    headers: { ...corsHeaders, "Content-Type": "application/json" },
+                    body: JSON.stringify({ message: "Booking must be approved by owner before confirmation." })
+                };
+            }
+
+            const transactItems = [
+                {
+                    Update: {
+                        TableName: process.env.BOOKINGS_TABLE || "Bookings",
+                        Key: { booking_id: bookingId },
+                        UpdateExpression: "set #st = :s, payment_status = :paid, paid_at = :paidAt",
+                        ConditionExpression: "#st = :approved",
+                        ExpressionAttributeNames: { "#st": "status" },
+                        ExpressionAttributeValues: {
+                            ":s": "confirmed",
+                            ":approved": "approved_by_owner",
+                            ":paid": "paid",
+                            ":paidAt": new Date().toISOString()
+                        }
+                    }
+                }
+            ];
+
             // Only mark room as unavailable (not mess - mess can have unlimited subscribers)
             if (bookingItem.item_type === 'room') {
-                try {
-                    const updateItemParams = {
+                transactItems.push({
+                    Update: {
                         TableName: process.env.ROOMS_TABLE || "Rooms",
                         Key: { room_id: bookingItem.item_id },
                         UpdateExpression: "set availability = :false",
-                        ExpressionAttributeValues: { ":false": false }
-                    };
-                    await docClient.send(new UpdateCommand(updateItemParams));
-                    console.log(`Room ${bookingItem.item_id} marked as unavailable`);
-                } catch (itemError) {
-                    console.error("Error updating item availability:", itemError);
-                }
+                        ConditionExpression: "availability = :true OR attribute_not_exists(availability)",
+                        ExpressionAttributeValues: { ":false": false, ":true": true }
+                    }
+                });
             }
-        }
-        
-        // Add rejection reason if provided
-        if (newStatus === 'rejected' && reason) {
-            updateExpression += ", rejection_reason = :reason";
-            expressionAttributeValues[":reason"] = reason;
-        }
-        
-        // Add cancellation reason if provided
-        if (newStatus === 'cancelled' && reason) {
-            updateExpression += ", cancellation_reason = :reason";
-            expressionAttributeValues[":reason"] = reason;
-        }
 
-        // Step 6: Update the booking status
-        const updateParams = {
-            TableName: process.env.BOOKINGS_TABLE || "Bookings",
-            Key: { booking_id: bookingId },
-            UpdateExpression: updateExpression,
-            ExpressionAttributeNames: { "#st": "status" },
-            ExpressionAttributeValues: expressionAttributeValues,
-            ReturnValues: "UPDATED_NEW",
-        };
+            await docClient.send(new TransactWriteCommand({ TransactItems: transactItems }));
+        } else {
+            // Add rejection reason if provided
+            if (newStatus === 'rejected' && reason) {
+                updateExpression += ", rejection_reason = :reason";
+                expressionAttributeValues[":reason"] = reason;
+            }
+            
+            // Add cancellation reason if provided
+            if (newStatus === 'cancelled' && reason) {
+                updateExpression += ", cancellation_reason = :reason";
+                expressionAttributeValues[":reason"] = reason;
+            }
 
-        await docClient.send(new UpdateCommand(updateParams));
+            // Step 6: Update the booking status
+            const updateParams = {
+                TableName: process.env.BOOKINGS_TABLE || "Bookings",
+                Key: { booking_id: bookingId },
+                UpdateExpression: updateExpression,
+                ExpressionAttributeNames: { "#st": "status" },
+                ExpressionAttributeValues: expressionAttributeValues,
+                ReturnValues: "UPDATED_NEW",
+            };
+
+            await docClient.send(new UpdateCommand(updateParams));
+        }
 
         // Step 7: Return success response
         const responseMessage = newStatus === 'approved_by_owner' 
@@ -212,6 +233,13 @@ export const handler = async (event) => {
         };
 
     } catch (error) {
+        if (error.name === 'TransactionCanceledException') {
+            return {
+                statusCode: 409,
+                headers: { ...corsHeaders, "Content-Type": "application/json" },
+                body: JSON.stringify({ message: "Booking or room is no longer available for confirmation." })
+            };
+        }
         console.error("Error:", error);
         return { 
             statusCode: 500, 

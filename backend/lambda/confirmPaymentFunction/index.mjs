@@ -1,5 +1,5 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import { DynamoDBDocumentClient, UpdateCommand, GetCommand, ScanCommand } from "@aws-sdk/lib-dynamodb";
+import { DynamoDBDocumentClient, UpdateCommand, GetCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 
 const client = new DynamoDBClient({ region: process.env.AWS_REGION || "eu-north-1" });
 const docClient = DynamoDBDocumentClient.from(client);
@@ -90,34 +90,40 @@ export const handler = async (event) => {
         const itemTableName = bookingItem.item_type === 'room' ? (process.env.ROOMS_TABLE || 'Rooms') : (process.env.MESS_TABLE || 'Mess');
         const itemPrimaryKey = bookingItem.item_type === 'room' ? 'room_id' : 'mess_id';
 
-        // Update booking status to confirmed and payment to paid
-        const updateBookingParams = {
-            TableName: process.env.BOOKINGS_TABLE || "Bookings",
-            Key: { booking_id: bookingId },
-            UpdateExpression: "set #st = :confirmed, payment_status = :paid, paid_at = :paidAt, payment_method = :pm, payment_id = :pid",
-            ExpressionAttributeNames: { "#st": "status" },
-            ExpressionAttributeValues: {
-                ":confirmed": "confirmed",
-                ":paid": "paid",
-                ":paidAt": new Date().toISOString(),
-                ":pm": paymentMethod || "card",
-                ":pid": paymentId || `pay_${Date.now()}`
-            },
-            ReturnValues: "UPDATED_NEW"
-        };
+        // Atomically confirm booking and mark room unavailable (mess allows unlimited subscribers)
+        const transactItems = [
+            {
+                Update: {
+                    TableName: process.env.BOOKINGS_TABLE || "Bookings",
+                    Key: { booking_id: bookingId },
+                    UpdateExpression: "set #st = :confirmed, payment_status = :paid, paid_at = :paidAt, payment_method = :pm, payment_id = :pid",
+                    ConditionExpression: "#st = :approved",
+                    ExpressionAttributeNames: { "#st": "status" },
+                    ExpressionAttributeValues: {
+                        ":confirmed": "confirmed",
+                        ":approved": "approved_by_owner",
+                        ":paid": "paid",
+                        ":paidAt": new Date().toISOString(),
+                        ":pm": paymentMethod || "card",
+                        ":pid": paymentId || `pay_${Date.now()}`
+                    }
+                }
+            }
+        ];
 
-        await docClient.send(new UpdateCommand(updateBookingParams));
+        if (bookingItem.item_type === 'room') {
+            transactItems.push({
+                Update: {
+                    TableName: itemTableName,
+                    Key: { [itemPrimaryKey]: bookingItem.item_id },
+                    UpdateExpression: "set availability = :false",
+                    ConditionExpression: "availability = :true OR attribute_not_exists(availability)",
+                    ExpressionAttributeValues: { ":false": false, ":true": true }
+                }
+            });
+        }
 
-        // Update room/mess availability to false (booked)
-        const updateItemParams = {
-            TableName: itemTableName,
-            Key: { [itemPrimaryKey]: bookingItem.item_id },
-            UpdateExpression: "set availability = :false",
-            ExpressionAttributeValues: { ":false": false },
-            ReturnValues: "UPDATED_NEW"
-        };
-
-        await docClient.send(new UpdateCommand(updateItemParams));
+        await docClient.send(new TransactWriteCommand({ TransactItems: transactItems }));
 
         // Get the listing details for response
         const { Item: listingItem } = await docClient.send(new GetCommand({
@@ -137,6 +143,13 @@ export const handler = async (event) => {
         };
 
     } catch (error) {
+        if (error.name === 'TransactionCanceledException') {
+            return {
+                statusCode: 409,
+                headers: { ...corsHeaders, "Content-Type": "application/json" },
+                body: JSON.stringify({ message: "Booking or room is no longer available for confirmation." })
+            };
+        }
         console.error("Error in confirmPayment:", error);
         return {
             statusCode: 500,

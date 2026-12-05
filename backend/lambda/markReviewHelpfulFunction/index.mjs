@@ -1,5 +1,5 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import { DynamoDBDocumentClient, GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { DynamoDBDocumentClient, QueryCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 
 const client = new DynamoDBClient({});
 const docClient = DynamoDBDocumentClient.from(client);
@@ -34,13 +34,16 @@ export const handler = async (event) => {
              return { statusCode: 400, headers, body: JSON.stringify({ message: "isHelpful boolean is required" }) };
         }
 
-        // Fetch to ensure exists
-        const reviewResponse = await docClient.send(new GetCommand({
+        // Fetch to ensure exists (Reviews table uses composite key: review_id + created_at)
+        const reviewResponse = await docClient.send(new QueryCommand({
             TableName: process.env.REVIEWS_TABLE || "Reviews",
-            Key: { review_id: reviewId }
+            KeyConditionExpression: "review_id = :review_id",
+            ExpressionAttributeValues: { ":review_id": reviewId },
+            Limit: 1
         }));
 
-        if (!reviewResponse.Item) {
+        const review = reviewResponse.Items?.[0];
+        if (!review) {
              return { statusCode: 404, headers, body: JSON.stringify({ message: "Review not found" }) };
         }
 
@@ -51,7 +54,7 @@ export const handler = async (event) => {
 
         const updateParams = {
             TableName: process.env.REVIEWS_TABLE || "Reviews",
-            Key: { review_id: reviewId },
+            Key: { review_id: review.review_id, created_at: review.created_at },
             UpdateExpression: `SET ${fieldToIncrement} = if_not_exists(${fieldToIncrement}, :zero) + :inc`,
             ExpressionAttributeValues: {
                 ":inc": 1,

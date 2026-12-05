@@ -1,5 +1,5 @@
-import { DynamoDBClient, InvokeCommand, LambdaClient } from "@aws-sdk/client-dynamodb";
-import { DynamoDBDocumentClient, GetCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
+import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import { DynamoDBDocumentClient, QueryCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
 import { LambdaClient as AWSSDKLambdaClient, InvokeCommand as AWSSDKInvokeCommand } from "@aws-sdk/client-lambda";
 
 const client = new DynamoDBClient({});
@@ -34,17 +34,19 @@ export const handler = async (event) => {
             return { statusCode: 400, headers, body: JSON.stringify({ message: "Missing reviewId parameter" }) };
         }
 
-        // 1. Fetch Review to check ownership and get item_id
-        const reviewResponse = await docClient.send(new GetCommand({
+        // 1. Fetch Review (Reviews table uses composite key: review_id + created_at)
+        const reviewResponse = await docClient.send(new QueryCommand({
             TableName: process.env.REVIEWS_TABLE || "Reviews",
-            Key: { review_id: reviewId }
+            KeyConditionExpression: "review_id = :review_id",
+            ExpressionAttributeValues: { ":review_id": reviewId },
+            Limit: 1
         }));
 
-        if (!reviewResponse.Item) {
+        const review = reviewResponse.Items?.[0];
+        if (!review) {
             return { statusCode: 404, headers, body: JSON.stringify({ message: "Review not found" }) };
         }
 
-        const review = reviewResponse.Item;
         const itemId = review.item_id;
 
         // 2. Verify permissions (Owner or Admin)
@@ -55,7 +57,7 @@ export const handler = async (event) => {
         // 3. Delete Review
         await docClient.send(new DeleteCommand({
             TableName: process.env.REVIEWS_TABLE || "Reviews",
-            Key: { review_id: reviewId }
+            Key: { review_id: review.review_id, created_at: review.created_at }
         }));
 
         // 4. Trigger Recalculation (Async Invocation)
