@@ -1,188 +1,119 @@
-# 🏠 Dorm & Dish
+# Dorm & Dish
 
-**Student Accommodation and Mess Service Discovery Platform**  
-*Academic Capstone Engineering Project (Final Year B.E. / B.Tech)*
+**Student housing and mess marketplace: `$0` offline demo, 91.4% smaller Docker build, 61 automated tests, and 167-resource Terraform IaC.**
 
----
+[![CI Pipeline](https://github.com/prathameshlonare/Dorm-and-Dish/actions/workflows/ci.yml/badge.svg)](https://github.com/prathameshlonare/Dorm-and-Dish/actions)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green?style=flat-square)](LICENSE)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-prathameshlonare.me%2Fdorm--dish-2563eb?style=flat-square)](https://prathameshlonare.me/dorm-dish/)
 
-## 📌 Project Overview
+Dorm & Dish started as a final-year B.Tech capstone project to help college students find verified PG rooms and mess services without broker fees. I then restructured and hardened it as a DevOps project with automated CI/CD, container security scanning, backend bug fixes and tests, least-privilege IAM, and modular Terraform Infrastructure as Code.
 
-**Dorm & Dish** was designed and built as an academic capstone project to address the challenges students face when relocating to college towns: unverified PG accommodations, broker commissions, and lack of transparent mess service information.
+No live AWS services are kept running (`$0` cloud bill). The public demo runs directly in the browser using local mock data with 1-click **Student**, **Owner**, and **Admin** logins.
 
-The platform provides a centralized portal where:
-- **Students** can discover nearby PGs and mess services, filter by distance, budget, and amenities, send booking inquiries, and submit verified reviews.
-- **Landlords / Owners** can manage room and meal listings, track booking requests, and verify their profiles.
-- **Administrators** can moderate submitted listings, verify landlord credentials, and monitor platform activity.
+**Try Live Demo:** [https://prathameshlonare.me/dorm-dish/](https://prathameshlonare.me/dorm-dish/)
 
----
+![Dorm & Dish Cloud and DevOps Architecture](screenshots/architecture-diagram.jpg)
 
-## 🏗️ Architecture & Demo Implementation
+## Key Metrics at a Glance
 
-To allow recruiters, reviewers, and interviewers to run and evaluate the application instantly without provisioning AWS accounts, paying cloud bills, or managing expired API keys, the repository is structured into two clean layers:
+| Area | Result | How It Is Verified |
+|---|---|---|
+| **CI/CD Pipeline** | **4 / 4 jobs green in 1m 42s** | GitHub Actions on every push (Frontend, Backend, Docker + Trivy, Terraform) |
+| **Docker Image Size** | **91.4% smaller** (`1.75 GB -> 151 MB` on disk; `310 MB -> 45.6 MB` content) | 2-stage Node + Nginx build compared against a single-stage baseline |
+| **Security Scan** | **0 fixable CRITICAL / HIGH CVEs** | Trivy vulnerability scan fails the build on any fixable severe issue |
+| **Automated Tests** | **61 checks passing** (`11` React Jest tests + `50` Node.js Lambda checks in `893 ms`) | Runs `node --check` on all 41 Lambdas plus unit and smoke tests |
+| **Infrastructure as Code** | **167 AWS resources modeled** (`$0` cloud spend) | `terraform fmt -check`, `validate`, and `plan -var="offline_plan=true"` |
+| **Incidents & Fixes** | **5 Root Cause Analysis (RCA) reports** | Real concurrency, runtime crash, security, Docker, and IaC bugs fixed and tested |
 
-```
-┌────────────────────────────────────────────────────────────────────────┐
-│                        Interactive Frontend Layer                      │
-│                  (React 18 + TailwindCSS + Radix UI)                   │
-│                                                                        │
-│  • 1-Click Role Logins: Student, Landlord, Administrator               │
-│  • Self-Contained In-Memory Mock Engine (src/api/listingService.js)    │
-│  • Instant Local Execution: Zero .env or AWS credentials required      │
-└────────────────────────────────────┬───────────────────────────────────┘
-                                     │
-                                     │ Reference Implementation
-                                     ▼
-┌────────────────────────────────────────────────────────────────────────┐
-│                   Serverless Reference Backend Layer                   │
-│                          (lambda-functions/)                           │
-│                                                                        │
-│  • 41 AWS Lambda functions (ES Modules)                                │
-│  • Amazon S3 Pre-signed URL pattern for client-direct photo uploads    │
-│  • Amazon DynamoDB data models (Rooms, Mess, Bookings, Reviews)        │
-│  • Role-based access control via AWS Cognito User Groups               │
-└────────────────────────────────────────────────────────────────────────┘
-```
+## What Was Built & Hardened
 
-1. **Portfolio Demo Layer (`src/`)**:
-   A complete React single-page application powered by an in-memory mock engine ([`src/api/listingService.js`](file:///src/api/listingService.js)). State changes (booking submissions, approvals, reviews, and listing updates) persist dynamically in memory during the browser session.
-2. **Serverless Reference Layer ([`lambda-functions/`](file:///lambda-functions)):**
-   The original 41 serverless functions written for the capstone project submission, demonstrating cloud architecture patterns including S3 Pre-signed URLs, JWT role verification, and DynamoDB data handling.
+* **Clean Monorepo Structure:** Split the project into `frontend/` (React 18 + Tailwind), `backend/` (41 Node.js 22 Lambda functions + test suite), `infra/terraform/` (AWS infrastructure), and `.github/workflows/` (CI pipeline).
+* **Container Optimization & Security (`frontend/Dockerfile`, `frontend/nginx.conf`):** Removed leftover template files and rebuilt the container as a 2-stage `node:20-alpine` to `nginx:alpine` image with Alpine security upgrades, `/health` monitoring, SPA route fallback, and `PUBLIC_URL=/` override so local Docker works alongside `/dorm-dish` portfolio hosting.
+* **Backend Bug Fixes & Automated Testing (`backend/`):** Added a smoke test across all 41 Lambdas that caught a real cold-start import crash, fixed a missing sort key in review updates/deletes, replaced sequential booking updates with atomic DynamoDB transactions to prevent double-booking, and locked down S3 presigned image uploads.
+* **Least-Privilege Terraform IaC (`infra/terraform/`):** Modeled all 7 DynamoDB tables (`Rooms`, `Mess`, `Bookings`, `Users`, `UserProfiles`, `ListingRatings`, `Reviews` + GSI), Cognito User Pool and role groups, private S3 uploads bucket, API Gateway, 41 Lambdas, and CloudWatch error alarms, replacing old wildcard `FullAccess` IAM policies with scoped resource permissions.
 
----
+## Root Cause Analysis (RCA) Reports
 
-## 🌟 Key Features
+Every real bug and architecture issue found during hardening is documented in [docs/rca/](docs/rca/README.md):
 
-### For Students
-- **Location-Based Search**: Filter rooms and mess services by distance radius, monthly budget, gender (boys/girls/any), room occupancy (single/double/triple), and amenities.
-- **Interactive Map & Discovery**: Visual preview of accommodations with coordinates and distance badges calculated via the Haversine formula.
-- **Booking Inquiry Workflow**: Submit reservations with start dates, special notes, and status tracking (`pending` -> `confirmed` / `rejected`).
-- **Multi-Criteria Reviews**: 5-aspect rating system (cleanliness, accuracy, communication, location, value) on completed stays.
+| Report | Problem Fixed | Impact |
+|---|---|---|
+| [RCA-01](docs/rca/01-non-atomic-room-booking-race.md) | Non-atomic room payment updates & mess lock bug | Prevents double-booking via atomic DynamoDB transactions (`409` on conflict) |
+| [RCA-02](docs/rca/02-lambda-esm-import-crash-and-reviews-key.md) | Lambda ESM import crash & missing `Reviews` sort key | Catches runtime crashes across all 41 handlers and fixes composite-key queries |
+| [RCA-03](docs/rca/03-s3-presigned-upload-validation-and-cors.md) | Unvalidated S3 upload paths, SVG risk & public bucket | Restricts uploads to safe raster images (`jpeg`/`png`/`webp`) and blocks public S3 reads |
+| [RCA-04](docs/rca/04-docker-subpath-tailwind-and-cve-hardening.md) | Docker `/dorm-dish` asset break, Tailwind & CVEs | Fixes container asset loading, cuts disk size by `91.4%`, and passes Trivy (`0` severe CVEs) |
+| [RCA-05](docs/rca/05-terraform-cognito-lambda-cycle-and-iam.md) | Terraform Cognito-Lambda cycle & wildcard IAM | Resolves dependency cycle (`167` planned resources) and enforces least-privilege IAM |
 
-### For Landlords & Owners
-- **Listing Creation**: Add room and mess listings with occupancy details, pricing rules, meal plans, and photo uploads.
-- **Inquiry Management**: Landlord dashboard to review incoming student requests and approve or reject inquiries.
-- **Profile Verification**: Submit identification details for administrator verification.
+## Screenshots
 
-### For Administrators
-- **Moderation Console**: Review pending room and mess listings before they appear in public search.
-- **User & Owner Oversight**: Manage user accounts and approve landlord verification requests.
-- **Platform Analytics**: Visual overview of platform growth, listing breakdown, and booking volume.
+| Student Login (1-Click Demo Roles) | Student Room Discovery |
+|---|---|
+| ![Login Page](screenshots/login.png) | ![Rooms Page](screenshots/rooms.png) |
 
----
+| Room Details & Facilities | Mess & Tiffin Discovery |
+|---|---|
+| ![Room Detail](screenshots/room-detail.png) | ![Mess Page](screenshots/mess.png) |
 
-## 🛠️ Technology Stack
+| Owner Listing Management | Admin Analytics Dashboard |
+|---|---|
+| ![Owner Dashboard](screenshots/owner-dashboard.png) | ![Admin Dashboard](screenshots/admin-dashboard.png) |
 
-| Layer | Technologies |
-| :--- | :--- |
-| **Frontend Framework** | React 18.2.0, React Router 7.8.2 |
-| **Styling & UI** | TailwindCSS, Radix UI primitives, Lucide Icons |
-| **State & Navigation** | React Context (`AuthContext`, `GoogleMapsContext`) |
-| **Visualizations** | Chart.js, react-chartjs-2 |
-| **Notifications** | Sonner |
-| **Containerization** | Docker, Nginx (Alpine-based static serving) |
-| **Cloud Reference** | AWS Lambda (Node.js ESM), API Gateway, Amazon S3, Amazon DynamoDB, AWS Cognito |
+## Quick Start
 
----
-
-## 🚀 Quick Start (Run Locally)
-
-The project requires **zero cloud configuration, zero AWS accounts, and zero environment variables** to run in portfolio demo mode.
-
-### 1. Clone the repository
+**1. Run the Frontend Locally (`$0` Demo Mode):**
 ```bash
-git clone https://github.com/your-username/dorm-and-dish.git
-cd dorm-and-dish
+git clone https://github.com/prathameshlonare/Dorm-and-Dish.git
+cd Dorm-and-Dish/frontend
+yarn install --frozen-lockfile
+yarn start
 ```
 
-### 2. Install dependencies
+**2. Run in Docker (Nginx + `/health` + SPA Routing):**
 ```bash
-npm install
+docker build -t dorm-multi frontend
+docker run -d --name dorm-app -p 8080:80 dorm-multi
+curl http://localhost:8080/health     # {"status":"ok"}
+curl -I http://localhost:8080/rooms   # HTTP/1.1 200 OK
 ```
 
-### 3. Start the development server
+**3. Run Frontend & Backend Tests:**
 ```bash
-npm start
+# Frontend Jest suite (11 tests)
+cd frontend
+yarn test --watchAll=false --coverage
+
+# Backend syntax check (41 handlers) + Node.js tests (50 checks)
+cd ../backend
+find lambda -name "*.mjs" -exec node --check {} +
+yarn install --frozen-lockfile
+yarn test
 ```
-The application will launch at `http://localhost:3000`.
 
-### 4. 1-Click Reviewer Logins
-On the login screen, click any of the 1-click demo buttons:
-- **Student**: Explores listings, sends booking inquiries, writes reviews.
-- **Landlord**: Accesses landlord dashboard, manages room listings, approves student bookings.
-- **Admin**: Moderates submitted listings, reviews owner verifications, inspects platform metrics.
-
----
-
-## 🐳 Docker Container Deployment
-
-A production-ready Dockerfile and Nginx configuration are included for containerized hosting:
-
+**4. Verify Terraform Plan Locally (`$0` AWS Credentials Needed):**
 ```bash
-# Build the container image
-docker build -t dorm-and-dish:latest -f Docker/Dockerfile .
-
-# Run the container
-docker run -d -p 8080:80 --name dorm-and-dish-demo dorm-and-dish:latest
+cd infra/terraform
+terraform init
+terraform fmt -check
+terraform validate
+terraform plan -var="offline_plan=true"
 ```
-Access the application at `http://localhost:8080`.
 
----
+## Project Structure
 
-## 📁 Repository Structure
-
-```
-dorm-and-dish/
-├── Docker/                      # Container configuration
-│   ├── Dockerfile               # Multi-stage production build (Node build -> Nginx Alpine)
-│   ├── Dockerfile.dev           # Development container
-│   ├── docker-compose.yml       # Production Compose file
-│   └── nginx.conf               # Nginx reverse proxy & static asset cache rules
-├── lambda-functions/            # 41 AWS Serverless reference functions
-│   ├── createBookingFunction/   # Student reservation handler
-│   ├── generateUploadUrlFunction/ # S3 Pre-signed URL generator
-│   ├── listRoomsFunction/       # Room search & Haversine distance filtering
-│   ├── listMessFunction/        # Mess service discovery
-│   ├── createReviewFunction/    # Multi-criteria review submission
-│   └── ...                      # Auth, profile, and admin moderation functions
-├── public/                      # Static assets and HTML template
-├── scripts/
-│   └── generate-static-routes.js # Pre-renders static route shells for hosting
-├── src/
-│   ├── api/
-│   │   └── listingService.js    # Self-contained mock data API layer
-│   ├── components/
-│   │   ├── admin/               # Admin dashboards, moderation, and charts
-│   │   ├── common/              # Layout, Sidebar, ErrorBoundary, Map
-│   │   ├── listings/            # Room/Mess cards, forms, reviews, bookings
-│   │   └── ui/                  # Accessible UI primitives (Radix UI)
-│   ├── context/
-│   │   ├── AuthContext.js       # Client authentication state & demo logins
-│   │   └── GoogleMapsContext.js # Google Maps SDK wrapper with graceful offline fallback
-│   ├── data/
-│   │   └── mockData.js          # Realistic demo datasets (Nagpur college student zone)
-│   ├── pages/                   # Application route views
-│   ├── utils/
-│   │   └── distance.js          # Haversine distance calculations
-│   ├── App.js                   # Client-side routes & navigation guards
-│   └── index.js                 # React DOM mount point
-├── DORM-AND-DISH-GUIDE.md       # Interview technical defense guide
-└── README.md                    # Project documentation
+```text
+.github/workflows/ci.yml   # 4-job CI pipeline (Frontend, Backend, Docker+Trivy, Terraform)
+backend/
+  lambda/                  # 41 Node.js 22 AWS Lambda handlers
+  tests/                   # All-handler import smoke tests & mocked AWS SDK unit tests
+docs/rca/                  # 5 Root Cause Analysis (RCA) reports
+frontend/
+  src/ & public/           # React 18 + Tailwind app, offline mock engine, Jest tests
+  Dockerfile & nginx.conf  # 2-stage production container (PUBLIC_URL=/ + apk upgrade)
+infra/terraform/           # Modular HCL for 167 AWS resources (DynamoDB, S3, Cognito, IAM, API/Lambda, CloudWatch)
+screenshots/               # Architecture diagram & UI screenshots
 ```
 
 ---
 
-## 💡 Key Engineering Patterns in the Codebase
-
-### 1. Amazon S3 Pre-Signed URLs ([`lambda-functions/generateUploadUrlFunction/`](file:///lambda-functions/generateUploadUrlFunction/index.mjs))
-* **The Problem**: AWS API Gateway and Lambda enforce a strict 6MB payload limit. Passing high-resolution listing photos through serverless compute consumes Lambda memory, extends runtime duration, and increases operational costs.
-* **The Solution**: The frontend asks Lambda for a cryptographic, temporary pre-signed S3 upload URL. The browser uploads the image binary directly to S3. Lambda only handles a minimal JSON request.
-
-### 2. Client-Side Graceful Degradation
-* If a Google Maps API key is not configured, the map component displays a coordinate badge and neighborhood view rather than crashing the page.
-* The mock API layer simulates network latency and returns realistic relational data models matching the original DynamoDB schema.
-
----
-
-## 📖 Technical Defense & Interview Preparation
-
-For a breakdown of technical trade-offs, architecture decisions, and sample questions for fresher engineering interviews, read [DORM-AND-DISH-GUIDE.md](file:///DORM-AND-DISH-GUIDE.md).
+**Author & DevOps Engineering:** Prathamesh Lonare ([Portfolio](https://prathameshlonare.me/) · [GitHub](https://github.com/prathameshlonare) · [LinkedIn](https://www.linkedin.com/in/prathamesh-lonare21/))  
+**B.Tech Capstone Team (Base App):** Swapnil Kumbhare, Sayukta Giradkar, Sakshi Kaurase, Sanchi Borkar · **License:** [MIT](LICENSE)

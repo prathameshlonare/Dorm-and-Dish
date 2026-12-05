@@ -9,7 +9,7 @@ node_modules/
 # Teporary files
 temp.txt
 whiteboard.tldr
-*.md
+DEVOPS-PLAN.md
 # Testing
 coverage/
 whiteboard.tldr
