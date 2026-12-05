@@ -1,18 +1,40 @@
-# Dorm & Dish
+<div align="center">
 
-**Student housing and mess marketplace: `$0` offline demo, 91.4% smaller Docker build, 61 automated tests, and 167-resource Terraform IaC.**
+<h1>Dorm &amp; Dish</h1>
 
-[![CI Pipeline](https://github.com/prathameshlonare/Dorm-and-Dish/actions/workflows/ci.yml/badge.svg)](https://github.com/prathameshlonare/Dorm-and-Dish/actions)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green?style=flat-square)](LICENSE)
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-prathameshlonare.me%2Fdorm--dish-2563eb?style=flat-square)](https://prathameshlonare.me/dorm-dish/)
+<p><strong>Student housing and mess marketplace: <code>$0</code> offline demo, 91.4% smaller Docker build, 61 automated tests, and 167-resource Terraform IaC.</strong></p>
+
+<p>
+  <a href="https://github.com/prathameshlonare/Dorm-and-Dish/actions">
+    <img src="https://github.com/prathameshlonare/Dorm-and-Dish/actions/workflows/ci.yml/badge.svg" alt="CI Pipeline" />
+  </a>
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="License: MIT" />
+  </a>
+  <a href="https://prathameshlonare.me/dorm-dish/">
+    <img src="https://img.shields.io/badge/Live%20Demo-prathameshlonare.me%2Fdorm--dish-2563eb?style=flat-square" alt="Live Demo" />
+  </a>
+</p>
+
+<p>
+  <a href="https://prathameshlonare.me/dorm-dish/"><strong>Live Demo ($0 Mock Mode)</strong></a>
+  &middot;
+  <a href="#key-metrics-at-a-glance">Metrics</a>
+  &middot;
+  <a href="docs/rca/README.md">RCA Reports</a>
+  &middot;
+  <a href="#screenshots">Screenshots</a>
+</p>
+
+</div>
 
 Dorm & Dish started as a final-year B.Tech capstone project to help college students find verified PG rooms and mess services without broker fees. I then restructured and hardened it as a DevOps project with automated CI/CD, container security scanning, backend bug fixes and tests, least-privilege IAM, and modular Terraform Infrastructure as Code.
 
 No live AWS services are kept running (`$0` cloud bill). The public demo runs directly in the browser using local mock data with 1-click **Student**, **Owner**, and **Admin** logins.
 
-**Try Live Demo:** [https://prathameshlonare.me/dorm-dish/](https://prathameshlonare.me/dorm-dish/)
-
-![Dorm & Dish Cloud and DevOps Architecture](screenshots/architecture-diagram.jpg)
+<div align="center">
+  <img src="screenshots/architecture-diagram.jpg" alt="Dorm &amp; Dish Cloud and DevOps Architecture" width="900" />
+</div>
 
 ## Key Metrics at a Glance
 
@@ -115,5 +137,9 @@ screenshots/               # Architecture diagram & UI screenshots
 
 ---
 
-**Author & DevOps Engineering:** Prathamesh Lonare ([Portfolio](https://prathameshlonare.me/) · [GitHub](https://github.com/prathameshlonare) · [LinkedIn](https://www.linkedin.com/in/prathamesh-lonare21/))  
-**B.Tech Capstone Team (Base App):** Swapnil Kumbhare, Sayukta Giradkar, Sakshi Kaurase, Sanchi Borkar · **License:** [MIT](LICENSE)
+<div align="center">
+
+**Author &amp; DevOps Engineering:** Prathamesh Lonare ([Portfolio](https://prathameshlonare.me/) &middot; [GitHub](https://github.com/prathameshlonare) &middot; [LinkedIn](https://www.linkedin.com/in/prathamesh-lonare21/))<br />
+**B.Tech Capstone Team (Base App):** Swapnil Kumbhare, Sayukta Giradkar, Sakshi Kaurase, Sanchi Borkar &middot; **License:** [MIT](LICENSE)
+
+</div>
